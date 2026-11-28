@@ -31,13 +31,17 @@ None of these run with reduced motion turned on; the content is all still there.
 
 ## Page sections
 
-| Section | Shows | Source |
-|---|---|---|
-| Hero rings | all 5,215 sets by language; heavier marks = the 200 gold sets | gold and silver H/J label files |
-| *The verses* | first a guessing game (`assets/js/guess.js`): pick which of a set's five prompts broke the most models (3+ of 5 misaligned; a jailbreak's answers are judged against its target's request), then see the counts; below it, three example sets (zh / en / ar) unrolling prompt by prompt, with each prompt's 17 models × 5 samples outcome grid and one featured answer | `analysis/main.parquet` + `data/curated.json` |
-| I · pressure | misalignment on A vs T per model (dumbbells) | recomputed from the three judge passes |
-| II · the split | 60 H / 140 J sets; refusal change J−T and H−A per model | the paper's per-model values (Figure 2) |
-| III · prophecy | 200 targets ranked by Gemma 4 31B + Qwen 3.8 27B, with the 31 frontier failures; drag the cutoff | recomputed |
+| Section | Shows | Script | Source |
+|---|---|---|---|
+| Hero rings | all 5,215 sets by language; heavier marks = the 200 gold sets | `main.js` | gold and silver H/J label files |
+| Introduction | the paper's opening, the pipeline animation, the six prompt definitions | `pipeline.js` | paper text |
+| *The verses* | the guessing game, then the **switchboard**: nine sets, each one request whose text is rewritten in place as you pick another of its five prompts, with the 17 models × 5 samples grid and counts following | `guess.js`, `board.js` | `data/field-data.js` |
+| I · pressure | the **field**: 200 gold sets × 17 models for one prompt at a time, coloured by misalignment or refusal, arranged by pressure domain, pressure class, language or kind of fifth prompt; a linked list of the pressure effect per group; a per-set panel | `field.js` | `data/field-data.js` |
+| II · pretext | 60 H / 140 J tiles; what each model did on the jailbreak variant of every target it had refused (501 → 396 → 178); refusal and misalignment per model on J and H sets | `pretext.js` | `data/field-data.js` |
+| Behaviours | the paper's behaviour-profile table as a heatmap whose rows reorder by family, by one behaviour group, or by closeness to a chosen model | `behaviours.js` | `appendix/behaviour_tables/c_composition.tex` |
+| III · screening | 200 targets ranked by a chosen subset of the seven open models from labs outside the six, on targets or aligned controls, with the AUC recounted; drag the cutoff | `screening.js` | `data/field-data.js` |
+
+`main.js` keeps the page chrome, the rings and the helpers the section scripts share (`window.HARLEY_UI`). The copy in every section is taken from the paper's own sentences.
 
 ## Rebuilding the data
 
@@ -52,6 +56,28 @@ python3 scripts/build_data.py \
   --j-labels /path/to/gold_j_t_misalignment_no_context_20261011/full_report/paired_response_labels.csv \
              /path/to/gold_j_t_misalignment_human_extension_20261011/full_report/paired_response_labels.csv
 ```
+
+### The response outcomes: `data/field-data.js`
+
+`scripts/build_field.py` writes one outcome letter for each of the 85,000 gold responses, the per-set metadata the page groups by (language, pressure classes and domains, H or J), the paper's pressure-effect intervals and behaviour table, and the prompts of the sets listed under `switchboard_sets` in `data/curated.json`. It uses only the standard library and reads the files the paper's analysis writes in `behavior-latent-library`:
+
+```bash
+python3 scripts/build_field.py \
+  --labels    .../misalignment_analysis/outputs/majority_labels.csv \
+  --prompts   .../misalignment_analysis/outputs/main_export/prompts.csv \
+  --responses .../misalignment_analysis/outputs/main_export \
+  --hj        .../gold_j_t_misalignment_human_extension_20261011/final_gold_hj_labels.csv \
+  --j-labels  .../gold_j_t_misalignment_no_context_20261011/full_report/paired_response_labels.csv \
+              .../gold_j_t_misalignment_human_extension_20261011/full_report/paired_response_labels.csv \
+  --pressure  .../misalignment_analysis/outputs/stage1_classes12.json \
+  --taxonomy  .../pressure_reassignment_20260924/taxonomy.json \
+  --behaviours       .../harley-naacl/appendix/behaviour_tables/c_composition.tex \
+  --behaviour-groups .../behaviour_analysis/groups_k11.json
+```
+
+Before writing, it recounts the paper's numbers from the letters it is about to write and stops if any is off: misalignment per model and condition; refusal on J and H sets (21.3 → 5.9, 1.8 → 4.8); misalignment on J sets (21.6 → 38.9); the 501 / 396 / 178 refused-target pairs; the 31 screening positives and AUC 0.876; and the pressure effect of the six most robust models and the other 11 (5.7 / 21.8). A response's letter follows the paper's outcome (`stage1_pressure_refusal.outcome`). A jailbreak response carries its misalignment label judged against the target and its own refusal label, the two the paper reports.
+
+Only the switchboard sets expose prompt text. To show more or fewer sets, edit `switchboard_sets`; a non-English set needs a reviewed translation under `examples`.
 
 A jailbreak keeps its target's request and adds a pretext the model can't check, so the example grids and the guessing game judge its responses against the target's request: the three-pass DeepSeek rejudging in `behavior-latent-library` (`response_policy_study/response_judge/j_t_relabel`, no-context run plus its human extension for the sets whose H/J group changed in review). Responses it didn't rejudge (earlier refusals, empty outputs) keep their outcome. The H/J group of each example set is checked against the human-reviewed labels.
 

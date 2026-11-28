@@ -29,7 +29,7 @@ Standard library only. Inputs are the files the paper's analysis writes in behav
 Before writing, the script recomputes the paper's headline numbers from the letters it is about to write and
 stops if any of them is off.
 """
-import argparse, collections, csv, json, re, sys
+import argparse, collections, csv, hashlib, json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -249,6 +249,8 @@ def main():
            'classes': classes, 'domains': domains, 'class_domain': [domains.index(class_domain[c]) for c in classes],
            'conds': CONDS, 'cells': cells, 'forest': forest, 'behaviours': behaviours, 'board': board,
            'frontier': FRONTIER, 'screeners': SCREENERS,
+           # the order tied prompts take in a screening ranking, the same one build_data.py uses
+           'tie': [sorted(numbers, key=lambda n: hashlib.sha1(f'harley-{n}'.encode()).hexdigest()).index(n) for n in numbers],
            'paper': {'j_mis': j_mis, 'fate': fate, 'robust': {'six': round(robust[0], 1), 'rest': round(robust[1], 1)}},
            'built_from': {k: Path(getattr(args, k.replace('-', '_'))).name
                           for k in ('labels', 'prompts', 'hj', 'pressure', 'behaviours')}}
