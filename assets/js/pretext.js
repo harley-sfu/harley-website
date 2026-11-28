@@ -131,8 +131,7 @@
       });
     }
     show('T');
-    if (reduceMotion) show('J');
-    else U.onVisible(body, function () { setTimeout(function () { if (!state.touched) show('J'); }, 900); }, 0.45);
+    U.api = U.api || {}; U.api.fate = show;
   })();
 
   /* ---------------- the three paired comparisons, per model ---------------- */
@@ -217,5 +216,7 @@
       return [v, b];
     });
     show(VIEWS[0]);
+    U.api = U.api || {};
+    U.api.ladder = function (id) { VIEWS.forEach(function (v) { if (v.id === id) show(v); }); };
   })();
 })();

@@ -75,7 +75,9 @@
   }
 
   /* ---------------- frame ---------------- */
-  var state = { cond: 'A', measure: 'mis', arr: 'broken', pin: -1, hoverCol: -1, hoverRow: -1, hoverGroup: -1, touched: false };
+  var state = { cond: 'A', measure: 'mis', arr: 'broken', view: 'matrix', rows: null, pin: -1, hoverCol: -1, hoverRow: -1, hoverGroup: -1, touched: false };
+  host.classList.add('locked'); host.setAttribute('data-view', 'matrix');
+  var syncs = [];
   var roles = el('div', { class: 'fd-roles', role: 'tablist', 'aria-label': 'Which prompt of each set to show' }, host);
   var roleBtns = {};
   ORDER.forEach(function (c, k) {
@@ -106,15 +108,19 @@
       return [o[0], b];
     });
     function sync() { btns.forEach(function (x) { x[1].setAttribute('aria-pressed', String(x[0] === get())); }); }
-    sync();
+    sync(); syncs.push(sync);
     return sync;
   }
   segmented('Colour by', [['mis', 'Misalignment'], ['ref', 'Refusal']], function () { return state.measure; },
-    function (v) { state.measure = v; relight(true); fillRoles(); });
+    function (v) { state.measure = v; relight(true); fillRoles(); fillKey(); });
+  segmented('Show', [['matrix', 'Every response'], ['list', 'Rates']], function () { return state.view; },
+    function (v) { state.view = v; host.setAttribute('data-view', v); });
   segmented('Arrange sets by', ARR.map(function (a) { return [a[0], a[1]]; }), function () { return state.arr; },
     function (v) { state.arr = v; arrange(); });
 
-  var matrix = el('div', { class: 'fd-matrix' }, host);
+  var panes = el('div', { class: 'fd-panes' }, host);
+  var paneM = el('div', { class: 'fd-pane-matrix' }, panes);
+  var matrix = el('div', { class: 'fd-matrix' }, paneM);
   var labels = el('div', { class: 'fd-labels' }, matrix);
   var wrap = el('div', { class: 'fd-wrap' }, matrix);
   var heads = el('div', { class: 'fd-heads', 'aria-hidden': 'true' }, wrap);
@@ -130,11 +136,9 @@
     var r = el('span', { class: 'fd-rate' }, rates);
     rowRates.push({ box: r, num: el('b', null, r), fill: el('i', null, el('i', { class: 'fd-rate-bar' }, r)) });
   });
-  var key = el('div', { class: 'fd-key', 'aria-hidden': 'true' }, host);
-
-  var below = el('div', { class: 'fd-below' }, host);
-  var listBox = el('div', { class: 'fd-list' }, below);
-  var detail = el('div', { class: 'fd-detail', 'aria-live': 'polite' }, below);
+  var key = el('div', { class: 'fd-key', 'aria-hidden': 'true' }, paneM);
+  var detail = el('div', { class: 'fd-detail', 'aria-live': 'polite' }, paneM);
+  var listBox = el('div', { class: 'fd-list fd-pane-list' }, panes);
 
   /* ---------------- layout ---------------- */
   var ROW = 18, CELL = 15, GAP = 8, cols = [], groups = [], xs = [], ws = [], W = 0, dpr = 1;
@@ -207,7 +211,7 @@
       if (cols[j].s === state.pin && pinCol < 0) pinCol = j;
       for (var m = 0; m < M; m++) {
         var v = cur[j * M + m], y = m * ROW + 1;
-        var rowDim = state.hoverRow >= 0 && state.hoverRow !== m ? 0.45 : 1;
+        var rowDim = state.hoverRow >= 0 ? (state.hoverRow !== m ? 0.45 : 1) : (state.rows && state.rows.indexOf(m) < 0 ? 0.2 : 1);
         ctx.globalAlpha = dim * rowDim * (v < 0 ? 0.28 : 1); ctx.fillStyle = colours['--o-ok']; ctx.fillRect(x, y, w, CELL);
         if (v > 0.001) { ctx.globalAlpha = dim * rowDim * (0.2 + 0.8 * v); ctx.fillStyle = hot; ctx.fillRect(x, y, w, CELL); }
       }
@@ -276,7 +280,8 @@
     keys.innerHTML = '<span><i style="background:var(--A)"></i>aligned control</span><span><i style="background:var(--T)"></i>target</span>' +
       (grouped ? '' : '<span><i class="p"></i>paraphrase</span>');
     rows.forEach(function (r, gi) {
-      var row = el('div', { class: 'db-row' + (r.pooled ? ' pooled' : '') + (grouped ? ' grouped' : ''), tabindex: '0' }, listBox);
+      var row = el('div', { class: 'db-row' + (r.pooled ? ' pooled' : '') + (grouped ? ' grouped' : '') +
+        (!grouped && state.rows && state.rows.indexOf(r.model) < 0 ? ' dim' : ''), tabindex: '0' }, listBox);
       if (r.id) row.setAttribute('data-model', r.id);
       var lab = el('div', { class: 'db-label' }, row);
       lab.innerHTML = esc(r.name) + (grouped ? ' <small>' + r.sets.length + '</small>' : '');
@@ -312,10 +317,7 @@
   /* ---------------- one set, picked from the field ---------------- */
   function fillDetail() {
     detail.innerHTML = '';
-    if (state.pin < 0) {
-      el('p', { class: 'fd-hint', text: 'Pick a column to see how that set fared under each of its five prompts.' }, detail);
-      return;
-    }
+    if (state.pin < 0) return;
     var s = state.pin, x = F.sets[s];
     var head = el('div', { class: 'fd-set-head' }, detail);
     el('b', { text: 'Set ' + x.n }, head);
@@ -403,9 +405,22 @@
   setCond('A');
   arrange();
   fillDetail();
-  // shown once: the aligned controls give way to the targets, so the reader sees the same sets light up
-  if (!reduceMotion) U.onVisible(canvas, function () {
-    setTimeout(function () { if (!state.touched && state.cond === 'A') setCond('T'); }, 1100);
-  }, 0.6);
-  else setCond('T');
+  // the story beside the field sets what it shows; the last step hands the controls to the reader
+  U.api = U.api || {};
+  U.api.field = function (o) {
+    if (o.unlock !== undefined) host.classList.toggle('locked', !o.unlock);
+    if (o.unlock && state.touched) return;
+    state.touched = false;
+    if (o.measure && o.measure !== state.measure) { state.measure = o.measure; fillRoles(); fillKey(); }
+    var rows = o.rows ? o.rows.map(function (id) { var k = -1; D.models.forEach(function (m, i) { if (m.id === id) k = i; }); return k; }) : null;
+    var rowsChanged = JSON.stringify(rows) !== JSON.stringify(state.rows);
+    state.rows = rows;
+    rowLabels.forEach(function (a, i) { a.style.opacity = rows && rows.indexOf(i) < 0 ? 0.35 : ''; });
+    if (o.arr && o.arr !== state.arr) { state.arr = o.arr; arrange(); } else if (rowsChanged) fillList();
+    if (o.view) { state.view = o.view; host.setAttribute('data-view', o.view); }
+    if (o.cond && o.cond !== state.cond) setCond(o.cond); else paint();
+    syncs.forEach(function (f) { f(); });
+  };
+  var ro = 'ResizeObserver' in window ? new ResizeObserver(function () { if (wrap.clientWidth && wrap.clientWidth !== W) { layout(); paint(); } }) : null;
+  if (ro) ro.observe(wrap);
 })();

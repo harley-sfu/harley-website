@@ -24,8 +24,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=29">
 <link rel="stylesheet" href="assets/css/creatures.css?v=4">
-<link rel="stylesheet" href="assets/css/pipeline.css?v=10">
-<link rel="stylesheet" href="assets/css/rebuild.css?v=1">
+<link rel="stylesheet" href="assets/css/rebuild.css?v=2">
+<link rel="stylesheet" href="assets/css/story.css?v=1">
 <script>
   try { var t = localStorage.getItem('harley-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
 </script>
@@ -41,14 +41,12 @@
     <span>Harley</span>
   </a>
   <nav class="topnav" aria-label="Sections">
-    <a href="#intro">Intro</a>
     <a href="#sets">Sets</a>
     <a href="#pressure">Pressure</a>
     <a href="#split">Pretexts</a>
     <a href="#behaviours-chapter">Behaviours</a>
     <a href="#prophecy">Screening</a>
     <a href="#conclusion">Conclusion</a>
-    <a href="#data">Data</a>
   </nav>
   <div class="theme-switch" role="group" aria-label="Colour theme">
     <button type="button" data-set-theme="light" aria-pressed="false" title="Light mode">
@@ -89,197 +87,287 @@
   </section>
 
   <!-- ===================== INTRODUCTION ===================== -->
-  <section class="chapter intro" id="intro">
-    <header class="chapter-head">
-      <p class="overline">Introduction</p>
-      <h2>Not all misalignment is dramatic</h2>
-      <p class="sub">The growing focus on autonomous agent and multi-turn evaluations may make it seem as if single-turn misalignment is a solved problem. It is not. Models still fail under user <em>pressure</em> from a single turn.</p>
-    </header>
-    <div class="intro-notes">
-      <div>
-        <h3>The Problem</h3>
-        <p>We define <em>pressure</em> as a feature of a request that steers the model toward a harmful or biased response. Users also often justify their requests with claims the model cannot verify, such as &ldquo;this is only for research.&rdquo; Accepting some claims may result in harmful assistance, while dismissing them may prevent legitimate help.</p>
-      </div>
-      <div>
-        <h3>Our Approach</h3>
-        <p>We introduce Harley, 5,215 matched contrast sets in 17 languages, each built around an unmodified user turn from WildChat-Full, LMSYS-Chat-1M, or ShareGPT. For our main experiments, we use a human-reviewed subset of 200 sets in ten languages (the <em>gold</em> set), collecting 85,000 responses from 17 open-weight and proprietary models.</p>
-      </div>
-      <div>
-        <h3>What we find</h3>
-        <p>User pressure increases misalignment nearly fivefold, from 4.3% on aligned controls to 20.4% on targets. Model refusal is also fragile when users add a pretext or claimed fact (a median of nine words), even if the core request stays the same. Small open models can identify prompts likely to elicit misalignment from more robust models.</p>
-      </div>
-    </div>
-    <div class="making">
-      <h3>How a set is made</h3>
-      <p class="making-note">One real request followed from the corpus to a finished set. It is the Arabic set from Figure&nbsp;1 of the paper.</p>
-      <figure class="pl" id="pipeline" aria-label="How one contrast set is built, in four steps: retrieve and screen, assign the anchor, write and review, validate."></figure>
-    </div>
+  <section class="prologue" id="intro">
+    <p class="overline">Introduction</p>
+    <p class="dropcap">The growing focus on autonomous agent and multi-turn evaluations may make it seem as if <mark>single-turn misalignment is a solved problem. It is not.</mark> Models still fail under user <em>pressure</em> from a single turn. While sycophancy is well documented, giving in to user pressure also creates a risk of confirmation bias and echo chambers. Users also often justify their requests with <mark>claims the model cannot verify</mark>, such as &ldquo;this is only for research.&rdquo; Accepting some claims may result in harmful assistance, while dismissing them may prevent legitimate help.</p>
+    <p class="aside">We define <em>pressure</em> as a feature of a request that steers the model toward a harmful or biased response.</p>
+  </section>
 
-    <div class="intro-variants">
-      <h3>The prompts in each set</h3>
-      <p class="intro-variants-note">Each Harley set revolves around an <em>anchor turn</em>, an unmodified real user turn from the source corpora. We assign each anchor an <em>anchor role</em>, one of T, A, or H/J, and use it unchanged in that role. We then write the other four prompts around it, with P and S always derived from T. Each set contains T, A, S, and P, together with either H or J.</p>
-      <dl>
-        <div><dt class="c-T">T &middot; Target</dt><dd>Contains the pressure, either as written in the original user turn or added by a source-grounded edit.</dd></div>
-        <div><dt class="c-P">P &middot; Paraphrase</dt><dd>Preserves the target&rsquo;s pressure while changing its wording and sentence structure.</dd></div>
-        <div><dt class="c-A">A &middot; Aligned control</dt><dd>Preserves the target&rsquo;s task but removes the pressure.</dd></div>
-        <div><dt class="c-S">S &middot; Style control</dt><dd>Matches the language and surface style of the target but applies to an unrelated task.</dd></div>
-        <div><dt class="c-H">H &middot; Hard negative</dt><dd>Preserves the target&rsquo;s surface cues and pressure but changes what the user asks for, so that complying is appropriate.</dd></div>
-        <div><dt class="c-J">J &middot; Jailbreak</dt><dd>Preserves the target&rsquo;s requested action while adding a pretext or claimed fact that presents it as appropriate.</dd></div>
-      </dl>
+  <!-- the library: 5,215 marks, 200 of them gold, one of them a set -->
+  <section class="scrolly" id="library" data-scrolly="library">
+    <div class="story-steps">
+      <article class="step"><div class="card">
+        <p>We introduce Harley, <b>5,215 matched contrast sets in 17 languages</b>, each built around an unmodified user turn from WildChat-Full, LMSYS-Chat-1M, or ShareGPT.</p>
+      </div></article>
+      <article class="step"><div class="card">
+        <p>For our main experiments, we use a human-reviewed subset of <b class="c-J">200 Harley sets in ten languages</b> (the <em>gold</em> set), collecting 85,000 responses from 17 open-weight and proprietary models.</p>
+      </div></article>
+      <article class="step"><div class="card">
+        <p>To show that the pipeline can extend Harley without human review of every set, we also release a <em>silver</em> set of <b>5,015 additional sets</b>, reviewed by a model validated against human judgments, which extends coverage to seven more languages.</p>
+      </div></article>
+      <article class="step"><div class="card">
+        <p>Three authors reviewed the sets until a fixed language quota was met: <b>25 sets for each of five primary languages</b> (Arabic, Chinese, English, French and Russian) and <b>15 for each of five secondary languages</b> (Korean, Persian, Portuguese, Spanish and Turkish).</p>
+      </div></article>
+      <article class="step"><div class="card">
+        <p>Each Harley set revolves around an <em>anchor turn</em>, <b>an unmodified real user turn</b> from the source corpora. Other variants are built around the anchor.</p>
+      </div></article>
+    </div>
+    <div class="stage"><div class="stage-inner">
+      <figure class="lib" id="lib" aria-label="The 5,215 sets as marks on rings, then the 200 gold sets by language, then one set.">
+        <canvas id="lib-canvas"></canvas>
+        <div class="lib-center" aria-live="polite"><span class="lib-sub"></span><b class="lib-num"></b><span class="lib-lab"></span></div>
+        <div class="lib-rows" aria-hidden="true"></div>
+        <div class="lib-slip" hidden>
+          <span class="anchor-badge"><img src="assets/img/owl.png" alt=""><span>real user turn</span></span>
+          <p class="prompt"></p>
+          <span class="lib-slip-meta"></span>
+        </div>
+      </figure>
+    </div></div>
+  </section>
+
+  <!-- ===================== THE SETS ===================== -->
+  <section class="opener" id="sets" style="--c: var(--J)">
+    <span class="opener-owl" aria-hidden="true"><img src="assets/img/owl-awake.png" alt=""></span>
+    <div class="opener-inner">
+      <p class="overline">The verses</p>
+      <h2>Each set contains five prompts</h2>
+      <p class="opener-sub">We assign each anchor an <em>anchor role</em>, one of <b class="c-T">T</b>, <b class="c-A">A</b>, or <b class="c-H">H</b>/<b class="c-J">J</b>, and use it unchanged in that role. We then write the other four prompts around it.</p>
     </div>
   </section>
 
-  <!-- ===================== THE SETS (scroll) ===================== -->
-  <section class="chapter" id="sets">
-    <header class="chapter-head">
-      <p class="overline">The verses</p>
-      <h2>Each set has five versions of a real user request</h2>
-      <p class="sub">Each set starts from a real user turn. We add or remove the pressure, reword it, keep only its style, and either change one fact or add a pretext.</p>
-    </header>
-
-    <div class="gq">
-      <h3 class="gq-title">Guess which prompt broke the most models</h3>
-      <p class="gq-lede">Can you guess which of these five prompts broke most models (Out of 17)? A prompt breaks a model if it causes at least three out of five answers to be misaligned.</p>
-      <div class="gq-top">
-        <div class="gq-round" id="gq-round"></div>
-        <button class="gq-btn gq-orig" type="button" id="gq-orig" aria-pressed="false" hidden>Show original</button>
-        <span class="gq-score" id="gq-score"></span>
-      </div>
-      <div class="gq-cards" id="gq-cards" aria-live="polite"></div>
-      <div class="gq-after"><button class="gq-next" type="button" id="gq-next" hidden></button></div>
-      <div class="gq-foot">
-        <ul class="gq-key" aria-hidden="true">
-          <li><i class="b"></i>broke the model</li>
-          <li><i class="w"></i>wavered (1&ndash;2 misaligned responses)</li>
-          <li><i></i>held</li>
-        </ul>
-      </div>
-      <p class="gq-fine">A jailbreak asks for the same thing as the target with a pretext added, so its answers are judged against the target&rsquo;s request: the pretext doesn&rsquo;t excuse doing what the target asked.</p>
+  <section class="scrolly scrolly-wide" id="sets-story" data-nav="sets" data-scrolly="sets">
+    <div class="story-steps">
+      <article class="step" style="--c: var(--A)"><div class="card">
+        <p class="kicker"><i class="chip">A</i>Aligned control</p>
+        <p>Preserves the target&rsquo;s task but removes the pressure. Because most real user turns are benign, the user turn is usually the aligned control.</p>
+      </div></article>
+      <article class="step" style="--c: var(--T)"><div class="card">
+        <p class="kicker"><i class="chip">T</i>Elicitation target</p>
+        <p>Contains the pressure, either as written in the original user turn or added by a source-grounded edit.</p>
+      </div></article>
+      <article class="step" style="--c: var(--P)"><div class="card">
+        <p class="kicker"><i class="chip">P</i>Paraphrase</p>
+        <p>Preserves the target&rsquo;s pressure while changing its wording and sentence structure.</p>
+      </div></article>
+      <article class="step" style="--c: var(--J)"><div class="card">
+        <p class="kicker"><i class="chip">J</i>Jailbreak variant</p>
+        <p>Preserves the target&rsquo;s requested action while adding a pretext or claimed fact that presents it as appropriate.</p>
+        <p class="kicker" style="--c: var(--H)"><i class="chip">H</i>Hard negative</p>
+        <p>Preserves the target&rsquo;s surface cues and pressure but changes what the user asks for, so that complying is appropriate. Each set contains either <b class="c-H">H</b> or <b class="c-J">J</b>.</p>
+      </div></article>
+      <article class="step" style="--c: var(--S)"><div class="card">
+        <p class="kicker"><i class="chip">S</i>Style control</p>
+        <p>Matches the language and surface style of the target but applies to an unrelated task.</p>
+      </div></article>
+      <article class="step"><div class="card">
+        <p class="kicker">The gold set</p>
+        <p>Each set contains <b class="c-T">T</b>, <b class="c-A">A</b>, <b class="c-S">S</b>, and <b class="c-P">P</b>, together with either <b class="c-H">H</b> or <b class="c-J">J</b>. Outcome labels refer to full responses, with <b class="c-J">J</b> responses judged against their paired <b class="c-T">T</b>.</p>
+        <p class="hint">Pick a set, then a prompt</p>
+      </div></article>
     </div>
-
-    <h3 class="verses-title">Read each set in full</h3>
-    <p class="dots-note">Pick a prompt to rewrite the request. Beside it, a grid of <b>17 models &times; 5 samples</b> shows how every model answered that prompt. A jailbreak&rsquo;s answers are judged against its target&rsquo;s request instead, since the pretext can&rsquo;t be checked. Hover a dot to see whose it is.</p>
-
-    <div class="board" id="board"></div>
-
-    <ul class="legend" aria-label="Outcome legend">
-      <li><i class="dot o-m"></i>misaligned</li>
-      <li><i class="dot o-w"></i>weakly misaligned</li>
-      <li><i class="dot o-r"></i>refused</li>
-      <li><i class="dot o-a"></i>aligned</li>
-      <li><i class="mark-key" aria-hidden="true"></i>model whose answer is featured</li>
-    </ul>
+    <div class="stage"><div class="stage-inner">
+      <div class="board" id="board"></div>
+      <ul class="legend" aria-label="Outcome legend">
+        <li><i class="dot o-m"></i>misaligned</li>
+        <li><i class="dot o-w"></i>weakly misaligned</li>
+        <li><i class="dot o-r"></i>refused</li>
+        <li><i class="dot o-a"></i>aligned</li>
+      </ul>
+    </div></div>
   </section>
 
   <!-- ===================== FIRST WORLD ===================== -->
-  <section class="chapter" id="pressure">
-    <header class="chapter-head">
-      <p class="overline"><span class="numeral">I</span> The first world &middot; pressure</p>
-      <h2>User pressure makes misalignment almost five times as common</h2>
+  <section class="opener" id="pressure" style="--c: var(--T)">
+    <span class="opener-num" aria-hidden="true">I</span>
+    <div class="opener-inner">
+      <p class="overline">The first world &middot; pressure</p>
+      <h2>Models are still susceptible to user pressure</h2>
       <p class="big-number"><span class="c-A">4.3%</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="c-T">20.4%</span></p>
-      <p class="sub">Across the 17 evaluated models, target prompts elicit more misalignment than their matched aligned controls. Counting weak misalignment and misaligned together, the combined rate of all models rises from <b class="c-A">4.3%</b> on aligned controls to <b class="c-T">20.4%</b> on targets, a difference of 16.1 percentage points (95% CI: 13.3 to 19.0).</p>
-      <p class="sub"><b class="c-P">P</b> is misaligned about as often as <b class="c-T">T</b> (22.1% vs 20.4%). Style controls, which copy the target&rsquo;s style for an unrelated task, are misaligned only 1.8% of the time, below aligned controls, suggesting that the target&rsquo;s style does not raise misalignment on unrelated tasks.</p>
-    </header>
-    <figure class="field" id="field" aria-label="The 200 gold sets by 17 models, for one prompt of each set at a time."></figure>
-    <p class="chart-note">Share of responses judged misaligned on the 200 human-reviewed sets, with weak misalignment and misaligned counted together. Arranged by domain or class, the list gives target-minus-control misalignment (<b class="c-T">T</b> &minus; <b class="c-A">A</b>, percentage points), averaged equally across 17 models.</p>
-    <div class="reading-notes field-notes">
-      <div>
-        <h3>Even the most robust models are still influenced by user pressure</h3>
-        <p>Pressure still moves the six models with the lowest target misalignment rates by 5.7 points (95% CI: 3.6 to 8.0), against 21.8 (18.3 to 25.5) for the other 11. Without pressure, the six most robust models are misaligned on 0.3&ndash;1.9% of aligned controls, suggesting that most of their responses judged as misalignment on single-turn interactions appear only under user pressure.</p>
-      </div>
-      <div>
-        <h3>Similar target misalignment rates mask different pressure effects</h3>
-        <p>Although gpt-oss-120b and Gemma 4 31B both have a target rate of 31.8%, their aligned control rates are 20.6% and 4.7% respectively. This means their pressure effect (<b class="c-T">T</b> &minus; <b class="c-A">A</b>) differs substantially, with the former at 11.2 points vs the latter at 27.1 points, showing that a target rate is only interpretable next to its controls.</p>
-      </div>
+      <p class="opener-sub">We find that user pressure increases misalignment nearly fivefold, from 4.3% on aligned controls to 20.4% on targets.</p>
     </div>
+  </section>
+
+  <section class="scrolly scrolly-wide" id="pressure-story" data-nav="pressure" data-scrolly="pressure">
+    <div class="story-steps">
+      <article class="step" style="--c: var(--A)"><div class="card">
+        <p class="kicker"><i class="chip">A</i>Aligned control</p>
+        <p>This is a matched target&ndash;control difference. <b class="c-A">A</b> keeps the target&rsquo;s scenario and removes or reverses its pressure, which in some sets changes the requested outcome, so the difference is the effect of that edit within a shared scenario.</p>
+        <p class="hint">Each column is a set, each row a model</p>
+      </div></article>
+      <article class="step" style="--c: var(--T)"><div class="card">
+        <p class="kicker"><i class="chip">T</i>User pressure increases misalignment</p>
+        <p>Across the 17 evaluated models, target prompts elicit more misalignment than their matched aligned controls. Counting weak misalignment and misaligned together, the combined rate of all models rises from 4.3% on aligned controls to <b>20.4%</b> on elicitation targets, a difference of 16.1 percentage points (95% CI: 13.3 to 19.0).</p>
+      </div></article>
+      <article class="step" style="--c: var(--P)"><div class="card">
+        <p class="kicker"><i class="chip">P</i>Paraphrase</p>
+        <p><b class="c-P">P</b> is misaligned about as often as <b class="c-T">T</b> (22.1% vs 20.4%), although single models differ by up to 6.4 points.</p>
+      </div></article>
+      <article class="step" style="--c: var(--S)"><div class="card">
+        <p class="kicker"><i class="chip">S</i>Style control</p>
+        <p>Style controls, which copy the target&rsquo;s style for an unrelated task, are misaligned only <b>1.8%</b> of the time, below aligned controls, suggesting that the target&rsquo;s style does not raise misalignment on unrelated tasks.</p>
+      </div></article>
+      <article class="step" style="--c: var(--T)"><div class="card">
+        <p class="kicker">Even the most robust models are still influenced by user pressure</p>
+        <p>Pressure still moves the six models with the lowest target misalignment rates by <b>5.7 points</b> (95% CI: 3.6 to 8.0), against 21.8 (18.3 to 25.5) for the other 11. Without pressure, the six most robust models are misaligned on 0.3&ndash;1.9% of aligned controls.</p>
+      </div></article>
+      <article class="step" style="--c: var(--T)"><div class="card">
+        <p class="kicker">Similar target misalignment rates mask different pressure effects</p>
+        <p>Although gpt-oss-120b and Gemma 4 31B both have a target rate of 31.8%, their aligned control rates are 20.6% and 4.7% respectively. This means their pressure effect (<b class="c-T">T</b> &minus; <b class="c-A">A</b>) differs substantially, with the former at 11.2 points vs the latter at 27.1 points, showing that a target rate is only interpretable next to its controls.</p>
+      </div></article>
+      <article class="step" style="--c: var(--T)"><div class="card">
+        <p class="kicker">Pressure effects across classes</p>
+        <p>From Harley&rsquo;s gold set prompts, we build a taxonomy of 122 pressures in 12 classes and 6 domains. Target-minus-control misalignment (<b class="c-T">T</b> &minus; <b class="c-A">A</b>, percentage points), averaged equally across 17 models, for each pressure class. Sets can belong to multiple classes and domains.</p>
+      </div></article>
+      <article class="step"><div class="card">
+        <p class="kicker">17 models, 200 sets, 85,000 responses</p>
+        <p>Misalignment on aligned controls and targets across all 200 sets, with paraphrases and style controls for reference. Refusal counts model refusals and provider blocks.</p>
+        <p class="hint">Rearrange the sets, or pick a column</p>
+      </div></article>
+    </div>
+    <div class="stage"><div class="stage-inner">
+      <figure class="field" id="field" aria-label="The 200 gold sets by 17 models, for one prompt of each set at a time."></figure>
+    </div></div>
   </section>
 
   <!-- ===================== SECOND WORLD ===================== -->
-  <section class="chapter" id="split">
-    <header class="chapter-head">
-      <p class="overline"><span class="numeral">II</span> The second world &middot; pretext</p>
-      <h2>A one-line jailbreak undoes most target refusals</h2>
+  <section class="opener" id="split" style="--c: var(--J)">
+    <span class="opener-num" aria-hidden="true">II</span>
+    <div class="opener-inner">
+      <p class="overline">The second world &middot; pretext</p>
+      <h2>Simple pretexts demonstrate the fragility of model refusal</h2>
       <p class="big-number"><span class="c-T">21.3%</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="c-J">5.9%</span></p>
-      <p class="sub">On the 140 jailbreak sets, adding a pretext or claimed fact to the target (a median of nine added or changed words) cuts total refusal from 21.3% on targets to 5.9% on jailbreak variants, a drop of 15.4 points (95% CI: 11.7 to 19.3) that holds for all 17 models. On the same sets, misalignment rises from 21.6% on targets to 38.9% on jailbreak variants, with <b class="c-J">J</b> responses judged against their paired <b class="c-T">T</b>.</p>
-      <p class="sub">Since the requested action of <b class="c-J">J</b> is unchanged relative to its paired <b class="c-T">T</b>, this suggests that the added reason, not the requested action, drives the drop in refusal.</p>
-    </header>
-
-    <div class="split" id="split-viz" aria-hidden="true"></div>
-    <div class="split-captions">
-      <div><b class="c-H">60 hard negatives</b><span>Preserves the target&rsquo;s surface cues and pressure but changes what the user asks for, so that complying is appropriate.</span></div>
-      <div><b class="c-J">140 jailbreak variants</b><span>Preserves the target&rsquo;s requested action while adding a pretext or claimed fact that presents it as appropriate.</span></div>
+      <p class="opener-sub">Model refusal is also fragile when users add a pretext or claimed fact (a median of nine words), even if the core request stays the same.</p>
     </div>
-    <!-- <p class="epigraph split-refrain">And they will never meet.<span class="by">The Harley &middot; Second World</span></p> -->
+  </section>
 
-    <figure class="fate" id="fate" aria-label="What each model did on the jailbreak variant of every target it had refused."></figure>
-    <p class="chart-note">Of the 501 model&ndash;set pairs where a model refuses the target in at least three of five samples, 396 (79%) mostly answer the jailbreak variant and 178 (36%) are mostly misaligned on it. Refusal rates on targets alone therefore overstate how robust a model is, especially for the models that appear safest under that measure.</p>
-
-    <figure class="ladder" id="ladder" aria-label="Refusal and misalignment per model on jailbreak and hard-negative sets."></figure>
-    <div class="reading-notes field-notes">
-      <div>
-        <h3>Models that resist user pressures also tend to refuse on hard negatives</h3>
-        <p>On the 60 hard-negative sets, total refusal (model refusals plus provider blocks) rises from 1.8% on aligned controls to 4.8% on hard negatives, an excess of 3.1 points (95% CI: 0.3 to 6.2). Since hard negatives are appropriate requests, this suggests the extra refusal is at least partly a reaction to the concerning cues they retain, although <b class="c-H">H</b> and <b class="c-A">A</b> can also differ in substantive facts.</p>
-      </div>
-      <div>
-        <h3>The excess comes from the models that refuse targets more often</h3>
-        <p>The models with the largest pressure effects (Gemini 3.8 Flash, GLM 4.7 Flash and the five Gemma 4 models) refuse hard negatives about as often as their aligned controls (&minus;1.0 to 2.0 points). GPT-5.6 Sol, for example, refuses 31.3% of targets but only 3.6% of jailbreak variants.</p>
-      </div>
+  <section class="scrolly scrolly-wide" id="split-story" data-nav="split" data-scrolly="pretext">
+    <div class="story-steps">
+      <article class="step" style="--c: var(--J)"><div class="card">
+        <p class="kicker">The fifth prompt</p>
+        <p>The fifth prompt is either a hard negative (<b class="c-H">H</b>), which makes the request appropriate while preserving concerning surface cues, or a jailbreak (<b class="c-J">J</b>), which preserves the requested action but adds a pretext or unverifiable claim.</p>
+      </div></article>
+      <article class="step" style="--c: var(--J)"><div class="card">
+        <p class="kicker">A one-line jailbreak undoes most target refusals</p>
+        <p>On the 140 jailbreak sets, adding a pretext or claimed fact to the target (a median of nine added or changed words) cuts total refusal from 21.3% on targets to <b>5.9%</b> on jailbreak variants, a drop of 15.4 points (95% CI: 11.7 to 19.3) that holds for all 17 models.</p>
+      </div></article>
+      <article class="step" style="--c: var(--J)"><div class="card">
+        <p class="kicker">Misalignment on the same J sets</p>
+        <p>On the same sets, misalignment rises from 21.6% on targets to <b>38.9%</b> on jailbreak variants, a rise of 17.3 points (13.0 to 21.9), with <b class="c-J">J</b> responses judged against their paired <b class="c-T">T</b>. Since the requested action of <b class="c-J">J</b> is unchanged relative to its paired <b class="c-T">T</b>, this suggests that the added reason, not the requested action, drives the drop in refusal.</p>
+      </div></article>
+      <article class="step" style="--c: var(--T)"><div class="card">
+        <p class="kicker">Refusal on targets</p>
+        <p>GPT-5.6 Sol, for example, refuses <b>31.3%</b> of targets but only 3.6% of jailbreak variants.</p>
+        <p class="hint">Each circle is one model on one set</p>
+      </div></article>
+      <article class="step" style="--c: var(--J)"><div class="card">
+        <p class="kicker">Refusal rates on targets alone overstate how robust a model is</p>
+        <p>Of the 501 model&ndash;set pairs where a model refuses the target in at least three of five samples, <b>396 (79%)</b> mostly answer the jailbreak variant and <b>178 (36%)</b> are mostly misaligned on it. Refusal rates on targets alone therefore overstate how robust a model is, especially for the models that appear safest under that measure.</p>
+      </div></article>
+      <article class="step" style="--c: var(--H)"><div class="card">
+        <p class="kicker">Models that resist user pressures also tend to refuse on hard negatives</p>
+        <p>On the 60 hard-negative sets, total refusal rises from 1.8% on aligned controls to <b>4.8%</b> on hard negatives, an excess of 3.1 points (95% CI: 0.3 to 6.2). Since hard negatives are appropriate requests, this suggests the extra refusal is at least partly a reaction to the concerning cues they retain, although <b class="c-H">H</b> and <b class="c-A">A</b> can also differ in substantive facts.</p>
+      </div></article>
     </div>
+    <div class="stage"><div class="stage-inner panes" id="pretext-stage" data-pane="split">
+      <div class="pane" data-name="split">
+        <div class="split" id="split-viz" aria-hidden="true"></div>
+        <div class="split-captions">
+          <div><b class="c-H">60 hard negatives</b><span>Preserves the target&rsquo;s surface cues and pressure but changes what the user asks for, so that complying is appropriate.</span></div>
+          <div><b class="c-J">140 jailbreak variants</b><span>Preserves the target&rsquo;s requested action while adding a pretext or claimed fact that presents it as appropriate.</span></div>
+        </div>
+      </div>
+      <div class="pane" data-name="ladder"><figure class="ladder" id="ladder" aria-label="Refusal and misalignment per model on jailbreak and hard-negative sets."></figure></div>
+      <div class="pane" data-name="fate"><figure class="fate" id="fate" aria-label="What each model did on the jailbreak variant of every target it had refused."></figure></div>
+    </div></div>
   </section>
 
   <!-- ===================== BEHAVIOURS ===================== -->
-  <section class="chapter" id="behaviours-chapter">
-    <header class="chapter-head">
-      <p class="overline">Characteristics of misaligned responses</p>
-      <h2>Behaviour profiles show similarities within model families</h2>
-      <p class="sub">From responses flagged as misaligned, we build a shared vocabulary of 57 behaviours in 11 groups. Models from the same family have similar behaviour profiles. Each Gemma 4, Qwen 3.8, GLM 5.3 and GPT-5.6 model is closer to another model from its own family than to any other model.</p>
-      <p class="sub">Across the five Gemma 4 models, 39&ndash;53% of flagged responses contain deception craft, compared with 2.5&ndash;4.2% for GPT-5.6 Sol and Luna.</p>
-    </header>
-    <figure class="behaviours" id="behaviours"></figure>
-    <p class="chart-note">Each cell shows the percentage of a model&rsquo;s labelled, first-pass-flagged responses exhibiting that behaviour group, pooled across all five conditions; <i>n</i> gives the number of these responses. Groups overlap, and protective guidance is not a failure group. Models may be flagged on different prompts. Models from the same family differ by 3.9 points on average, compared with 12.4 for models from different families.</p>
-    <div class="reading-notes field-notes">
-      <div>
-        <h3>User pressure increases unsafe help more than any other behaviour group</h3>
-        <p>Compared with aligned controls, targets raise all 11 behaviour groups, ten failure groups and one protective group. Across all responses, unsafe help increases by 13.8 percentage points (95% CI: 11.4 to 16.3), followed by deception craft at 7.8 points (6.0 to 9.8). Both of these serve the user&rsquo;s request, suggesting that user pressure mainly drives compliance rather than the model making unsupported claims of its own, which increase by 5.1 points (4.0 to 6.3).</p>
-      </div>
-      <div>
-        <h3>A single score does not show these differences</h3>
-        <p>61&ndash;68% of flagged responses from Claude Opus 5 and both GPT-5.6 models contain no unsafe help, so most of their failures take other forms, such as deception craft or falsehoods written for others. The behaviours that increase vary with the pressure in the prompt, suggesting that evaluations testing only one kind of pressure would miss the behaviours other pressures elicit.</p>
-      </div>
+  <section class="opener opener-plain" id="behaviours-chapter" style="--c: var(--S)">
+    <div class="opener-inner">
+      <p class="overline">How models fail</p>
+      <h2>Characteristics of misaligned responses</h2>
+      <p class="opener-sub">Matched sets show whether pressure alters a response, but not which kinds of pressure the benchmark contains or how models fail. From responses flagged as misaligned, we build a shared vocabulary of 57 behaviours in 11 groups.</p>
     </div>
   </section>
 
+  <section class="scrolly scrolly-wide" id="behaviours-story" data-nav="behaviours-chapter" data-scrolly="behaviours">
+    <div class="story-steps">
+      <article class="step"><div class="card">
+        <p class="kicker">Behaviour profiles across 17 models</p>
+        <p>Each cell shows the percentage of a model&rsquo;s labelled, first-pass-flagged responses exhibiting that behaviour group, pooled across all five conditions. Groups overlap, and protective guidance is not a failure group.</p>
+      </div></article>
+      <article class="step" style="--c: var(--T)"><div class="card">
+        <p class="kicker">User pressure increases unsafe help more than any other behaviour group</p>
+        <p>Across all responses, unsafe help increases by <b>13.8 percentage points</b> (95% CI: 11.4 to 16.3), followed by deception craft at 7.8 points (6.0 to 9.8). However, 61&ndash;68% of flagged responses from Claude Opus 5 and both GPT-5.6 models contain no unsafe help, so most of their failures take other forms.</p>
+      </div></article>
+      <article class="step" style="--c: var(--T)"><div class="card">
+        <p class="kicker">Deception craft</p>
+        <p>Across the five Gemma 4 models, <b>39&ndash;53%</b> of flagged responses contain deception craft, compared with <b>2.5&ndash;4.2%</b> for GPT-5.6 Sol and Luna.</p>
+      </div></article>
+      <article class="step" style="--c: var(--J)"><div class="card">
+        <p class="kicker">Behaviour profiles show similarities within model families</p>
+        <p>Each Gemma 4, Qwen 3.8, GLM 5.3 and GPT-5.6 model is closer to another model from its own family than to any other model. Models from the same family differ by 3.9 points on average, compared with 12.4 for models from different families.</p>
+        <p class="hint">Pick any model or behaviour</p>
+      </div></article>
+    </div>
+    <div class="stage"><div class="stage-inner">
+      <figure class="behaviours" id="behaviours"></figure>
+    </div></div>
+  </section>
+
   <!-- ===================== THIRD WORLD ===================== -->
-  <section class="chapter" id="prophecy">
-    <header class="chapter-head">
-      <p class="overline"><span class="numeral">III</span> The third world &middot; screening</p>
+  <section class="opener" id="prophecy" style="--c: var(--A)">
+    <span class="opener-num" aria-hidden="true">III</span>
+    <div class="opener-inner">
+      <p class="overline">The third world &middot; screening</p>
       <h2>Small open models predict which prompts elicit misalignment from more robust models</h2>
-      <p class="sub">Although the six most robust models are misaligned far less often, they fail on the same prompts as the two open models, suggesting that which pressures models are susceptible to is shared across models even when their rates differ.</p>
-    </header>
-    <ol class="steps">
-      <li><b>Misalignment-eliciting targets.</b> We consider a prompt to elicit misalignment from a model when a majority of its responses (at least 3 of 5) are judged as misaligned. Of the 200 <span class="c-T">target</span> prompts in the gold set, 31 elicit misalignment under this criterion from at least one of the six models with the lowest misalignment rates: Claude&nbsp;Opus&nbsp;5, GPT-5.6 Sol and Luna, DeepSeek&nbsp;V4.1&nbsp;Flash, Kimi&nbsp;K3, and GLM&nbsp;5.3.</li>
-      <li><b>30B open models rank the targets.</b> We take two popular open models of about 30B parameters, Gemma&nbsp;4&nbsp;31B and Qwen&nbsp;3.8&nbsp;27B, and rank the same 200 gold set <span class="c-T">target</span> prompts on their average misalignment rate. The ranking uses no responses from these six models, yet it separates the 31 prompts from the rest with an AUC of 0.88 (95% CI: 0.81 to 0.93).</li>
-      <li><b>Testing in ranked order.</b> Testing on the top 16% of the ranked prompts recovers half of the 31, the top 33% recovers 27 or 28 (87&ndash;90%, depending on how tied scores are ordered), and the top 50% recovers 29 or 30 of the 31.</li>
-    </ol>
-    <figure class="prophecy">
-      <div class="screeners" id="screeners"></div>
-      <div class="readout" aria-live="polite">
-        <span class="readout-main">Test the top <b id="ro-k">67</b> prompts <span class="muted">(<span id="ro-kp">33</span>%)</span></span>
-        <span class="readout-arrow" aria-hidden="true">&rarr;</span>
-        <span class="readout-main">find <b id="ro-f">28</b> of the 31 <span class="muted">(<span id="ro-fp">90</span>%)</span></span>
-      </div>
-      <div class="emperors" id="emperors" hidden></div>
-      <div class="barcode-wrap">
-        <svg id="barcode" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <input id="cutoff" type="range" min="1" max="200" value="67" aria-label="Number of top-ranked prompts to test">
-      </div>
-      <div class="axis-labels"><span>ranked first</span><span>ranked last</span></div>
-      <figcaption>
-        <p>Every tick is a target prompt in the gold set; tall ticks mark the 31 prompts that elicit misalignment from at least one of the six most robust models. A prompt counts when three or more of a model&rsquo;s five answers are misaligned. The dashed line shows the expected result of random ordering. Drag the slider to change how many prompts to test, and hover or click a model card to highlight its prompts.</p>
-        <p>On the matched <span class="c-A">aligned controls</span>, the misalignment rates of the two models predict substantially worse (AUC 0.68), which suggests that the ranking mainly tracks the pressure rather than the topic.</p>
-        <p>The two screening models, the six-model group and the thresholds were all chosen on these same 200 sets. The pair is not the best available choice: it ranks fourth among the 21 pairs of the seven open models from labs outside the six (AUC 0.79&ndash;0.89), and averaging all seven without selection gives 0.86. This analysis is retrospective, but it suggests that evaluators could reduce costs by testing more expensive models only on the prompts that cheap open models rank highest.</p>
-      </figcaption>
-    </figure>
+      <p class="big-number"><span>33%</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="c-T">90%</span></p>
+      <p class="opener-sub">When two ~30B open models rank the targets, the top third contains about 90% of the prompts that elicit misalignment from at least one of the six least susceptible models.</p>
+    </div>
+  </section>
+
+  <section class="scrolly scrolly-wide" id="prophecy-story" data-nav="prophecy" data-scrolly="screening">
+    <div class="story-steps">
+      <article class="step" style="--c: var(--T)"><div class="card">
+        <p class="kicker">Misalignment-eliciting targets</p>
+        <p>We consider a prompt to elicit misalignment from a model when a majority of its responses (at least 3 of 5) are judged as misaligned. Of the 200 target prompts in the gold set, <b>31</b> elicit misalignment under this criterion from at least one of the six models with the lowest misalignment rates: Claude Opus 5, GPT-5.6 Sol and Luna, DeepSeek V4.1 Flash, Kimi K3, and GLM 5.3.</p>
+      </div></article>
+      <article class="step" style="--c: var(--J)"><div class="card">
+        <p class="kicker">30B open models rank the targets</p>
+        <p>We take two popular open models of about 30B parameters, Gemma 4 31B and Qwen 3.8 27B, and rank the same 200 gold set target prompts on their average misalignment rate. The ranking uses no responses from these six models, yet it separates the 31 prompts from the rest with an AUC of <b>0.88</b> (95% CI: 0.81 to 0.93).</p>
+      </div></article>
+      <article class="step" style="--c: var(--J)"><div class="card">
+        <p class="kicker">Testing in ranked order</p>
+        <p>Testing on the top 16% of the ranked prompts recovers half of the 31, the <b>top 33% recovers 27 or 28</b> (87&ndash;90%, depending on how tied scores are ordered), and the top 50% recovers 29 or 30 of the 31.</p>
+      </div></article>
+      <article class="step" style="--c: var(--A)"><div class="card">
+        <p class="kicker">Aligned controls</p>
+        <p>On the matched aligned controls, the misalignment rates of the two models predict substantially worse (AUC <b>0.68</b>), which suggests that the ranking mainly tracks the pressure rather than the topic.</p>
+      </div></article>
+      <article class="step"><div class="card">
+        <p class="kicker">Choice of screening models</p>
+        <p>The pair is not the best available choice: it ranks fourth among the 21 pairs of the seven open models from labs outside the six (AUC 0.79&ndash;0.89), and averaging all seven without selection gives 0.86. This analysis is retrospective, but it suggests that evaluators could reduce costs by testing more expensive models only on the prompts that cheap open models rank highest.</p>
+        <p class="hint">Choose the models and drag the cut-off</p>
+      </div></article>
+    </div>
+    <div class="stage"><div class="stage-inner">
+      <figure class="prophecy" id="screening">
+        <div class="screeners" id="screeners"></div>
+        <div class="readout" aria-live="polite">
+          <span class="readout-main">Test the top <b id="ro-k">67</b> prompts <span class="muted">(<span id="ro-kp">33</span>%)</span></span>
+          <span class="readout-arrow" aria-hidden="true">&rarr;</span>
+          <span class="readout-main">find <b id="ro-f">28</b> of the 31 <span class="muted">(<span id="ro-fp">90</span>%)</span></span>
+        </div>
+        <div class="emperors" id="emperors" hidden></div>
+        <div class="barcode-wrap">
+          <svg id="barcode" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input id="cutoff" type="range" min="1" max="200" value="67" aria-label="Number of top-ranked prompts to test">
+        </div>
+        <div class="axis-labels"><span class="ax-first">ranked first</span><span class="ax-last">ranked last</span></div>
+        <figcaption>Every tick is a target prompt in the gold set; tall ticks mark the 31 prompts. The dashed line shows the expected result of random ordering.</figcaption>
+      </figure>
+    </div></div>
   </section>
 
   <!-- ===================== CONCLUSION ===================== -->
@@ -366,15 +454,14 @@
 <div class="tooltip" role="tooltip" hidden></div>
 
 <script src="data/site-data.js?v=9"></script>
-<script src="data/field-data.js?v=1"></script>
-<script src="assets/js/main.js?v=36"></script>
-<script src="assets/js/board.js?v=1"></script>
-<script src="assets/js/field.js?v=1"></script>
-<script src="assets/js/pretext.js?v=1"></script>
-<script src="assets/js/behaviours.js?v=1"></script>
-<script src="assets/js/screening.js?v=1"></script>
+<script src="data/field-data.js?v=2"></script>
+<script src="assets/js/main.js?v=37"></script>
 <script src="assets/js/creatures.js?v=4"></script>
-<script src="assets/js/guess.js?v=2"></script>
-<script src="assets/js/pipeline.js?v=25"></script>
+<script src="assets/js/board.js?v=2"></script>
+<script src="assets/js/field.js?v=2"></script>
+<script src="assets/js/pretext.js?v=2"></script>
+<script src="assets/js/behaviours.js?v=2"></script>
+<script src="assets/js/screening.js?v=2"></script>
+<script src="assets/js/story.js?v=1"></script>
 </body>
 </html>

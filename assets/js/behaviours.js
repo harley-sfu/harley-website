@@ -78,4 +78,6 @@
   reset.addEventListener('click', function () { set({ mode: 'family' }); });
   describe(6);
   set({ mode: 'family' });
+  U.api = U.api || {};
+  U.api.beh = function (o) { set(o); if (o.describe !== undefined) describe(o.describe); };
 })();

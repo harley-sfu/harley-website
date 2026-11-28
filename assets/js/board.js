@@ -20,6 +20,7 @@
   var SCRIPT = { en: 'English', zh: '中文', ar: 'العربية' };
   var sets = D.examples.slice();
   var state = { i: 0, code: null, translate: U.store('harley-translate') === '1', touched: false };
+  host.classList.add('locked');          // the other sets appear once the story has walked through this one
 
   /* ---------------- frame ---------------- */
   var controls = el('div', { class: 'scroll-controls' }, host);
@@ -325,7 +326,7 @@
     var i = -1;
     sets.forEach(function (e, j) { if (String(e.set) === String(num)) i = j; });
     if (i < 0) return false;
-    state.touched = true;
+    state.touched = true; host.classList.remove('locked');
     var code = v && (v === sets[i].fifth ? 'H' : ORDER.indexOf(v) >= 0 ? v : null);
     if (i !== state.i) select(i, code); else if (code) go(code);
     setTimeout(function () {
@@ -337,8 +338,18 @@
   U.hooks.hasSet = function (num) { return sets.some(function (e) { return String(e.set) === String(num); }); };
 
   select(0);
-  // shown once: the real request takes on its pressure by itself, so the reader sees what the buttons do
-  if (!reduceMotion) U.onVisible(paper, function () {
-    setTimeout(function () { if (!state.touched && state.code === 'A') go('T'); }, 1400);
-  }, 0.5);
+  // the story beside the board turns it: one set, one prompt at a time, then every set
+  U.api = U.api || {};
+  U.api.board = function (o) {
+    if (o.unlock !== undefined) {
+      if (o.unlock && host.classList.contains('locked')) { host.classList.add('just-unlocked'); setTimeout(function () { host.classList.remove('just-unlocked'); }, 600); }
+      host.classList.toggle('locked', !o.unlock);
+    }
+    if (o.set !== undefined && !(o.unlock && state.touched)) {
+      var i = 0; sets.forEach(function (e, j) { if (e.set === o.set) i = j; });
+      var code = o.code === 'J' || o.code === 'H' ? 'H' : o.code;
+      if (i !== state.i) select(i, code); else go(code);
+    }
+    if (!o.unlock) state.touched = false;
+  };
 })();

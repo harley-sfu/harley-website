@@ -18,30 +18,26 @@ Then open http://localhost:8765.
 
 **Without a mouse.** Each outcome grid is one tab stop: arrow keys step through the responses (left/right: model, up/down: sample), and a tap snaps to the nearest dot. Dumbbell rows can be focused and tapped too, and their values are read out to screen readers.
 
-**One Piece touches in the charts.** Each one is a working part of a chart, so readers who don't know the series lose nothing:
-- *Biblo wakes up.* The owl in the top bar dozes, and opens its eyes while a model's answer is showing (`assets/img/owl-awake.png`, the same drawing with the eyes redrawn).
-- *Rubber arm.* In section I each target dot stretches out from the aligned control, overshoots and snaps back; bigger gaps stretch further. Clicking a row replays it.
-- *Six emperors and a Log Pose.* Section III shows the six frontier models as cards, with one pip per target that broke the model; pips fill as you drag the cutoff, and clicking a card highlights its ticks. The slider handle is a Log Pose whose needle points at the next failure still below the cutoff. Uses `screening.frontier` and the fourth field of `screening.prompts` (a bitmask over the six models), both written by `build_data.py`.
-
-None of these run with reduced motion turned on; the content is all still there.
-
-**How a set is made** (`assets/css/pipeline.css`, `assets/js/pipeline.js`): in the introduction, set 814 (the paper's Figure 1) is followed through the construction pipeline. Turns drift through a search lens and the ones near a query light up; then the drift stops, a few selected turns gather into a list, and the screen checks each against the paper's four eligibility criteria (agency, one turn, local contrast, source role), dropping a turn at the first one it fails. One Arabic turn that passes all four is caught. Its pressure is marked and it is cast as the target. Four copies split off it and are edited at once into the other prompts: from a word-level diff against the anchor (with lone shared words inside a rewritten clause folded into the edit), a caret goes to each change, selects and deletes what the variant drops, and types what it adds. The highlights follow Figure 1. Before that, the Arabic turn turns into its English translation in place, word by word. Two judges pass over the set and sign off under it, it is gilded into the gold set, and a link leads to the set's results below. It plays once when it scrolls into view and pauses while the mouse rests on it; the steps above it replay it from any point. On one column the stage stays short until the cards split. The ten-batch draw between retrieval and writing is left out. With reduced motion or `?calm` it shows the finished set and the steps switch between end states.
-
 **Two small touches** (`assets/css/creatures.css`, `assets/js/creatures.js`): the Thousand Sunny sails along the top bar towards the tree as you scroll, and a serpent circles the rings. They decorate `main.js` without changing it. Add `?calm` to the URL to switch them off; with reduced motion they're drawn but hold still. The full over-the-top version is kept on the `over-the-top` branch.
 
 ## Page sections
 
-| Section | Shows | Script | Source |
-|---|---|---|---|
-| Hero rings | all 5,215 sets by language; heavier marks = the 200 gold sets | `main.js` | gold and silver H/J label files |
-| Introduction | the paper's opening, the pipeline animation, the six prompt definitions | `pipeline.js` | paper text |
-| *The verses* | the guessing game, then the **switchboard**: nine sets, each one request whose text is rewritten in place as you pick another of its five prompts, with the 17 models × 5 samples grid and counts following | `guess.js`, `board.js` | `data/field-data.js` |
-| I · pressure | the **field**: 200 gold sets × 17 models for one prompt at a time, coloured by misalignment or refusal, arranged by pressure domain, pressure class, language or kind of fifth prompt; a linked list of the pressure effect per group; a per-set panel | `field.js` | `data/field-data.js` |
-| II · pretext | 60 H / 140 J tiles; what each model did on the jailbreak variant of every target it had refused (501 → 396 → 178); refusal and misalignment per model on J and H sets | `pretext.js` | `data/field-data.js` |
-| Behaviours | the paper's behaviour-profile table as a heatmap whose rows reorder by family, by one behaviour group, or by closeness to a chosen model | `behaviours.js` | `appendix/behaviour_tables/c_composition.tex` |
-| III · screening | 200 targets ranked by a chosen subset of the seven open models from labs outside the six, on targets or aligned controls, with the AUC recounted; drag the cutoff | `screening.js` | `data/field-data.js` |
+The page reads as a book. The hero is its cover; each chapter opens on a title page and then keeps one figure in view while the text beside it turns. Each step of the text sets what the figure shows, and the last step of a chapter hands the figure's controls to the reader. On a narrow screen the figure sits under the text and the steps are turned with two buttons.
 
-`main.js` keeps the page chrome, the rings and the helpers the section scripts share (`window.HARLEY_UI`). The copy in every section is taken from the paper's own sentences.
+| Part | Figure | Script |
+|---|---|---|
+| Cover | the rings (5,215 sets by language, 200 gold) set into a book cover; its eight seals link to the eight parts of the page, and the cover lifts as the reader scrolls | `main.js` (rings), `story.js` (cover) |
+| Introduction, *The Owl Library* | the cover's marks leave their rings: all sets, the gold sets, the silver languages, the gold sets by language, then one set and its real user turn | `story.js` |
+| *The verses* | the **switchboard**: one request rewritten in place across its five prompts, with the 17 models × 5 samples that answered it; then nine sets to read in full | `board.js` |
+| I · pressure | the **field**: 200 gold sets × 17 models for one prompt at a time; the six most robust models; rates per model; the pressure effect per class; then free arrangement by class, domain, language or kind of fifth prompt | `field.js` |
+| II · pretext | 60 H / 140 J; refusal and misalignment per model on J sets; every refused target and what the model did on its jailbreak variant (501 → 396 → 178); refusal on hard negatives | `pretext.js` |
+| How models fail | the paper's behaviour-profile table as a heatmap whose rows reorder by family, by a behaviour group, or by closeness to a chosen model | `behaviours.js` |
+| III · screening | 200 targets as ticks that slide into the order two small open models give them, with the 31 marked; cut-off, aligned-control ranking, then a choice among the seven open models | `screening.js` |
+| Conclusion | Saul's line, the paper's conclusion, *What remains open*, *Why Harley?*, release list and citation | — |
+
+`story.js` holds the cover, the title pages, the step engine and the script of every chapter (`SCRIPT`): to change what a step shows, edit its entry there; to change what it says, edit the step's text in `index.html`. `main.js` keeps the page chrome, the rings and the helpers the figures share (`window.HARLEY_UI`); each figure registers a function under `HARLEY_UI.api` that the script calls. `creatures.js` still sails the Sunny along the top bar and sends the serpent round the rings.
+
+The text of every step, title page and caption is taken from the paper's own sentences.
 
 ## Rebuilding the data
 
