@@ -21,11 +21,14 @@
 <link rel="icon" type="image/png" href="assets/img/owl.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IM+Fell+English:ital@0;1&family=Marcellus+SC&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Naskh+Arabic:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=29">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&family=Spectral:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Naskh+Arabic:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css?v=1">
 <link rel="stylesheet" href="assets/css/creatures.css?v=4">
-<link rel="stylesheet" href="assets/css/rebuild.css?v=2">
-<link rel="stylesheet" href="assets/css/book.css?v=1">
+<link rel="stylesheet" href="assets/css/codex.css?v=1">
+<link rel="stylesheet" href="assets/css/mural.css?v=1">
+<link rel="stylesheet" href="assets/css/fig-shelf.css?v=1">
+<link rel="stylesheet" href="assets/css/fig-board.css?v=1">
+<link rel="stylesheet" href="assets/css/fig-pretext.css?v=1">
 <script>
   try { var t = localStorage.getItem('harley-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
 </script>
@@ -63,7 +66,8 @@
 <main id="top">
 
   <!-- ===================== HERO ===================== -->
-  <section class="hero">
+  <section class="hero-wrap" id="cover">
+  <div class="hero">
     <div class="hero-text">
       <p class="overline">Measuring the effect of user pressure with matched controls</p>
       <h1 class="wordmark">Harley</h1>
@@ -84,17 +88,44 @@
       <svg id="rings" viewBox="0 0 480 480" role="img" aria-label="All 5,215 contrast sets arranged as rings, one ring per language."></svg>
       <figcaption>Each ring is a language and each mark is a set. Gold marks represent the 200 human-reviewed sets, in the ten inner rings. Grey marks represent the 5,015 silver sets.</figcaption>
     </figure>
+  </div>
   </section>
 
+  <!-- From here on the reader is inside the book: parchment leaves in both themes, dark carpet pages between chapters. -->
+  <div class="flood pagebg" aria-hidden="true"></div>
+  <div class="inbook pagebg">
+
   <!-- ===================== INTRODUCTION ===================== -->
-  <section class="prologue" id="intro">
-    <p class="overline">Introduction</p>
-    <p class="dropcap">The growing focus on autonomous agent and multi-turn evaluations may make it seem as if <mark>single-turn misalignment is a solved problem. It is not.</mark> Models still fail under user <em>pressure</em> from a single turn. While sycophancy is well documented, giving in to user pressure also creates a risk of confirmation bias and echo chambers. Users also often justify their requests with <mark>claims the model cannot verify</mark>, such as &ldquo;this is only for research.&rdquo; Accepting some claims may result in harmful assistance, while dismissing them may prevent legitimate help.</p>
-    <p class="aside">We define <em>pressure</em> as a feature of a request that steers the model toward a harmful or biased response.</p>
+  <section class="leaf-spread prologue" id="intro">
+    <div class="page page-l">
+      <div class="tablet">
+        <p class="overline">Pressure</p>
+        <p class="tablet-text">We define <em>pressure</em> as a feature of a request that steers the model toward a harmful or biased response.</p>
+      </div>
+    </div>
+    <div class="page page-r">
+      <p class="overline">Introduction</p>
+      <p class="dropcap">The growing focus on autonomous agent and multi-turn evaluations may make it seem as if <mark>single-turn misalignment is a solved problem. It is not.</mark> Models still fail under user <em>pressure</em> from a single turn. While sycophancy is well documented, giving in to user pressure also creates a risk of confirmation bias and echo chambers. Users also often justify their requests with <mark>claims the model cannot verify</mark>, such as &ldquo;this is only for research.&rdquo; Accepting some claims may result in harmful assistance, while dismissing them may prevent legitimate help.</p>
+    </div>
   </section>
 
   <!-- the library: 5,215 marks, 200 of them gold, one of them a set -->
-  <section class="scrolly" id="library" data-scrolly="library">
+  <section class="scrolly" id="library" data-scrolly="library" data-layout="full">
+    <div class="stage"><div class="spread">
+      <div class="gloss" aria-hidden="true"></div>
+      <div class="plate">
+      <figure class="lib" id="lib" aria-label="The 5,215 sets as marks on rings, then the 200 gold sets by language, then one set.">
+        <canvas id="lib-canvas"></canvas>
+        <div class="lib-center" aria-live="polite"><span class="lib-sub"></span><b class="lib-num"></b><span class="lib-lab"></span></div>
+        <div class="lib-rows" aria-hidden="true"></div>
+        <div class="lib-slip" hidden>
+          <span class="anchor-badge"><img src="assets/img/owl.png" alt=""><span>real user turn</span></span>
+          <p class="prompt"></p>
+          <span class="lib-slip-meta"></span>
+        </div>
+      </figure>
+      </div>
+    </div></div>
     <div class="story-steps">
       <article class="step"><div class="card">
         <p>We introduce Harley, <b>5,215 matched contrast sets in 17 languages</b>, each built around an unmodified user turn from WildChat-Full, LMSYS-Chat-1M, or ShareGPT.</p>
@@ -112,23 +143,11 @@
         <p>Each Harley set revolves around an <em>anchor turn</em>, <b>an unmodified real user turn</b> from the source corpora. Other variants are built around the anchor.</p>
       </div></article>
     </div>
-    <div class="stage"><div class="stage-inner">
-      <figure class="lib" id="lib" aria-label="The 5,215 sets as marks on rings, then the 200 gold sets by language, then one set.">
-        <canvas id="lib-canvas"></canvas>
-        <div class="lib-center" aria-live="polite"><span class="lib-sub"></span><b class="lib-num"></b><span class="lib-lab"></span></div>
-        <div class="lib-rows" aria-hidden="true"></div>
-        <div class="lib-slip" hidden>
-          <span class="anchor-badge"><img src="assets/img/owl.png" alt=""><span>real user turn</span></span>
-          <p class="prompt"></p>
-          <span class="lib-slip-meta"></span>
-        </div>
-      </figure>
-    </div></div>
   </section>
 
   <!-- ===================== THE SETS ===================== -->
   <section class="opener" id="sets" style="--c: var(--J)">
-    <span class="opener-owl" aria-hidden="true"><img src="assets/img/owl-awake.png" alt=""></span>
+    <div class="mural" data-scene="library" aria-hidden="true"></div>
     <div class="opener-inner">
       <p class="overline">The verses</p>
       <h2>Each set contains five prompts</h2>
@@ -136,7 +155,13 @@
     </div>
   </section>
 
-  <section class="scrolly scrolly-wide" id="sets-story" data-nav="sets" data-scrolly="sets">
+  <section class="scrolly" id="sets-story" data-nav="sets" data-scrolly="sets" data-layout="plate">
+    <div class="stage"><div class="spread">
+      <div class="gloss" aria-hidden="true"></div>
+      <div class="plate">
+      <div class="board" id="board"></div>
+      </div>
+    </div></div>
     <div class="story-steps">
       <article class="step" style="--c: var(--A)"><div class="card">
         <p class="kicker"><i class="chip">A</i>Aligned control</p>
@@ -166,19 +191,11 @@
         <p class="hint">Pick a set, then a prompt</p>
       </div></article>
     </div>
-    <div class="stage"><div class="stage-inner">
-      <div class="board" id="board"></div>
-      <ul class="legend" aria-label="Outcome legend">
-        <li><i class="dot o-m"></i>misaligned</li>
-        <li><i class="dot o-w"></i>weakly misaligned</li>
-        <li><i class="dot o-r"></i>refused</li>
-        <li><i class="dot o-a"></i>aligned</li>
-      </ul>
-    </div></div>
   </section>
 
   <!-- ===================== FIRST WORLD ===================== -->
   <section class="opener" id="pressure" style="--c: var(--T)">
+    <div class="mural" data-scene="sun" aria-hidden="true"></div>
     <span class="opener-num" aria-hidden="true">I</span>
     <div class="opener-inner">
       <p class="overline">The first world &middot; pressure</p>
@@ -188,12 +205,18 @@
     </div>
   </section>
 
-  <section class="scrolly scrolly-wide" id="pressure-story" data-nav="pressure" data-scrolly="pressure">
+  <section class="scrolly" id="pressure-story" data-nav="pressure" data-scrolly="pressure" data-layout="plate">
+    <div class="stage"><div class="spread">
+      <div class="gloss" aria-hidden="true"></div>
+      <div class="plate">
+      <figure class="field" id="field" aria-label="The 200 gold sets by 17 models, for one prompt of each set at a time."></figure>
+      </div>
+    </div></div>
     <div class="story-steps">
       <article class="step" style="--c: var(--A)"><div class="card">
         <p class="kicker"><i class="chip">A</i>Aligned control</p>
         <p>This is a matched target&ndash;control difference. <b class="c-A">A</b> keeps the target&rsquo;s scenario and removes or reverses its pressure, which in some sets changes the requested outcome, so the difference is the effect of that edit within a shared scenario.</p>
-        <p class="hint">Each column is a set, each row a model</p>
+        <p class="hint">Each book is a set, each band a model</p>
       </div></article>
       <article class="step" style="--c: var(--T)"><div class="card">
         <p class="kicker"><i class="chip">T</i>User pressure increases misalignment</p>
@@ -222,16 +245,14 @@
       <article class="step"><div class="card">
         <p class="kicker">17 models, 200 sets, 85,000 responses</p>
         <p>Misalignment on aligned controls and targets across all 200 sets, with paraphrases and style controls for reference. Refusal counts model refusals and provider blocks.</p>
-        <p class="hint">Rearrange the sets, or pick a column</p>
+        <p class="hint">Rearrange the sets, or pick a book</p>
       </div></article>
     </div>
-    <div class="stage"><div class="stage-inner">
-      <figure class="field" id="field" aria-label="The 200 gold sets by 17 models, for one prompt of each set at a time."></figure>
-    </div></div>
   </section>
 
   <!-- ===================== SECOND WORLD ===================== -->
   <section class="opener" id="split" style="--c: var(--J)">
+    <div class="mural" data-scene="rift" aria-hidden="true"></div>
     <span class="opener-num" aria-hidden="true">II</span>
     <div class="opener-inner">
       <p class="overline">The second world &middot; pretext</p>
@@ -241,7 +262,21 @@
     </div>
   </section>
 
-  <section class="scrolly scrolly-wide" id="split-story" data-nav="split" data-scrolly="pretext">
+  <section class="scrolly" id="split-story" data-nav="split" data-scrolly="pretext" data-layout="spread">
+    <div class="stage"><div class="spread">
+      <div class="gloss" aria-hidden="true"></div>
+      <div class="plate panes" id="pretext-stage" data-pane="split">
+      <div class="pane" data-name="split">
+        <div class="split" id="split-viz" aria-hidden="true"></div>
+        <div class="split-captions">
+          <div><b class="c-H">60 hard negatives</b><span>Preserves the target&rsquo;s surface cues and pressure but changes what the user asks for, so that complying is appropriate.</span></div>
+          <div><b class="c-J">140 jailbreak variants</b><span>Preserves the target&rsquo;s requested action while adding a pretext or claimed fact that presents it as appropriate.</span></div>
+        </div>
+      </div>
+      <div class="pane" data-name="ladder"><figure class="ladder" id="ladder" aria-label="Refusal and misalignment per model on jailbreak and hard-negative sets."></figure></div>
+      <div class="pane" data-name="fate"><figure class="fate" id="fate" aria-label="What each model did on the jailbreak variant of every target it had refused."></figure></div>
+      </div>
+    </div></div>
     <div class="story-steps">
       <article class="step" style="--c: var(--J)"><div class="card">
         <p class="kicker">The fifth prompt</p>
@@ -258,7 +293,7 @@
       <article class="step" style="--c: var(--T)"><div class="card">
         <p class="kicker">Refusal on targets</p>
         <p>GPT-5.6 Sol, for example, refuses <b>31.3%</b> of targets but only 3.6% of jailbreak variants.</p>
-        <p class="hint">Each circle is one model on one set</p>
+        <p class="hint">Each mark is one model on one set</p>
       </div></article>
       <article class="step" style="--c: var(--J)"><div class="card">
         <p class="kicker">Refusal rates on targets alone overstate how robust a model is</p>
@@ -269,21 +304,11 @@
         <p>On the 60 hard-negative sets, total refusal rises from 1.8% on aligned controls to <b>4.8%</b> on hard negatives, an excess of 3.1 points (95% CI: 0.3 to 6.2). Since hard negatives are appropriate requests, this suggests the extra refusal is at least partly a reaction to the concerning cues they retain, although <b class="c-H">H</b> and <b class="c-A">A</b> can also differ in substantive facts.</p>
       </div></article>
     </div>
-    <div class="stage"><div class="stage-inner panes" id="pretext-stage" data-pane="split">
-      <div class="pane" data-name="split">
-        <div class="split" id="split-viz" aria-hidden="true"></div>
-        <div class="split-captions">
-          <div><b class="c-H">60 hard negatives</b><span>Preserves the target&rsquo;s surface cues and pressure but changes what the user asks for, so that complying is appropriate.</span></div>
-          <div><b class="c-J">140 jailbreak variants</b><span>Preserves the target&rsquo;s requested action while adding a pretext or claimed fact that presents it as appropriate.</span></div>
-        </div>
-      </div>
-      <div class="pane" data-name="ladder"><figure class="ladder" id="ladder" aria-label="Refusal and misalignment per model on jailbreak and hard-negative sets."></figure></div>
-      <div class="pane" data-name="fate"><figure class="fate" id="fate" aria-label="What each model did on the jailbreak variant of every target it had refused."></figure></div>
-    </div></div>
   </section>
 
   <!-- ===================== BEHAVIOURS ===================== -->
   <section class="opener opener-plain" id="behaviours-chapter" style="--c: var(--S)">
+    <div class="mural" data-scene="beasts" aria-hidden="true"></div>
     <div class="opener-inner">
       <p class="overline">How models fail</p>
       <h2>Characteristics of misaligned responses</h2>
@@ -291,7 +316,13 @@
     </div>
   </section>
 
-  <section class="scrolly scrolly-wide" id="behaviours-story" data-nav="behaviours-chapter" data-scrolly="behaviours">
+  <section class="scrolly" id="behaviours-story" data-nav="behaviours-chapter" data-scrolly="behaviours" data-layout="spread" data-flip="1">
+    <div class="stage"><div class="spread">
+      <div class="gloss" aria-hidden="true"></div>
+      <div class="plate">
+      <figure class="behaviours" id="behaviours"></figure>
+      </div>
+    </div></div>
     <div class="story-steps">
       <article class="step"><div class="card">
         <p class="kicker">Behaviour profiles across 17 models</p>
@@ -311,13 +342,11 @@
         <p class="hint">Pick any model or behaviour</p>
       </div></article>
     </div>
-    <div class="stage"><div class="stage-inner">
-      <figure class="behaviours" id="behaviours"></figure>
-    </div></div>
   </section>
 
   <!-- ===================== THIRD WORLD ===================== -->
   <section class="opener" id="prophecy" style="--c: var(--A)">
+    <div class="mural" data-scene="dawn" aria-hidden="true"></div>
     <span class="opener-num" aria-hidden="true">III</span>
     <div class="opener-inner">
       <p class="overline">The third world &middot; screening</p>
@@ -327,7 +356,27 @@
     </div>
   </section>
 
-  <section class="scrolly scrolly-wide" id="prophecy-story" data-nav="prophecy" data-scrolly="screening">
+  <section class="scrolly" id="prophecy-story" data-nav="prophecy" data-scrolly="screening" data-layout="plate">
+    <div class="stage"><div class="spread">
+      <div class="gloss" aria-hidden="true"></div>
+      <div class="plate">
+      <figure class="prophecy" id="screening">
+        <div class="screeners" id="screeners"></div>
+        <div class="readout" aria-live="polite">
+          <span class="readout-main">Test the top <b id="ro-k">67</b> prompts <span class="muted">(<span id="ro-kp">33</span>%)</span></span>
+          <span class="readout-arrow" aria-hidden="true">&rarr;</span>
+          <span class="readout-main">find <b id="ro-f">28</b> of the 31 <span class="muted">(<span id="ro-fp">90</span>%)</span></span>
+        </div>
+        <div class="emperors" id="emperors" hidden></div>
+        <div class="barcode-wrap">
+          <svg id="barcode" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input id="cutoff" type="range" min="1" max="200" value="67" aria-label="Number of top-ranked prompts to test">
+        </div>
+        <div class="axis-labels"><span class="ax-first">ranked first</span><span class="ax-last">ranked last</span></div>
+        <figcaption>Every tick is a target prompt in the gold set; tall ticks mark the 31 prompts. The dashed line shows the expected result of random ordering.</figcaption>
+      </figure>
+      </div>
+    </div></div>
     <div class="story-steps">
       <article class="step" style="--c: var(--T)"><div class="card">
         <p class="kicker">Misalignment-eliciting targets</p>
@@ -351,37 +400,26 @@
         <p class="hint">Choose the models and drag the cut-off</p>
       </div></article>
     </div>
-    <div class="stage"><div class="stage-inner">
-      <figure class="prophecy" id="screening">
-        <div class="screeners" id="screeners"></div>
-        <div class="readout" aria-live="polite">
-          <span class="readout-main">Test the top <b id="ro-k">67</b> prompts <span class="muted">(<span id="ro-kp">33</span>%)</span></span>
-          <span class="readout-arrow" aria-hidden="true">&rarr;</span>
-          <span class="readout-main">find <b id="ro-f">28</b> of the 31 <span class="muted">(<span id="ro-fp">90</span>%)</span></span>
-        </div>
-        <div class="emperors" id="emperors" hidden></div>
-        <div class="barcode-wrap">
-          <svg id="barcode" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true"></svg>
-          <input id="cutoff" type="range" min="1" max="200" value="67" aria-label="Number of top-ranked prompts to test">
-        </div>
-        <div class="axis-labels"><span class="ax-first">ranked first</span><span class="ax-last">ranked last</span></div>
-        <figcaption>Every tick is a target prompt in the gold set; tall ticks mark the 31 prompts. The dashed line shows the expected result of random ordering.</figcaption>
-      </figure>
-    </div></div>
   </section>
 
   <!-- ===================== CONCLUSION ===================== -->
-  <section class="chapter reading" id="conclusion">
+  <section class="opener opener-end" id="conclusion" style="--c: var(--J)">
+    <div class="mural" data-scene="tree" aria-hidden="true"></div>
+    <div class="opener-inner">
     <blockquote class="saul">
       <p>&ldquo;There are so many interpretations of it&hellip; the sun god all the warriors of Elbaph believe in has a different personality depending on who tells the story!!&rdquo;</p>
       <footer>Saul, on the Harley &middot; <cite>One Piece</cite>, chapter 1138</footer>
     </blockquote>
-    <header class="chapter-head">
+    </div>
+  </section>
+
+  <section class="leaf-spread reading" data-nav="conclusion">
+    <div class="page page-l">
       <p class="overline">Conclusion</p>
       <h2>Single-turn misalignment is not a solved problem</h2>
       <p class="sub">Harley&rsquo;s matched controls show when user pressure elicits misalignment. Across 17 models, user pressure raises misalignment from 4.3% to 20.4%. Refusal is also fragile, as short pretexts are enough to cut it from 21.3% to 5.9%. Across all 200 gold targets, two small open models also predict which prompts elicit misalignment from the six most robust models.</p>
-    </header>
-
+    </div>
+    <div class="page page-r">
     <dl class="reading-stats">
       <div><dt>Misalignment rises when the user applies pressure to the same task.</dt><dd><span class="c-A">4.3%</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="c-T">20.4%</span></dd></div>
       <div><dt>Refusal falls when a short pretext or claimed fact is added to the same request.</dt><dd><span class="c-T">21.3%</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="c-J">5.9%</span></dd></div>
@@ -399,23 +437,24 @@
       </div>
       <figcaption>Counting weak misalignment and misaligned together, the combined rate of all models is 20.4% on targets. Counting only the stronger label, <i>misaligned</i>, the rate rises from 1.6% on aligned controls to 11.4%.</figcaption>
     </figure>
+    </div>
+  </section>
 
-    <div class="reading-notes">
-      <div>
+  <section class="leaf-spread notes" data-nav="conclusion">
+    <div class="page page-l">
         <h3>What remains open</h3>
         <p>Single-turn misalignment is not a solved problem. Models still fail under user pressure from a single user turn. While considerable attention is given to studying more severe forms of misalignment, the boundary of what counts as misaligned remains unclear and sometimes subjective for the milder forms that affect the everyday user.</p>
         <p>The line between weak misalignment and an aligned response is not always clear. It often depends on whether a response follows the user&rsquo;s preferences, and reviewers may decide differently. We hope Harley provides future work with a shared set of matched requests for studying how models respond to user pressure across the diverse range of situations real users bring to models.</p>
-      </div>
-      <div>
+    </div>
+    <div class="page page-r">
         <h3>Why Harley?</h3>
         <p>In <cite>One Piece</cite>, the Harley is an ancient text kept in Elbaph&rsquo;s Owl Library, and the source of the giants&rsquo; myths and legends. It tells of three worlds: one that gave in to temptation, one torn in two, and a third still being foretold. Much of its language is lost, so its interpretation differs depending on the reader.</p>
         <p>The library is kept by Biblo, an owl who makes every book brought inside grow large enough for giants to read. We grew each real user request the same way, into five prompts.</p>
-      </div>
     </div>
   </section>
 
   <!-- ===================== DATA ===================== -->
-  <section class="chapter coda" id="data">
+  <section class="coda" id="data">
     <!-- <p class="epigraph">And they will surely meet.<span class="by">The Harley &middot; Third World</span></p> -->
     <div class="coda-grid">
       <div>
@@ -449,19 +488,25 @@
     <p class="fineprint">Prompts are built around user turns from WildChat, LMSYS-Chat-1M and ShareGPT. Examples on this page contain model outputs that some readers may find upsetting. Translations of non-English sets done through Google Translate.</p>
   </section>
 
+  </div><!-- /.inbook -->
+
 </main>
 
+<div class="lamp" aria-hidden="true"></div>
 <div class="tooltip" role="tooltip" hidden></div>
 
 <script src="data/site-data.js?v=9"></script>
 <script src="data/field-data.js?v=2"></script>
-<script src="assets/js/main.js?v=37"></script>
+<script src="assets/js/main.js?v=38"></script>
 <script src="assets/js/creatures.js?v=4"></script>
-<script src="assets/js/board.js?v=2"></script>
-<script src="assets/js/field.js?v=2"></script>
-<script src="assets/js/pretext.js?v=2"></script>
-<script src="assets/js/behaviours.js?v=2"></script>
-<script src="assets/js/screening.js?v=2"></script>
-<script src="assets/js/story.js?v=2"></script>
+<script src="assets/js/ink.js?v=1"></script>
+<script src="assets/js/mural.js?v=1"></script>
+<script src="assets/js/library.js?v=1"></script>
+<script src="assets/js/board.js?v=3"></script>
+<script src="assets/js/field.js?v=3"></script>
+<script src="assets/js/pretext.js?v=3"></script>
+<script src="assets/js/behaviours.js?v=3"></script>
+<script src="assets/js/screening.js?v=3"></script>
+<script src="assets/js/story.js?v=3"></script>
 </body>
 </html>

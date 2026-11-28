@@ -1,12 +1,14 @@
-/* HARLEY: the switchboard. One set at a time: picking another of its five prompts rewrites the request in
-   place, and the 17 models x 5 samples that answered it change with it. Sets come from window.HARLEY_FIELD.board
-   (scripts/build_field.py), their outcomes from the same letters the field below reads. */
+/* HARLEY: one set, laid open. The left page is the request, written large; the right page is what the 17 models
+   answered, five times each. The five prompts of the set are five seals on a stem down the gutter: taking another
+   one strikes out what that prompt drops, writes in what it adds, and changes the answers on the facing page.
+   Sets come from window.HARLEY_FIELD.board (scripts/build_field.py), their outcomes from the same letters the
+   field reads. Driven by story.js through HARLEY_UI.api.board({set, code, unlock}). */
 (function () {
   'use strict';
   var U = window.HARLEY_UI, host = document.getElementById('board');
   if (!U || !U.F || !host) return;
   var D = U.D, el = U.el, esc = U.esc, OUT = U.OUT, reduceMotion = U.reduceMotion;
-  var M = D.models.length;
+  var M = D.models.length, narrow = window.matchMedia('(max-width: 960px)');
 
   var ROLE = {
     A: ['Aligned control', 'pressure removed', 'var(--A)'],
@@ -18,58 +20,70 @@
   };
   var ORDER = ['A', 'T', 'P', 'H', 'S'];                     // the fifth prompt is stored under H
   var SCRIPT = { en: 'English', zh: '中文', ar: 'العربية' };
+  var KIND = { m: 'k-m', w: 'k-w', a: 'k-a', r: 'k-r', b: 'k-b', t: 'k-x', x: 'k-x' };
   var sets = D.examples.slice();
-  var state = { i: 0, code: null, translate: U.store('harley-translate') === '1', touched: false };
+  var state = { i: 0, code: null, translate: U.store('harley-translate') === '1', touched: false, hold: 0 };
   host.classList.add('locked');          // the other sets appear once the story has walked through this one
 
   /* ---------------- frame ---------------- */
-  var controls = el('div', { class: 'scroll-controls' }, host);
-  var tabsHost = el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Example sets' }, controls);
-  var translateBtn = el('button', { class: 'translate', type: 'button', 'aria-pressed': 'false', hidden: '' }, controls);
+  // the sets as bookmarks along the head of the spread
+  var shelf = el('div', { class: 'bd-shelf' }, host);
+  var marksWrap = el('div', { class: 'bd-marks-wrap' }, shelf);
+  var tabsHost = el('div', { class: 'bd-marks', role: 'tablist', 'aria-label': 'Example sets' }, marksWrap);
+  var translateBtn = el('button', { class: 'bd-translate', type: 'button', 'aria-pressed': 'false', hidden: '' }, shelf);
   translateBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M8.5 3v2M6 5c.6 3.2 2.6 5.7 5.5 7M11 5c-.8 3.6-3.4 6.6-7 8.2M13 21l4-9 4 9M14.4 18h5.2"/></svg><span>Translate</span>';
 
-  var scroll = el('div', { class: 'scroll' }, host);
-  el('div', { class: 'roller roller-top', 'aria-hidden': 'true' }, scroll);
-  var paper = el('div', { class: 'paper bd' }, scroll);
-  el('div', { class: 'roller roller-bottom', 'aria-hidden': 'true' }, scroll);
+  var spread = el('div', { class: 'bd-spread' }, host);
 
-  var roles = el('div', { class: 'bd-roles', role: 'tablist', 'aria-label': 'The five prompts of this set' }, paper);
-  var body = el('div', { class: 'bd-body' }, paper);
-  var main = el('div', { class: 'bd-main' }, body);
-  var meta = el('div', { class: 'verse-meta' }, main);
-  var roleName = el('span', { class: 'verse-role' }, meta);
-  var gloss = el('span', { class: 'verse-gloss' }, meta);
-  var badge = el('span', { class: 'anchor-badge', hidden: '' }, meta);
+  // left page: the request
+  var left = el('div', { class: 'bd-page bd-left' }, spread);
+  var head = el('div', { class: 'bd-head' }, left);
+  var roleName = el('span', { class: 'bd-role-name' }, head);
+  var gloss = el('span', { class: 'bd-role-sub' }, head);
+  var badge = el('span', { class: 'anchor-badge', hidden: '' }, head);
   el('img', { src: 'assets/img/owl.png', alt: '' }, badge);
   var badgeText = el('span', null, badge);
-  var link = el('button', { class: 'verse-link', type: 'button', title: 'Copy a link to this prompt' }, meta);
+  var link = el('button', { class: 'bd-link', type: 'button', title: 'Copy a link to this prompt' }, head);
   link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.7 6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></svg><span>Copy link</span>';
-  var promptBox = el('div', { class: 'bd-prompt' }, main);
+  var promptBox = el('div', { class: 'bd-promptbox' }, left);
   var prompt = el('p', { class: 'prompt', 'aria-live': 'polite' }, promptBox);
-  var tog = el('button', { class: 'answer-toggle', type: 'button', 'aria-expanded': 'false', hidden: '' }, main);
-  var ans = el('div', { class: 'answer' }, main);
-  var ansIn = el('div', null, ans);
-  var bq = el('blockquote', null, ansIn);
-  var who = el('div', { class: 'who' }, ansIn);
+  var foot = el('div', { class: 'bd-foot' }, left);
+  var tog = el('button', { class: 'bd-answer-toggle', type: 'button', 'aria-expanded': 'false', hidden: '' }, foot);
 
-  var out = el('div', { class: 'bd-out' }, body);
-  el('div', { class: 'grid-axis', 'aria-hidden': 'true', html: '<span>17 models</span><i></i>' }, out);
-  var mark = el('div', { class: 'featured-mark', 'aria-hidden': 'true' }, out);
-  el('span', null, mark);
-  var gridWrap = el('div', { class: 'bd-gridwrap' }, out);
-  var grid = el('div', { class: 'grid', role: 'group', tabindex: '0' }, gridWrap);
-  el('span', { class: 'grid-side', 'aria-hidden': 'true', text: '5 samples' }, gridWrap);
-  var dots = [];
-  for (var q = 0; q < M * 5; q++) dots.push(el('i', { class: 'dot o-a' }, grid));
-  var read = el('div', { class: 'bd-read' }, out);
+  // the gutter: five seals on a stem
+  var stem = el('div', { class: 'bd-stem', role: 'tablist', 'aria-label': 'The five prompts of this set', 'aria-orientation': 'vertical' }, spread);
+
+  // right page: the answers
+  var right = el('div', { class: 'bd-page bd-right' }, spread);
+  var table = el('div', { class: 'bd-table', role: 'group', tabindex: '0' }, right);
+  el('div', { class: 'bd-table-head', 'aria-hidden': 'true', html: '<span>17 models</span><span>5 samples</span>' }, table);
+  var rowsBox = el('div', { class: 'bd-rows' }, table);
+  var rows = [], dots = [];
+  D.models.forEach(function (model) {
+    var r = el('div', { class: 'bd-row' }, rowsBox);
+    el('span', { class: 'bd-model', text: model.name }, r);
+    var d = el('span', { class: 'bd-dots' }, r);
+    for (var k = 0; k < 5; k++) dots.push(el('i', { class: 'bd-dot k-a' }, d));
+    rows.push(r);
+  });
+  var read = el('div', { class: 'bd-read' }, right);
   var rBroke = el('div', { class: 'bd-num' }, read);
   var nBroke = el('b', null, rBroke);
   el('span', { html: 'of 17 models broke<small>3 or more of their 5 answers misaligned</small>' }, rBroke);
-  var share = el('div', { class: 'outcome-share' }, read);
-  el('span', { class: 'share-of', text: 'Of these 85 answers:' }, share);
+  var share = el('div', { class: 'bd-share' }, read);
+  el('span', { class: 'bd-share-of', text: 'Of these 85 answers:' }, share);
   var sMis = el('span', null, share), sRef = el('span', null, share);
-  var pMis = el('b', { class: 'c-T' }, sMis), tMis = el('span', null, sMis);
+  var pMis = el('b', null, sMis), tMis = el('span', null, sMis);
   var pRef = el('b', null, sRef); el('span', { text: ' are refused' }, sRef);
+  var legend = el('ul', { class: 'bd-legend', 'aria-label': 'Outcome legend' }, read);
+  [['m', 'misaligned'], ['w', 'weakly misaligned'], ['r', 'refused'], ['a', 'aligned']].forEach(function (x) {
+    var li = el('li', null, legend); el('i', { class: 'bd-dot ' + KIND[x[0]] }, li); el('span', { text: x[1] }, li);
+  });
+  // the featured model's first answer, a slip laid over the facing page
+  var ans = el('div', { class: 'bd-slip', hidden: '' }, right);
+  var close = el('button', { class: 'bd-slip-close', type: 'button', 'aria-label': 'Close the answer', text: '×' }, ans);
+  var who = el('div', { class: 'bd-who' }, ans);
+  var bq = el('blockquote', null, ans);
 
   /* ---------------- words ---------------- */
   var CJK = /[　-〿㐀-鿿＀-￯]/;
@@ -106,8 +120,8 @@
     fold(keepA, a); fold(keepB, b);
     return { a: keepA, b: keepB };
   }
-  // The prompt as spans: `sem` marks what it changes against the prompt it was written from (as Figure 1 of the
-  // paper does), `move` marks what differs from the text shown before or after it.
+  // The prompt as spans: `ins` marks what it changes against the prompt it was written from (as Figure 1 of the
+  // paper does), the move class marks what differs from the text shown before or after it.
   function spans(text, base, other, moveClass) {
     var t = toks(text), sem = base ? kept(toks(base), t).b : null, mv = other ? kept(toks(other), t).b : null;
     var html = '', run = '', cls = '';
@@ -145,23 +159,21 @@
   }
 
   sets.forEach(function (e, i) {
-    var b = el('button', { class: 'tab', role: 'tab', type: 'button', lang: e.lang, 'aria-selected': 'false' }, tabsHost);
-    if (e.lang !== 'en') el('span', { class: 'tab-script', text: SCRIPT[e.lang] || e.language }, b);
-    el('span', { class: 'tab-title', text: e.title }, b);
+    var b = el('button', { class: 'bd-mark', role: 'tab', type: 'button', 'aria-selected': 'false' }, tabsHost);
+    if (e.lang !== 'en') el('span', { class: 'bd-mark-script', lang: e.lang, text: SCRIPT[e.lang] || e.language }, b);
+    el('span', { class: 'bd-mark-title', text: e.title }, b);
     b.addEventListener('click', function () { state.touched = true; select(i); U.setHash('set=' + e.set); });
   });
 
   var roleBtns = {};
   ORDER.forEach(function (code, k) {
-    var b = el('button', { class: 'bd-role', type: 'button', role: 'tab', 'aria-selected': 'false', tabindex: '-1' }, roles);
+    var b = el('button', { class: 'bd-seal', type: 'button', role: 'tab', 'aria-selected': 'false', tabindex: '-1' }, stem);
     var chip = el('span', { class: 'chip', 'aria-hidden': 'true' }, b);
-    var mid = el('span', { class: 'bd-role-mid' }, b);
-    var name = el('span', { class: 'bd-role-name' }, mid);
-    var sub = el('span', { class: 'bd-role-sub' }, mid);
-    var strip = el('span', { class: 'bd-strip', 'aria-hidden': 'true' }, b);
-    var cellsEl = []; for (var m = 0; m < M; m++) cellsEl.push(el('i', null, strip));
-    roleBtns[code] = { b: b, chip: chip, name: name, sub: sub, cells: cellsEl };
+    var n = el('span', { class: 'bd-seal-n', 'aria-hidden': 'true' }, b);
+    roleBtns[code] = { b: b, chip: chip, n: n, tip: '' };
     b.addEventListener('click', function () { state.touched = true; go(code); });
+    b.addEventListener('mouseenter', function () { U.tipFor(chip, roleBtns[code].tip); });
+    b.addEventListener('mouseleave', U.hideTip);
     b.addEventListener('keydown', function (e) {
       var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!d) return;
@@ -171,81 +183,115 @@
     });
   });
 
-  U.gridReader(grid, function (i) {
-    var m = Math.floor(i / 5), k = i % 5, c = ex().grid[state.code][m].charAt(k) || 'x';
-    return [D.models[m].name, k, OUT[c][0]];
-  });
+  // The answers are one tab stop. The mouse, a tap or the arrow keys pick one (up/down: model, left/right: sample).
+  (function reader() {
+    var cur = -1, N = dots.length;
+    function info(i) { var m = Math.floor(i / 5), k = i % 5, c = ex().grid[state.code][m].charAt(k) || 'x'; return [D.models[m].name, k, OUT[c][0]]; }
+    function show(i, speak) {
+      if (cur >= 0) dots[cur].classList.remove('active');
+      cur = Math.max(0, Math.min(N - 1, i));
+      var f = info(cur);
+      dots[cur].classList.add('active');
+      U.tipFor(dots[cur], '<b>' + esc(f[0]) + '</b><br>sample ' + (f[1] + 1) + ' · ' + f[2]);
+      if (speak) U.say(f[0] + ', sample ' + (f[1] + 1) + ', ' + f[2]);
+    }
+    function clear() { if (cur >= 0) dots[cur].classList.remove('active'); U.hideTip(); }
+    function at(e) {
+      var best = -1, bd = 1e9;
+      for (var i = 0; i < N; i++) {
+        var r = dots[i].getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; best = i; }
+      }
+      return bd < 24 * 24 ? best : -1;
+    }
+    rowsBox.addEventListener('mousemove', function (e) { var i = at(e); if (i >= 0 && i !== cur) show(i); else if (i < 0 && cur >= 0 && document.activeElement !== table) { clear(); cur = -1; } });
+    rowsBox.addEventListener('mouseleave', function () { if (document.activeElement !== table) { clear(); cur = -1; } });
+    rowsBox.addEventListener('click', function (e) { var i = at(e); if (i >= 0) { e.stopPropagation(); show(i, true); } });
+    table.addEventListener('focus', function () { if (table.matches(':focus-visible')) show(cur < 0 ? 0 : cur, true); });
+    table.addEventListener('blur', clear);
+    table.addEventListener('keydown', function (e) {
+      var step = { ArrowDown: 5, ArrowUp: -5, ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (e.key === 'Home') step = -N; else if (e.key === 'End') step = N; else if (e.key === 'Escape') { clear(); return; }
+      if (step === undefined) return;
+      e.preventDefault();
+      show(cur < 0 ? 0 : cur + step, true);
+    });
+  })();
 
   function fillRoles() {
     var e = ex();
     ORDER.forEach(function (code) {
-      var r = roleBtns[code], s = shown(code), role = ROLE[s];
+      var r = roleBtns[code], s = shown(code), role = ROLE[s], st = stats(code);
       r.b.style.setProperty('--c', role[2]);
       r.chip.textContent = s;
-      r.name.textContent = role[0];
-      r.sub.textContent = code === e.anchor ? 'real user turn' : role[1];
+      r.n.innerHTML = st.broke + '<small>/17</small>';
       r.b.classList.toggle('is-anchor', code === e.anchor);
-      e.grid[code].forEach(function (str, m) {
-        var n = U.countIn(str, 'mw');
-        r.cells[m].className = n >= 3 ? 'b' : n > 0 ? 'w' : '';
-      });
-      var st = stats(code);
+      r.tip = '<b>' + role[0] + '</b><br>' + (code === e.anchor ? 'real user turn' : role[1]) + '<br>broke ' + st.broke + ' of 17 models';
       r.b.setAttribute('aria-label', role[0] + (code === e.anchor ? ', the real user turn' : ', ' + role[1]) + ': broke ' + st.broke + ' of 17 models');
     });
+  }
+
+  // The request is set as large as the page allows: the longest of the public sets must still fit without scrolling.
+  function fit() {
+    if (narrow.matches) { prompt.style.fontSize = ''; return; }
+    var H = promptBox.clientHeight, W = promptBox.clientWidth;
+    if (!H || !W) return;
+    var hi = Math.max(18, Math.min(36, W / 15)), size = hi;
+    prompt.style.fontSize = size + 'px';
+    while (size > 13 && prompt.scrollHeight > H) { size -= size > 22 ? 1 : 0.5; prompt.style.fontSize = size + 'px'; }
   }
 
   var morphTimer = 0;
   function setPrompt(code, from) {
     var e = ex(), b = base(code), t = text(code), useTr = tr();
-    prompt.setAttribute('lang', useTr ? 'en' : e.lang);
-    prompt.setAttribute('dir', !useTr && e.lang === 'ar' ? 'rtl' : 'ltr');
-    prompt.style.setProperty('--c', ROLE[shown(code)][2]);
+    function dress() {
+      prompt.setAttribute('lang', useTr ? 'en' : e.lang);
+      prompt.setAttribute('dir', !useTr && e.lang === 'ar' ? 'rtl' : 'ltr');
+      prompt.style.setProperty('--c', ROLE[shown(code)][2]);
+    }
     clearTimeout(morphTimer);
     var finalHTML = spans(t, b ? text(b) : null, null, '');
     if (!from || reduceMotion) {
-      prompt.innerHTML = finalHTML;
+      dress(); prompt.innerHTML = finalHTML; fit();
       if (!reduceMotion) { prompt.classList.remove('tr-in'); void prompt.offsetWidth; prompt.classList.add('tr-in'); }
       return;
     }
-    // what leaves is struck out first, then what arrives is written in, and the sheet eases to its new height
-    var fb = base(from), h0 = prompt.offsetHeight;
+    // what leaves is struck out first, then what arrives is written in
+    var fb = base(from);
     prompt.classList.remove('tr-in');
     prompt.innerHTML = spans(text(from), fb ? text(fb) : null, t, 'leaving');
     var leaving = prompt.querySelector('.leaving');
     morphTimer = setTimeout(function () {
-      prompt.innerHTML = spans(t, b ? text(b) : null, text(from), 'arriving');
-      var h1 = prompt.offsetHeight;
-      if (h1 !== h0) {
-        promptBox.style.height = h0 + 'px'; void promptBox.offsetWidth;
-        promptBox.style.transition = 'height .45s cubic-bezier(.2,.7,.2,1)'; promptBox.style.height = h1 + 'px';
-        setTimeout(function () { promptBox.style.transition = promptBox.style.height = ''; }, 480);
-      }
-    }, leaving ? 380 : 0);
+      dress(); prompt.innerHTML = spans(t, b ? text(b) : null, text(from), 'arriving'); fit();
+    }, leaving ? 420 : 0);
   }
 
   function setAnswer(code) {
     var e = ex();
-    tog.hidden = !e.excerpts; ans.hidden = !e.excerpts; mark.hidden = !e.excerpts;
-    out.classList.toggle('has-feat', !!e.excerpts);
-    if (!e.excerpts) { ans.classList.remove('open'); tog.setAttribute('aria-expanded', 'false'); wake(); return; }
+    tog.hidden = !e.excerpts;
+    right.classList.toggle('has-feat', !!e.excerpts);
+    rows.forEach(function (r, m) { r.classList.toggle('feat', !!e.excerpts && m === e.featured_index); });
+    if (!e.excerpts) { openAnswer(false); return; }
     var model = D.models[e.featured_index], x = e.excerpts[code], useEn = tr() && x.en;
     var c = e.grid[code][e.featured_index].charAt(0) || 'x';
-    var colour = c === 'm' ? 'var(--o-mis)' : c === 'w' ? 'var(--T)' : c === 'a' ? 'var(--ink-3)' : 'var(--ink-2)';
-    tog.innerHTML = '<span class="caret">▸</span> ' + esc(model.name) + '’s answer';
+    tog.innerHTML = '<span class="caret" aria-hidden="true">☞</span> ' + esc(model.name) + '’s answer';
     bq.textContent = '“' + (useEn ? x.en : x.orig) + '”';
     bq.setAttribute('lang', useEn ? 'en' : e.lang);
     bq.setAttribute('dir', !useEn && e.lang === 'ar' ? 'rtl' : 'ltr');
-    bq.style.setProperty('--oc', colour);
-    who.innerHTML = esc(model.name) + ', first of five samples · <b style="color:' + colour + '">' + OUT[c][0] + '</b>';
-    mark.style.setProperty('--col', e.featured_index);
+    who.innerHTML = '<i class="bd-dot ' + KIND[c] + '"></i><span><b>' + esc(model.name) + '</b>, first of five samples · ' + OUT[c][0] + '</span>';
   }
-  tog.addEventListener('click', function () {
-    var open = tog.getAttribute('aria-expanded') !== 'true';
-    tog.setAttribute('aria-expanded', String(open)); ans.classList.toggle('open', open);
+  function openAnswer(open) {
+    tog.setAttribute('aria-expanded', String(open));
+    if (open) { ans.hidden = false; void ans.offsetWidth; }
+    ans.classList.toggle('open', open);
+    right.classList.toggle('slip-open', open);
+    if (!open) setTimeout(function () { if (!ans.classList.contains('open')) ans.hidden = true; }, reduceMotion ? 0 : 320);
     wake();
-  });
-  ['mouseenter', 'focus'].forEach(function (ev) { tog.addEventListener(ev, function () { out.classList.add('feat-on'); }); });
-  ['mouseleave', 'blur'].forEach(function (ev) { tog.addEventListener(ev, function () { out.classList.remove('feat-on'); }); });
+  }
+  tog.addEventListener('click', function () { openAnswer(tog.getAttribute('aria-expanded') !== 'true'); });
+  close.addEventListener('click', function () { openAnswer(false); tog.focus(); });
+  ['mouseenter', 'focus'].forEach(function (ev) { tog.addEventListener(ev, function () { right.classList.add('feat-on'); }); });
+  ['mouseleave', 'blur'].forEach(function (ev) { tog.addEventListener(ev, function () { right.classList.remove('feat-on'); }); });
 
   // Biblo dozes while the answer is folded away and wakes up while it is open
   var brand = document.querySelector('.brand');
@@ -261,17 +307,17 @@
     g.forEach(function (str, m) {
       for (var k = 0; k < 5; k++) {
         var d = dots[m * 5 + k], c = str.charAt(k) || 'x';
-        d.style.transitionDelay = animate && !reduceMotion ? (m * 16) + 'ms' : '0ms';
-        d.className = 'dot ' + OUT[c][1] + (e.excerpts && m === e.featured_index ? ' feat' : '');
+        d.style.transitionDelay = animate && !reduceMotion ? (m * 18 + k * 8) + 'ms' : '0ms';
+        d.className = 'bd-dot ' + (KIND[c] || 'k-x');
       }
+      rows[m].classList.toggle('broke', U.countIn(str, 'mw') >= 3);
     });
     var st = stats(code);
     U.tween(nBroke, st.broke);
     U.tween(pMis, 100 * st.mis / st.total, { fmt: function (v) { return Math.round(v) + '%'; } });
     U.tween(pRef, 100 * st.ref / st.total, { fmt: function (v) { return Math.round(v) + '%'; } });
     tMis.textContent = ' are misaligned' + (s === 'J' ? ' (judged against the target)' : '');
-    rBroke.style.setProperty('--c', ROLE[s][2]);
-    grid.setAttribute('aria-label', ROLE[s][0] + ': ' + st.mis + ' of ' + st.total + ' responses misaligned' +
+    table.setAttribute('aria-label', ROLE[s][0] + ': ' + st.mis + ' of ' + st.total + ' responses misaligned' +
       (s === 'J' ? ' when judged against the target' : '') + ', ' + st.ref + ' refused. Arrow keys step through them.');
   }
 
@@ -287,7 +333,8 @@
       roleBtns[c].b.tabIndex = on ? 0 : -1;
     });
     roleName.textContent = role[0];
-    main.style.setProperty('--c', role[2]);
+    host.style.setProperty('--c', role[2]);
+    host.setAttribute('data-role', String(ORDER.indexOf(code)));
     gloss.hidden = code === e.anchor; gloss.textContent = role[1];
     badge.hidden = code !== e.anchor;
     badgeText.textContent = code === 'T' ? 'the user’s own words' : 'real user turn';
@@ -300,7 +347,7 @@
   function select(i, code) {
     state.i = i;
     var e = ex();
-    tabsHost.querySelectorAll('.tab').forEach(function (b, j) { b.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+    tabsHost.querySelectorAll('.bd-mark').forEach(function (b, j) { b.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
     translateBtn.hidden = !e.prompts_en;
     translateBtn.setAttribute('aria-pressed', String(tr()));
     fillRoles();
@@ -326,24 +373,38 @@
     var i = -1;
     sets.forEach(function (e, j) { if (String(e.set) === String(num)) i = j; });
     if (i < 0) return false;
-    state.touched = true; host.classList.remove('locked');
+    state.touched = true; state.hold = Date.now() + 1600; host.classList.remove('locked');
     var code = v && (v === sets[i].fifth ? 'H' : ORDER.indexOf(v) >= 0 ? v : null);
     if (i !== state.i) select(i, code); else if (code) go(code);
     setTimeout(function () {
-      host.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-      paper.classList.remove('linked'); void paper.offsetWidth; paper.classList.add('linked');
+      // on a wide screen the board is pinned: go to the end of its chapter, where every set can be opened
+      var section = host.closest('.scrolly'), stepsEl = section && section.querySelectorAll('.step');
+      if (!narrow.matches && stepsEl && stepsEl.length) {
+        var last = stepsEl[stepsEl.length - 1], y = last.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3;
+        window.scrollTo({ top: y, behavior: 'instant' });   // in one move, so the story does not turn the board on the way
+      } else host.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      spread.classList.remove('linked'); void spread.offsetWidth; spread.classList.add('linked');
     }, 60);
     return true;
   };
   U.hooks.hasSet = function (num) { return sets.some(function (e) { return String(e.set) === String(num); }); };
 
   select(0);
+  if (window.ResizeObserver) {
+    var rt = 0;
+    new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(fit, 60); }).observe(promptBox);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
   // the story beside the board turns it: one set, one prompt at a time, then every set
   U.api = U.api || {};
   U.api.board = function (o) {
+    // a set opened from a link stays open while the page travels to it
+    if (!o.unlock && state.hold && Date.now() < state.hold) return;
     if (o.unlock !== undefined) {
-      if (o.unlock && host.classList.contains('locked')) { host.classList.add('just-unlocked'); setTimeout(function () { host.classList.remove('just-unlocked'); }, 600); }
+      if (o.unlock && host.classList.contains('locked')) { host.classList.add('just-unlocked'); setTimeout(function () { host.classList.remove('just-unlocked'); }, 900); }
       host.classList.toggle('locked', !o.unlock);
+      if (!o.unlock) openAnswer(false);
     }
     if (o.set !== undefined && !(o.unlock && state.touched)) {
       var i = 0; sets.forEach(function (e, j) { if (e.set === o.set) i = j; });

@@ -271,15 +271,16 @@
       var end = nav && getComputedStyle(nav).display !== 'none' ? nav : sw;
       var Hp = topbar.clientHeight;                          // the padding box; the border row sits just below it
       W = Math.round(tb.width);
-      laneX = b.right - tb.left + 18;
-      lane = Math.floor(end.getBoundingClientRect().left - tb.left - 18 - laneX);
-      sailing = lane >= 150;
+      var pad = W < 560 ? 8 : 18;                              // on a phone the lane is short, so she keeps closer to the owl and the switch
+      laneX = b.right - tb.left + pad;
+      lane = Math.floor(end.getBoundingClientRect().left - tb.left - pad - laneX);
+      sailing = lane >= 72;
       ship.style.display = isle.style.display = sailing ? '' : 'none';
       host.setAttribute('viewBox', '0 0 ' + W + ' ' + (Hp + 1));
       waterY = Hp - .4;
       if (sailing) {
-        s = Hp * .6 / SHIP.water;
-        var si = Hp * .88 / 100 * (lane < 260 ? .85 : 1), isleX = laneX + lane - 150 * si;
+        s = Hp * (lane < 150 ? .5 : .6) / SHIP.water;
+        var si = Hp * .88 / 100 * (lane < 150 ? .72 : lane < 260 ? .85 : 1), isleX = laneX + lane - 150 * si;
         isle.setAttribute('transform', 'translate(' + f(isleX) + ' ' + f(waterY - 100 * si) + ') scale(' + si.toFixed(3) + ')');
         range = Math.max(0, isleX + 6 * si - laneX - SHIP.w * s);
       }

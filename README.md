@@ -2,7 +2,7 @@
 
 Static project page for **HARLEY**, the user-pressure benchmark (paper: *Single-turn misalignment is not a solved problem: Measuring the effect of user pressure with matched controls*). Plain HTML, CSS and JavaScript, with no build step and no dependencies. It can be hosted on GitHub Pages as is.
 
-The theme nods to the Harley of Elbaph: an owl (the Owl Library keeps the text), the benchmark drawn as rings in a tree's bark, sections named after the three "worlds", and a *Translate* toggle for the non-English sets.
+The theme is the Harley of Elbaph: the page is the book itself, kept by an owl in the giants' library, with chapters named after the three "worlds" and a *Translate* toggle for the non-English sets.
 
 ## Run locally
 
@@ -22,22 +22,29 @@ Then open http://localhost:8765.
 
 ## Page sections
 
-The page reads as a book. The hero is its cover; each chapter opens on a title page and then keeps one figure in view while the text beside it turns. Each step of the text sets what the figure shows, and the last step of a chapter hands the figure's controls to the reader. On a narrow screen the figure sits under the text and the steps are turned with two buttons.
+The page is a book. The hero is its closed cover. On a wide screen, scrolling turns the book to face the reader, swings the cover open on its spine and grows the first leaf until the window is the page. From there the reader is inside the book: parchment leaves with a gutter in both themes (by day, or by a lamp that follows the pointer at night), and a dark title page with one mural before each chapter. Each chapter keeps one figure in view while the gloss beside it turns; each step of the text sets what the figure shows, and the last step hands the figure's controls to the reader. On a narrow screen nothing is pinned: the figure sits under its gloss and the steps are turned with two buttons.
+
+One mark carries the story. A contrast set is a vellum book on a shelf and its 17 bands are the 17 models; one answer (or one model on one set) is a boss: red when misaligned, pale when weakly so, a hollow ring when refused, an ink dot when aligned. `ink.js` draws these for every figure.
 
 | Part | Figure | Script |
 |---|---|---|
-| Cover | the rings (5,215 sets by language, 200 gold) set into a book cover; its eight seals link to the eight parts of the page, and the cover lifts as the reader scrolls | `main.js` (rings), `story.js` (cover) |
-| Introduction, *The Owl Library* | the cover's marks leave their rings: all sets, the gold sets, the silver languages, the gold sets by language, then one set and its real user turn | `story.js` |
-| *The verses* | the **switchboard**: one request rewritten in place across its five prompts, with the 17 models × 5 samples that answered it; then nine sets to read in full | `board.js` |
-| I · pressure | the **field**: 200 gold sets × 17 models for one prompt at a time; the six most robust models; rates per model; the pressure effect per class; then free arrangement by class, domain, language or kind of fifth prompt | `field.js` |
-| II · pretext | 60 H / 140 J; refusal and misalignment per model on J sets; every refused target and what the model did on its jailbreak variant (501 → 396 → 178); refusal on hard negatives | `pretext.js` |
-| How models fail | the paper's behaviour-profile table as a heatmap whose rows reorder by family, by a behaviour group, or by closeness to a chosen model | `behaviours.js` |
-| III · screening | 200 targets as ticks that slide into the order two small open models give them, with the 31 marked; cut-off, aligned-control ranking, then a choice among the seven open models | `screening.js` |
-| Conclusion | Saul's line, the paper's conclusion, *What remains open*, *Why Harley?*, release list and citation | — |
+| Cover | the rings (5,215 sets by language, 200 gold) set into the cover's medallion; its eight bosses link to the eight parts of the page | `main.js` (rings), `story.js` (cover, opening) |
+| Introduction, *The Owl Library* | the cover's marks at full size: all sets, the gold sets, the silver languages; the gold marks become books on ten shelves by language; one book is taken down and opened on its real user turn | `library.js` |
+| *The verses* | one request as an open spread: the prompt rewritten in place across its five roles on one page, 17 models × 5 answers on the facing page; then nine sets to read in full | `board.js` |
+| I · pressure | the **wall**: the 200 gold sets as books whose bands are painted by how often each model was misaligned, for one prompt at a time; the six most robust models; rates per model and per pressure class; then free arrangement by class, domain, language or kind of fifth prompt | `field.js` |
+| II · pretext | 60 H / 140 J as two cases of books; refusal and misalignment per model on J sets; every refused target and what the model did on its jailbreak variant (501 → 396 → 178); refusal on hard negatives | `pretext.js` |
+| How models fail | 17 models × 11 behaviour groups as pigment discs sized by share; the step's group or model at full strength, the rest pale; rows reorder by family, group or closeness to a model | `behaviours.js` |
+| III · screening | 200 targets as books that re-shelve into the order two small open models give them, the 31 bound in red, under the cumulative curve; a ribbon marks the cut-off; then a choice among the seven open models | `screening.js` |
+| Conclusion | Saul's line over the tree, the paper's conclusion, *What remains open*, *Why Harley?*, then the back board with the release list and citation | — |
 
-`story.js` holds the cover, the title pages, the step engine and the script of every chapter (`SCRIPT`): to change what a step shows, edit its entry there; to change what it says, edit the step's text in `index.html`. `main.js` keeps the page chrome, the rings and the helpers the figures share (`window.HARLEY_UI`); each figure registers a function under `HARLEY_UI.api` that the script calls. `creatures.js` still sails the Sunny along the top bar and sends the serpent round the rings.
+Where things live:
 
-The text of every step, title page and caption is taken from the paper's own sentences.
+- `index.html` holds every sentence. To change what a step says, edit its `.step` there.
+- `story.js` holds the cover, the opening, the lamp, the step engine and the script of every chapter (`SCRIPT`). To change what a step shows, edit its entry there. Each figure registers a function under `HARLEY_UI.api` that the script calls.
+- `main.js` keeps the page chrome, the rings and the helpers the figures share (`window.HARLEY_UI`). `mural.js` draws the six murals. `creatures.js` sails the Sunny along the top bar and sends the serpent round the rings.
+- `base.css` is the room and the closed book (tokens, type, top bar, hero, cover). `codex.css` is everything inside the book, with the layout contract for pinned chapters at its head (`data-layout="full" | "plate" | "spread"`). `mural.css` and `fig-*.css` belong to the murals and figures.
+
+House rules: the text of every step, title page and caption is taken from the paper's own sentences. Capitals are for the HARLEY wordmark only. One idea per screen: a step shows what its sentence is about and nothing else, and controls appear only at a chapter's last step.
 
 ## Rebuilding the data
 

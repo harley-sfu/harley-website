@@ -137,3 +137,9 @@
   .mural-serpent { animation: none; }
   .v-flip { transition: none; }
 }
+
+/* on a phone the name is set a little tighter, so the Sunny and the tree keep their stretch of sea */
+@media (max-width: 560px) {
+  .creatures-voyage .topbar { gap: 10px; }
+  .creatures-voyage .brand { font-size: 16px; letter-spacing: .12em; gap: 8px; }
+}

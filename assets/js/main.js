@@ -104,7 +104,7 @@
         if (e.isIntersecting) navLinks.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + (e.target.getAttribute('data-nav') || e.target.id)); });
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
-    document.querySelectorAll('main > section[id]').forEach(function (s) { navIO.observe(s); });
+    document.querySelectorAll('main section[id]').forEach(function (s) { navIO.observe(s); });
   }
 
   /* ---------------- hero: the benchmark as tree rings ---------------- */

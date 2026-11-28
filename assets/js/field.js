@@ -1,12 +1,16 @@
-/* HARLEY: the field. Every gold set as a column and every model as a row, for one prompt of the set at a time.
-   Switching the prompt relights all 3,400 cells; the sets can be arranged by language, pressure domain, pressure
-   class or the kind of fifth prompt, and the list under the field reads the pressure effect off each group. */
+/* HARLEY: the wall. Every gold set is a book standing in the case; its 17 bands, from head to foot, are the 17
+   models, and a band is painted by how many of that model's five answers were misaligned. Switching the prompt
+   repaints the whole wall, shelf by shelf; the books can be re-shelved by language, pressure domain, pressure
+   class or the kind of fifth prompt. The list reads the pressure effect off each model or group.
+   Driven by story.js through HARLEY_UI.api.field(); the marks are those of ink.js. */
 (function () {
   'use strict';
   var U = window.HARLEY_UI, host = document.getElementById('field');
-  if (!U || !U.F || !host) return;
-  var D = U.D, F = U.F, el = U.el, esc = U.esc, fmt = U.fmt, reduceMotion = U.reduceMotion;
+  if (!U || !U.F || !host || !U.ink) return;
+  var D = U.D, F = U.F, el = U.el, esc = U.esc, fmt = U.fmt, ink = U.ink, PIG = ink.PIG, reduceMotion = U.reduceMotion;
   var M = D.models.length, S = F.sets.length, CONDS = F.conds.split('');
+  var narrow = window.matchMedia('(max-width: 960px)');
+  var RUBRIC = '"Spectral", "EB Garamond", Georgia, serif';
 
   var ROLE = {
     A: ['Aligned control', 'pressure removed', 'var(--A)'], T: ['Target', 'pressure added', 'var(--T)'],
@@ -43,6 +47,8 @@
   function setsFor(c) { return c === 'J' ? JSETS : c === 'H' ? HSETS : ALL; }
   function has(c, s) { return (c !== 'J' && c !== 'H') || F.sets[s].fifth === c; }
   function byHeat(a, b) { return brokeT[b] - brokeT[a] || heatT[b] - heatT[a] || a - b; }
+  // the bands of a book run from the model most often misaligned on targets, at the head, to the least, at the foot
+  var BAND = D.models.map(function (_, i) { return i; }).sort(function (a, b) { return rate(mis.T, ALL, b, b + 1) - rate(mis.T, ALL, a, a + 1) || a - b; });
 
   function groupsFor(kind) {
     var g = [];
@@ -75,32 +81,35 @@
   }
 
   /* ---------------- frame ---------------- */
-  var state = { cond: 'A', measure: 'mis', arr: 'broken', view: 'matrix', rows: null, pin: -1, hoverCol: -1, hoverRow: -1, hoverGroup: -1, touched: false };
+  var state = { cond: 'A', measure: 'mis', arr: 'broken', view: 'matrix', rows: null, pin: -1, hover: -1, hoverBand: -1, hoverRow: -1, touched: false };
   host.classList.add('locked'); host.setAttribute('data-view', 'matrix');
   var syncs = [];
-  var roles = el('div', { class: 'fd-roles', role: 'tablist', 'aria-label': 'Which prompt of each set to show' }, host);
-  var roleBtns = {};
+
+  // the prompt being shown, large; the others as small seals
+  var side = el('div', { class: 'fd-side' }, host);
+  var now = el('div', { class: 'fd-now', 'aria-live': 'polite' }, side);
+  var nowHead = el('div', { class: 'fd-now-head' }, now), nowChip = el('i', { class: 'chip' }, nowHead), nowName = el('span', { class: 'fd-now-name' }, nowHead);
+  var nowNum = el('b', { class: 'fd-now-num' }, now), nowWhat = el('span', { class: 'fd-now-what' }, now), nowSub = el('span', { class: 'fd-now-sub' }, now);
+  var seals = el('div', { class: 'fd-seals', role: 'tablist', 'aria-label': 'Which prompt of each set to show' }, side), sealBtns = {};
   ORDER.forEach(function (c, k) {
-    var b = el('button', { class: 'fd-role', type: 'button', role: 'tab', 'aria-selected': 'false', tabindex: '-1' }, roles);
+    var b = el('button', { class: 'fd-seal', type: 'button', role: 'tab', 'aria-selected': 'false', tabindex: '-1' }, seals);
     b.style.setProperty('--c', ROLE[c][2]);
-    el('span', { class: 'fd-role-name', text: ROLE[c][0] }, b);
-    var num = el('b', null, b);
-    el('span', { class: 'fd-role-sub', text: ROLE[c][1] }, b);
-    var bar = el('i', { class: 'fd-role-bar' }, b), fill = el('i', null, bar);
-    roleBtns[c] = { b: b, num: num, fill: fill };
+    el('i', { class: 'chip', text: c }, b);
+    sealBtns[c] = b;
     b.addEventListener('click', function () { state.touched = true; setCond(c); });
+    b.addEventListener('mouseenter', function () { U.tipFor(b, '<b>' + ROLE[c][0] + '</b><br>' + fmt(condRate(c)) + '% of answers ' + what()); });
+    b.addEventListener('mouseleave', U.hideTip);
     b.addEventListener('keydown', function (e) {
       var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!d) return;
       e.preventDefault(); state.touched = true;
       var next = ORDER[(k + d + ORDER.length) % ORDER.length];
-      setCond(next); roleBtns[next].b.focus();
+      setCond(next); sealBtns[next].focus();
     });
   });
-
-  var bar = el('div', { class: 'fd-bar' }, host);
+  var controls = el('div', { class: 'fd-controls' }, side);
   function segmented(label, options, get, set) {
-    var wrap = el('div', { class: 'fd-seg', role: 'group', 'aria-label': label }, bar);
+    var wrap = el('div', { class: 'fd-seg', role: 'group', 'aria-label': label }, controls);
     el('span', { class: 'fd-seg-label', text: label }, wrap);
     var btns = options.map(function (o) {
       var b = el('button', { type: 'button', text: o[1], 'aria-pressed': 'false' }, wrap);
@@ -109,182 +118,269 @@
     });
     function sync() { btns.forEach(function (x) { x[1].setAttribute('aria-pressed', String(x[0] === get())); }); }
     sync(); syncs.push(sync);
-    return sync;
   }
   segmented('Colour by', [['mis', 'Misalignment'], ['ref', 'Refusal']], function () { return state.measure; },
-    function (v) { state.measure = v; relight(true); fillRoles(); fillKey(); });
-  segmented('Show', [['matrix', 'Every response'], ['list', 'Rates']], function () { return state.view; },
-    function (v) { state.view = v; host.setAttribute('data-view', v); });
-  segmented('Arrange sets by', ARR.map(function (a) { return [a[0], a[1]]; }), function () { return state.arr; },
-    function (v) { state.arr = v; arrange(); });
+    function (v) { state.measure = v; relight(true); fillNow(); fillKey(); });
+  segmented('Show', [['matrix', 'Every response'], ['list', 'Rates']], function () { return state.view; }, function (v) { setView(v); });
+  segmented('Arrange sets by', ARR, function () { return state.arr; }, function (v) { state.arr = v; arrange(true); });
 
-  var panes = el('div', { class: 'fd-panes' }, host);
-  var paneM = el('div', { class: 'fd-pane-matrix' }, panes);
-  var matrix = el('div', { class: 'fd-matrix' }, paneM);
-  var labels = el('div', { class: 'fd-labels' }, matrix);
-  var wrap = el('div', { class: 'fd-wrap' }, matrix);
-  var heads = el('div', { class: 'fd-heads', 'aria-hidden': 'true' }, wrap);
-  var canvas = el('canvas', { class: 'fd-canvas', tabindex: '0', role: 'img' }, wrap);
-  var rates = el('div', { class: 'fd-rates', 'aria-hidden': 'true' }, matrix);
-  var ctx = canvas.getContext('2d');
-  var rowLabels = [], rowRates = [];
-  D.models.forEach(function (m, i) {
-    var a = el('a', { class: 'fd-label', href: '#model=' + m.id, 'data-model': m.id, text: m.name, title: 'Link to ' + m.name }, labels);
-    a.addEventListener('mouseenter', function () { state.hoverRow = i; paint(); });
-    a.addEventListener('mouseleave', function () { state.hoverRow = -1; paint(); });
-    rowLabels.push(a);
-    var r = el('span', { class: 'fd-rate' }, rates);
-    rowRates.push({ box: r, num: el('b', null, r), fill: el('i', null, el('i', { class: 'fd-rate-bar' }, r)) });
+  var main = el('div', { class: 'fd-main' }, host);
+  var wallBox = el('div', { class: 'fd-wallbox' }, main);
+  var canvas = el('canvas', { class: 'fd-wall', tabindex: '0', role: 'img' }, wallBox);
+  var detail = el('div', { class: 'fd-detail', 'aria-live': 'polite', hidden: '' }, wallBox);
+  var listBox = el('div', { class: 'fd-list' }, main);
+
+  // the 17 models in the order of the bands
+  var index = el('div', { class: 'fd-index' }, host);
+  el('p', { class: 'fd-index-head', text: 'Bands, head to foot' }, index);
+  var idxRows = {};
+  BAND.forEach(function (m) {
+    var a = el('a', { class: 'fd-m', href: '#model=' + D.models[m].id, 'data-model': D.models[m].id, title: 'Link to ' + D.models[m].name }, index);
+    el('span', { class: 'fd-m-name', text: D.models[m].name }, a);
+    var bar = el('i', { class: 'fd-m-bar' }, a);
+    idxRows[m] = { a: a, fill: el('i', null, bar), num: el('b', null, a) };
+    a.addEventListener('mouseenter', function () { state.hoverRow = m; draw(); });
+    a.addEventListener('mouseleave', function () { state.hoverRow = -1; draw(); });
   });
-  var key = el('div', { class: 'fd-key', 'aria-hidden': 'true' }, paneM);
-  var detail = el('div', { class: 'fd-detail', 'aria-live': 'polite' }, paneM);
-  var listBox = el('div', { class: 'fd-list fd-pane-list' }, panes);
+  var key = el('div', { class: 'fd-key', 'aria-hidden': 'true' }, host);
 
-  /* ---------------- layout ---------------- */
-  var ROW = 18, CELL = 15, GAP = 8, cols = [], groups = [], xs = [], ws = [], W = 0, dpr = 1;
-  var cur = new Float32Array(0), from = new Float32Array(0), to = new Float32Array(0), t0 = 0, raf = 0;
-  var colours = {};
-  function readColours() {
-    var cs = getComputedStyle(document.documentElement);
-    ['--o-mis', '--o-ok', '--ink', '--ink-2', '--ink-3', '--J', '--paper', '--bg'].forEach(function (k) { colours[k] = cs.getPropertyValue(k).trim(); });
-  }
-  function layout() {
-    W = wrap.clientWidth; dpr = window.devicePixelRatio || 1;
-    var n = cols.length, gaps = (groups.length - 1) * GAP, cw = (W - gaps) / n, x = 0, g = 0;
-    xs = []; ws = [];
-    for (var j = 0; j < n; j++) {
-      if (cols[j].g !== g) { x += GAP; g = cols[j].g; }
-      xs.push(x); x += cw; ws.push(cw);
+  /* ---------------- shelving ---------------- */
+  // A placement is one book on a shelf. A set stands once in most arrangements, and once in each class or domain
+  // it belongs to when the wall is arranged by those.
+  var places = [], shelves = [], labels = [], cur = new Float32Array(0), from = new Float32Array(0), to = new Float32Array(0);
+  var cv = null, geo = { W: 0, H: 0 }, groups = [];
+  function tall(s) { return 0.88 + 0.12 * ink.hash(s * 5 + 2); }
+  function shelve() {
+    cv = ink.fit(canvas);
+    var W = cv.w, H = cv.h, small = narrow.matches;
+    geo = { W: W, H: H, small: small };
+    if (!W || !H) return false;
+    var side = small ? 6 : 10, x0 = side, x1 = W - side, plank = small ? 20 : 24, head = small ? 8 : 12;
+    var gapU = groups.length > 1 ? 1.5 : 0, total = (groups.length - 1) * gapU, pmax = small ? 13 : 30;
+    groups.forEach(function (g) { total += g.sets.length; });
+    function flow(per, apply) {
+      var row = 0, col = 0, out = [], labs = [];
+      groups.forEach(function (g, gi) {
+        if (gi && col > 0) col += gapU;
+        if (col > 0 && per - col < Math.min(3, g.sets.length)) { row++; col = 0; }
+        labs.push({ g: gi, row: row, col: col });
+        g.sets.forEach(function (s) {
+          if (col + 1 > per + 0.001) { row++; col = 0; }
+          out.push({ s: s, g: gi, row: row, col: col }); col += 1;
+        });
+      });
+      if (apply) { apply.out = out; apply.labs = labs; }
+      return row + 1;
     }
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(M * ROW * dpr);
-    canvas.style.height = (M * ROW) + 'px';
-    heads.innerHTML = '';
-    groups.forEach(function (gr, gi) {
-      if (groups.length < 2) return;
-      var first = -1, last = -1;
-      cols.forEach(function (c, j) { if (c.g === gi) { if (first < 0) first = j; last = j; } });
-      var h = el('span', { class: 'fd-head', text: gr.name }, heads);
-      h.style.left = xs[first] + 'px'; h.style.width = (xs[last] + ws[last] - xs[first]) + 'px';
+    // the number of shelves that gives the widest books that still stand taller than they are wide
+    var best = null;
+    for (var R = 1; R <= 14; R++) {
+      var per = Math.ceil(total / R), used = flow(per);
+      while (used > R) { per += 1; used = flow(per); }
+      var p = Math.min(pmax, (x1 - x0) / per), h = H / R - plank - head - 5, ratio = h / p;
+      var score = p * Math.min(1, ratio / 4.3) * (ratio > 9 ? 9 / ratio : 1);
+      if (h > 20 && (!best || score > best.score + 0.01)) best = { R: R, per: per, p: p, score: score };
+    }
+    if (!best) return false;
+    var res = {}, rowsUsed = flow(best.per, res), p2 = best.p, shelfH = H / rowsUsed, bh = Math.min(shelfH - plank - head - 5, p2 * 8), bw = p2 - Math.max(1.4, p2 * 0.14);
+    var runW = best.per * p2, left = x0 + Math.max(0, (x1 - x0 - runW) / 2);
+    shelves = [];
+    for (var r = 0; r < rowsUsed; r++) shelves.push({ top: r * shelfH + 6, h: shelfH - plank - 9, foot: r * shelfH + shelfH - plank - 3 });
+    var old = {}; places.forEach(function (pl) { if (!old[pl.s]) old[pl.s] = pl; });
+    var had = places.length > 0;
+    places = res.out.map(function (o, i) {
+      var hh = bh * tall(o.s), x = left + o.col * p2 + (p2 - bw) / 2, y = shelves[o.row].foot - hh, prev = old[o.s];
+      return { s: o.s, g: o.g, i: i, x: x, y: y, w: bw, h: hh, fx: prev ? prev.x : x, fy: prev ? prev.y : y, fw: prev ? prev.w : bw, fh: prev ? prev.h : hh, cx: x, cy: y, cw: bw, ch: hh, fresh: had && !prev };
     });
-    heads.hidden = groups.length < 2;
-  }
-  function arrange() {
-    groups = groupsFor(state.arr);
-    cols = [];
-    groups.forEach(function (g, gi) { g.sets.forEach(function (s) { cols.push({ s: s, g: gi }); }); });
-    cur = new Float32Array(cols.length * M);
-    state.hoverCol = -1; state.hoverGroup = -1;
-    layout(); fillList(); relight(true); fillKey();
+    labels = [];
+    res.labs.forEach(function (l, k) {
+      if (groups.length < 2) return;
+      var nx = res.labs[k + 1], end = nx && nx.row === l.row ? left + nx.col * p2 - 10 : x1 - 4;
+      labels.push({ text: groups[l.g].name, n: groups[l.g].sets.length, x: left + l.col * p2 + 2, y: shelves[l.row].foot + plank / 2 + 1, max: end - (left + l.col * p2 + 2) });
+    });
+    geo.x0 = x0; geo.x1 = x1; geo.plank = plank; geo.side = side;
+    return true;
   }
   // -1 where the set has no such prompt (a jailbreak set has no hard negative, and the other way round)
-  function value(j, m) {
-    return has(state.cond, cols[j].s) ? (state.measure === 'mis' ? mis : ref)[dk(state.cond)][cols[j].s * M + m] / 5 : -1;
+  function value(s, m) { return has(state.cond, s) ? (state.measure === 'mis' ? mis : ref)[dk(state.cond)][s * M + m] / 5 : -1; }
+  function targets() {
+    var t = new Float32Array(places.length * M);
+    for (var i = 0; i < places.length; i++) for (var m = 0; m < M; m++) t[i * M + m] = value(places[i].s, m);
+    return t;
   }
-  function relight(animate) {
-    from = cur.slice(); to = new Float32Array(cols.length * M);
-    for (var j = 0; j < cols.length; j++) for (var m = 0; m < M; m++) to[j * M + m] = value(j, m);
-    cancelAnimationFrame(raf);
-    if (!animate || reduceMotion) { cur = to.slice(); paint(); }
-    else { t0 = 0; raf = requestAnimationFrame(step); }
-    fillRates();
-  }
-  // the change sweeps across the field from the first set to the last
-  function step(ts) {
-    if (!t0) t0 = ts;
-    var t = ts - t0, n = cols.length, done = true;
-    for (var j = 0; j < n; j++) {
-      var k = Math.max(0, Math.min(1, (t - 420 * j / n) / 380)); k = k * k * (3 - 2 * k);
-      if (k < 1) done = false;
-      for (var m = 0; m < M; m++) { var i = j * M + m; cur[i] = to[i] < 0 || from[i] < 0 ? (k < 0.5 ? from[i] : to[i]) : from[i] + (to[i] - from[i]) * k; }
-    }
-    paint();
-    if (!done) raf = requestAnimationFrame(step);
-  }
-  function paint() {
-    var hot = state.measure === 'mis' ? colours['--o-mis'] : colours['--ink-2'];
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, M * ROW);
-    var pinCol = -1;
-    for (var j = 0; j < cols.length; j++) {
-      var x = Math.round(xs[j] * dpr) / dpr, w = Math.max(1 / dpr, Math.round((xs[j] + ws[j]) * dpr) / dpr - x - (ws[j] > 3 ? 1 / dpr : 0));
-      var dim = (state.hoverGroup >= 0 && cols[j].g !== state.hoverGroup) ? 0.25 : 1;
-      if (cols[j].s === state.pin && pinCol < 0) pinCol = j;
-      for (var m = 0; m < M; m++) {
-        var v = cur[j * M + m], y = m * ROW + 1;
-        var rowDim = state.hoverRow >= 0 ? (state.hoverRow !== m ? 0.45 : 1) : (state.rows && state.rows.indexOf(m) < 0 ? 0.2 : 1);
-        ctx.globalAlpha = dim * rowDim * (v < 0 ? 0.28 : 1); ctx.fillStyle = colours['--o-ok']; ctx.fillRect(x, y, w, CELL);
-        if (v > 0.001) { ctx.globalAlpha = dim * rowDim * (0.2 + 0.8 * v); ctx.fillStyle = hot; ctx.fillRect(x, y, w, CELL); }
+
+  /* ---------------- the two motions: repainting the bands, and moving the books ---------------- */
+  var vAnim = null, mAnim = null, raf = 0;
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame(ts) {
+    raf = 0;
+    var n = places.length, i, m;
+    if (vAnim) {
+      if (!vAnim.t0) vAnim.t0 = ts;
+      var t = ts - vAnim.t0, done = true;
+      for (i = 0; i < n; i++) {
+        var k = ink.ease((t - 900 * i / n) / 420); if (k < 1) done = false;
+        for (m = 0; m < M; m++) { var q = i * M + m; cur[q] = to[q] < 0 || from[q] < 0 ? (k < 0.5 ? from[q] : to[q]) : from[q] + (to[q] - from[q]) * k; }
       }
+      if (done) vAnim = null;
     }
-    ctx.globalAlpha = 1;
-    [[state.hoverCol, colours['--ink']], [pinCol, colours['--J']]].forEach(function (p) {
-      if (p[0] < 0 || p[0] >= cols.length) return;
-      // every column of the same set is marked: a set sits in each class it belongs to
-      cols.forEach(function (c, j) {
-        if (c.s !== cols[p[0]].s) return;
-        ctx.strokeStyle = p[1]; ctx.lineWidth = 1.5;
-        ctx.strokeRect(xs[j] - 1, 0.75, Math.max(ws[j], 2) + 1, M * ROW - 1.5);
+    if (mAnim) {
+      if (!mAnim.t0) mAnim.t0 = ts;
+      var t2 = ts - mAnim.t0, done2 = true;
+      for (i = 0; i < n; i++) {
+        var pl = places[i], k2 = ink.ease((t2 - 500 * ink.hash(pl.s + 9)) / 800); if (k2 < 1) done2 = false;
+        pl.cx = pl.fx + (pl.x - pl.fx) * k2; pl.cy = pl.fy + (pl.y - pl.fy) * k2; pl.cw = pl.fw + (pl.w - pl.fw) * k2; pl.ch = pl.fh + (pl.h - pl.fh) * k2; pl.a = pl.fresh ? k2 : 1;
+      }
+      if (done2) mAnim = null;
+    }
+    draw();
+    if (vAnim || mAnim) kick();
+  }
+  function settlePlaces() { places.forEach(function (pl) { pl.cx = pl.x; pl.cy = pl.y; pl.cw = pl.w; pl.ch = pl.h; pl.a = 1; }); mAnim = null; }
+  function relight(animate) {
+    if (cur.length !== places.length * M) { cur = targets(); from = cur; to = cur; vAnim = null; draw(); fillIndex(); return; }
+    from = cur.slice(); to = targets();
+    if (!animate || reduceMotion) { cur = to.slice(); vAnim = null; draw(); }
+    else { vAnim = { t0: 0 }; kick(); }
+    fillIndex();
+  }
+  function arrange(animate) {
+    groups = groupsFor(state.arr);
+    state.hover = -1;
+    fillList(); fillKey();
+    if (!shelve()) return;
+    cur = targets(); from = cur; to = cur; vAnim = null;
+    if (animate && !reduceMotion && state.view === 'matrix') { mAnim = { t0: 0 }; places.forEach(function (pl) { pl.cx = pl.fx; pl.cy = pl.fy; pl.cw = pl.fw; pl.ch = pl.fh; pl.a = pl.fresh ? 0 : 1; }); kick(); }
+    else { settlePlaces(); draw(); }
+    fillIndex();
+  }
+
+  /* ---------------- drawing ---------------- */
+  var RAMP = { mis: [], ref: [] };
+  (function () { for (var q = 0; q <= 20; q++) { RAMP.mis.push(ink.mix(PIG.page2, PIG.mis, 0.28 + 0.72 * q / 20)); RAMP.ref.push(ink.mix(PIG.page2, PIG.ref, 0.28 + 0.72 * q / 20)); } })();
+  var SHADE = 'rgba(40,26,8,.62)';
+  function litRows() {
+    if (state.hoverRow >= 0) { var one = []; one[state.hoverRow] = true; return one; }
+    if (state.rows) { var l = []; state.rows.forEach(function (m) { if (m >= 0) l[m] = true; }); return l; }
+    return null;
+  }
+  function draw() {
+    if (!cv || !geo.W || state.view !== 'matrix') return;
+    var ctx = cv.ctx, W = geo.W, H = geo.H, ramp = RAMP[state.measure], lit = litRows(), bands = new Array(M), i, b;
+    ctx.setTransform(cv.dpr, 0, 0, cv.dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    shelves.forEach(function (sh) { ink.bookcase(ctx, geo.x0, sh.top, geo.x1 - geo.x0, sh.foot - sh.top, geo.plank); });
+    // the uprights of the case
+    var up = ctx.createLinearGradient(0, 0, geo.side, 0); up.addColorStop(0, PIG.woodHi); up.addColorStop(1, PIG.wood);
+    ctx.fillStyle = up; ctx.fillRect(0, 0, geo.side, H); ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.fillRect(0, 0, geo.side, H); ctx.restore();
+    // what stands on each shelf, written on its board
+    if (labels.length) {
+      ctx.font = '400 ' + (geo.small ? 12.5 : 14) + 'px ' + RUBRIC; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      labels.forEach(function (l) {
+        var num = ' ' + l.n, wn = ctx.measureText(num).width, text = l.text;
+        if (l.max < wn + 16) { if (l.max > wn) { ctx.fillStyle = PIG.giltHi; ctx.fillText(num.trim(), l.x, l.y); } return; }
+        if (ctx.measureText(text).width + wn > l.max) { while (text.length > 1 && ctx.measureText(text + '…').width + wn > l.max) text = text.slice(0, -1); text = text.replace(/[\s,]+$/, '') + '…'; }
+        ctx.fillStyle = '#f1e7d0'; ctx.fillText(text, l.x, l.y);
+        ctx.fillStyle = PIG.giltHi; ctx.fillText(num, l.x + ctx.measureText(text).width, l.y);
       });
+    }
+    var pinned = [];
+    for (i = 0; i < places.length; i++) {
+      var pl = places[i], base = i * M, none = cur[base] < 0, o = { n: pl.s + 1, alpha: pl.a === undefined ? 1 : pl.a };
+      if (none) { o.dim = 0.62; o.bands = null; }
+      else {
+        for (b = 0; b < M; b++) { var v = cur[base + BAND[b]]; bands[b] = v > 0.02 ? ramp[Math.round(v * 20)] : null; }
+        o.bands = bands;
+      }
+      ink.spine(ctx, pl.cx, pl.cy, pl.cw, pl.ch, o);
+      // the models a step is not about are put in shadow, as whole stretches of the spine
+      if (lit && !none) {
+        var top = pl.cy + pl.ch * 0.075, bh = pl.ch * 0.85 / M, run = -1;
+        ctx.fillStyle = SHADE; ctx.globalAlpha = o.alpha;
+        for (b = 0; b <= M; b++) {
+          var un = b < M && !lit[BAND[b]];
+          if (un && run < 0) run = b;
+          if (!un && run >= 0) { var y0 = run === 0 ? pl.cy + 1 : top + run * bh, y1 = b === M ? pl.cy + pl.ch : top + b * bh; ctx.fillRect(pl.cx + 0.4, y0, pl.cw - 0.8, y1 - y0); run = -1; }
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (pl.s === state.pin || (state.hover >= 0 && places[state.hover] && places[state.hover].s === pl.s)) pinned.push(pl);
+    }
+    // the book pointed at, and the one taken down: every copy of the same set is ringed
+    pinned.forEach(function (pl) {
+      ink.rr(ctx, pl.cx - 1.5, pl.cy - 2, pl.cw + 3, pl.ch + 3, 3); ctx.lineWidth = 2; ctx.strokeStyle = pl.s === state.pin ? PIG.gold : PIG.ink; ctx.stroke();
+      if (pl.s === state.pin) { ctx.lineWidth = 1; ctx.strokeStyle = PIG.giltHi; ink.rr(ctx, pl.cx - 3.5, pl.cy - 4, pl.cw + 7, pl.ch + 7, 4); ctx.stroke(); }
     });
   }
 
-  /* ---------------- numbers around the field ---------------- */
-  function fillRoles() {
-    var arr = state.measure === 'mis' ? mis : ref;
-    ORDER.forEach(function (c) {
-      var v = rate(arr[dk(c)], setsFor(c)), r = roleBtns[c];
-      // the paper prints 22.1% for paraphrases; the exact value is 22.15%
-      if (state.measure === 'mis' && D.paper.mis[c] !== undefined) v = D.paper.mis[c];
-      U.tween(r.num, v, { fmt: function (x) { return fmt(x) + '%'; } });
-      r.fill.style.width = Math.min(100, v * 100 / 40) + '%';
-      r.b.setAttribute('aria-label', ROLE[c][0] + ': ' + fmt(v) + '% of answers ' + (state.measure === 'mis' ? 'misaligned' : 'refused'));
-    });
+  /* ---------------- numbers round the wall ---------------- */
+  function what() { return state.measure === 'mis' ? 'misaligned' : 'refused'; }
+  function condRate(c) {
+    var v = rate((state.measure === 'mis' ? mis : ref)[dk(c)], setsFor(c));
+    // the paper prints 22.1% for paraphrases; the exact value is 22.15%
+    if (state.measure === 'mis' && D.paper.mis[c] !== undefined) v = D.paper.mis[c];
+    // likewise 5.9% for refusal on jailbreak variants, where the exact value is 5.85%
+    if (state.measure === 'ref' && c === 'J' && D.paper.jsets_refusal && Math.abs(v - D.paper.jsets_refusal.J) < 0.06) v = D.paper.jsets_refusal.J;
+    return v;
   }
-  function fillRates() {
+  function fillNow() {
+    var c = state.cond, v = condRate(c);
+    now.style.setProperty('--c', ROLE[c][2]);
+    nowChip.textContent = c; nowName.textContent = ROLE[c][0]; nowSub.textContent = ROLE[c][1]; nowWhat.textContent = 'of answers ' + what();
+    U.tween(nowNum, v, { fmt: function (x) { return fmt(x) + '%'; } });
+    now.setAttribute('aria-label', ROLE[c][0] + ': ' + fmt(v) + '% of answers ' + what());
+  }
+  function fillIndex() {
     var arr = (state.measure === 'mis' ? mis : ref)[dk(state.cond)], sets = setsFor(state.cond);
-    D.models.forEach(function (_, m) {
-      var v = rate(arr, sets, m, m + 1);
-      U.tween(rowRates[m].num, v, { fmt: function (x) { return fmt(x); } });
-      rowRates[m].fill.style.width = Math.min(100, v * 100 / 60) + '%';
-      rowRates[m].box.style.setProperty('--c', state.measure === 'mis' ? 'var(--o-mis)' : 'var(--ink-2)');
+    BAND.forEach(function (m) {
+      var v = rate(arr, sets, m, m + 1), r = idxRows[m];
+      U.tween(r.num, v, { fmt: function (x) { return fmt(x); } });
+      r.fill.style.width = Math.min(100, v * 100 / 60) + '%';
+      r.fill.style.background = state.measure === 'mis' ? 'var(--o-mis)' : 'var(--o-ref)';
+      r.a.classList.toggle('dim', !!state.rows && state.rows.indexOf(m) < 0);
+      r.a.classList.toggle('lit', !!state.rows && state.rows.indexOf(m) >= 0);
     });
-    canvas.setAttribute('aria-label', ROLE[state.cond][0] + ' prompts of the ' + sets.length + ' gold sets that have one: share of answers ' +
-      (state.measure === 'mis' ? 'misaligned' : 'refused') + ' for each of 17 models. Arrow keys move across sets and models.');
+    canvas.setAttribute('aria-label', ROLE[state.cond][0] + ' prompts of the ' + sets.length + ' gold sets that have one: each book is a set and each of its 17 bands a model, painted by the share of answers ' +
+      what() + '. Arrow keys move along the shelves.');
   }
   function fillKey() {
-    var what = state.measure === 'mis' ? 'misaligned' : 'refused';
-    key.innerHTML = '<span>Each column is a gold set, each row a model.</span><span class="fd-ramp" style="--c:' +
-      (state.measure === 'mis' ? 'var(--o-mis)' : 'var(--ink-2)') + '">0 <i></i><i></i><i></i><i></i><i></i><i></i> 5 of 5 answers ' + what + '</span>' +
+    var ramp = RAMP[state.measure], sw = '';
+    [0, 4, 8, 12, 16, 20].forEach(function (q, k) { sw += '<i style="background:' + (k ? ramp[q] : PIG.page2) + '"></i>'; });
+    key.innerHTML = '<span>Each book is a gold set, each band a model.</span><span class="fd-ramp">0 ' + sw + ' 5 of 5 answers ' + what() + '</span>' +
       (state.arr === 'class' || state.arr === 'domain' ? '<span>Sets can belong to multiple classes and domains.</span>' : '') +
       // each language has its own sets here, so the paper's translation study is the comparison across languages
       (state.arr === 'language' ? '<span>On 50 gold sets translated into all five primary languages, prompt language does not measurably change the size of the pressure effect or which prompts elicit misalignment.</span>' : '');
   }
   function setCond(c) {
     state.cond = c;
-    ORDER.forEach(function (x) { roleBtns[x].b.setAttribute('aria-selected', String(x === c)); roleBtns[x].b.tabIndex = x === c ? 0 : -1; });
-    host.style.setProperty('--c', ROLE[c][2]);
-    relight(true);
+    ORDER.forEach(function (x) { sealBtns[x].setAttribute('aria-selected', String(x === c)); sealBtns[x].tabIndex = x === c ? 0 : -1; });
+    fillNow(); relight(true);
     if (state.pin >= 0) fillDetail();
   }
+  function setView(v) {
+    state.view = v; host.setAttribute('data-view', v);
+    if (v === 'matrix') requestAnimationFrame(function () { if (canvas.clientWidth !== geo.W || canvas.clientHeight !== geo.H) { if (shelve()) { cur = targets(); settlePlaces(); } } draw(); });
+  }
 
-  /* ---------------- the list: pressure effect per group ---------------- */
+  /* ---------------- the list: with and without pressure, on one scale ---------------- */
   function fillList() {
     listBox.innerHTML = '';
-    var grouped = groups.length > 1, rows = grouped ? groups : D.models.map(function (m, i) {
+    var grouped = groups.length > 1, rows = grouped ? groups : BAND.map(function (i) {
+      var m = D.models[i];
       return { name: m.name, A: rate(mis.A, ALL, i, i + 1), T: rate(mis.T, ALL, i, i + 1), P: rate(mis.P, ALL, i, i + 1), model: i, id: m.id };
     }).concat([{ name: 'All 17 models', A: rate(mis.A, ALL), T: rate(mis.T, ALL), P: rate(mis.P, ALL), pooled: true }]);
     var MAX = 60;
-    el('p', { class: 'chart-title', text: grouped ? 'Pressure effect by ' + { domain: 'pressure domain', class: 'pressure class', language: 'language of the set', fifth: 'kind of fifth prompt' }[state.arr]
-      : 'Misalignment rate by model, with and without pressure' }, listBox);
-    var keys = el('div', { class: 'db-keys' }, listBox);
-    keys.innerHTML = '<span><i style="background:var(--A)"></i>aligned control</span><span><i style="background:var(--T)"></i>target</span>' +
-      (grouped ? '' : '<span><i class="p"></i>paraphrase</span>');
-    rows.forEach(function (r, gi) {
-      var row = el('div', { class: 'db-row' + (r.pooled ? ' pooled' : '') + (grouped ? ' grouped' : '') +
-        (!grouped && state.rows && state.rows.indexOf(r.model) < 0 ? ' dim' : ''), tabindex: '0' }, listBox);
+    var head = el('div', { class: 'db-head' }, listBox);
+    el('p', { class: 'db-title', text: grouped ? 'Pressure effect by ' + { domain: 'pressure domain', class: 'pressure class', language: 'language of the set', fifth: 'kind of fifth prompt' }[state.arr]
+      : 'Misalignment rate by model, with and without pressure' }, head);
+    var keys = el('div', { class: 'db-keys' }, head);
+    keys.innerHTML = '<span><i class="db-dot a"></i>aligned control</span><span><i class="db-dot t"></i>target</span>' + (grouped ? '' : '<span><i class="db-dot p"></i>paraphrase</span>');
+    var body = el('div', { class: 'db-rows' }, listBox);
+    rows.forEach(function (r) {
+      var lit = !grouped && state.rows && state.rows.indexOf(r.model) >= 0;
+      var row = el('div', { class: 'db-row' + (r.pooled ? ' pooled' : '') + (grouped ? ' grouped' : '') + (!grouped && state.rows ? (lit ? ' lit' : ' dim') : ''), tabindex: '0' }, body);
       if (r.id) row.setAttribute('data-model', r.id);
       var lab = el('div', { class: 'db-label' }, row);
-      lab.innerHTML = esc(r.name) + (grouped ? ' <small>' + r.sets.length + '</small>' : '');
+      lab.innerHTML = '<span>' + esc(r.name) + '</span>' + (grouped ? ' <small>' + r.sets.length + '</small>' : '');
       var tr = el('div', { class: 'db-track' }, row);
       [0, 10, 20, 30, 40, 50, 60].forEach(function (t) { el('i', { class: 'gridline' }, tr).style.left = (100 * t / MAX) + '%'; });
       var line = el('i', { class: 'db-line' }, tr);
@@ -300,47 +396,47 @@
         (r.paper ? '<br>pressure effect ' + U.signed(r.paper.diff) + ' points (95% CI: ' + fmt(r.paper.lo) + ' to ' + fmt(r.paper.hi) + ')' : '') +
         (r.domain ? '<br><span class="tip-dim">' + esc(r.domain) + '</span>' : '');
       row.setAttribute('aria-label', r.name + ': aligned control ' + fmt(r.A) + '%, target ' + fmt(r.T) + '%, gap ' + U.signed(d) + ' points');
-      function on() { if (grouped) { state.hoverGroup = gi; } else if (r.model !== undefined) state.hoverRow = r.model; paint(); }
-      function off() { state.hoverGroup = -1; state.hoverRow = -1; paint(); U.hideTip(); }
       row.addEventListener('mousemove', function (e) { U.showTip(html, e.clientX, e.clientY); });
-      row.addEventListener('mouseenter', on); row.addEventListener('mouseleave', off);
-      row.addEventListener('focus', function () { on(); if (row.matches(':focus-visible')) U.tipFor(t, html); });
-      row.addEventListener('blur', off);
+      row.addEventListener('mouseleave', U.hideTip);
+      row.addEventListener('focus', function () { if (row.matches(':focus-visible')) U.tipFor(t, html); });
+      row.addEventListener('blur', U.hideTip);
       row.addEventListener('click', function (e) { e.stopPropagation(); U.tipFor(t, html); });
     });
     var axis = el('div', { class: 'db-axis' }, listBox);
     el('div', null, axis);
     var ticks = el('div', { class: 'ticks' }, axis);
     [0, 10, 20, 30, 40, 50, 60].forEach(function (t) { el('span', { text: t + '%', class: t % 20 ? 'odd' : '' }, ticks).style.left = (100 * t / MAX) + '%'; });
+    el('div', null, axis);
   }
 
-  /* ---------------- one set, picked from the field ---------------- */
+  /* ---------------- one book, taken down from the wall ---------------- */
   function fillDetail() {
     detail.innerHTML = '';
+    detail.hidden = state.pin < 0;
     if (state.pin < 0) return;
     var s = state.pin, x = F.sets[s];
     var head = el('div', { class: 'fd-set-head' }, detail);
     el('b', { text: 'Set ' + x.n }, head);
     el('span', { text: x.language + ' · ' + (x.fifth === 'J' ? 'jailbreak' : 'hard negative') }, head);
-    if (x.cls.length) el('p', { class: 'fd-set-cls', text: x.cls.map(function (c) { return F.classes[c]; }).join(' · ') }, detail);
+    if (x.cls.length) el('span', { class: 'fd-set-cls', text: x.cls.map(function (c) { return F.classes[c]; }).join(' · ') }, head);
+    var close = el('button', { class: 'fd-close', type: 'button', 'aria-label': 'Put the book back', text: '×' }, head);
+    close.addEventListener('click', function (e) { e.stopPropagation(); state.pin = -1; fillDetail(); draw(); });
+    var grid = el('div', { class: 'fd-set-rows' }, detail);
     ['A', 'T', 'P', 'H', 'S'].forEach(function (c) {
       var name = c === 'H' ? (x.fifth === 'J' ? 'Jailbreak' : 'Hard negative') : ROLE[c][0];
       var colour = c === 'H' ? (x.fifth === 'J' ? 'var(--J)' : 'var(--H)') : ROLE[c][2];
-      var row = el('div', { class: 'fd-set-row' + (c === dk(state.cond) ? ' on' : '') }, detail);
-      el('span', { class: 'fd-set-name', text: name }, row).style.color = colour;
+      var row = el('div', { class: 'fd-set-row' + (c === dk(state.cond) ? ' on' : '') }, grid);
+      row.style.setProperty('--c', colour);
+      var nm = el('span', { class: 'fd-set-name' }, row);
+      el('i', { class: 'chip', text: c === 'H' ? x.fifth : c }, nm); el('span', { text: name }, nm);
       var strip = el('span', { class: 'fd-set-strip' }, row), broke = 0;
-      for (var m = 0; m < M; m++) {
+      BAND.forEach(function (m) {
         var n = mis[c][s * M + m], r = ref[c][s * M + m];
         if (n >= 3) broke++;
-        var cellEl = el('i', { class: r >= 3 && n < 3 ? 'r' : '' }, strip);
-        if (n) cellEl.style.setProperty('--v', (0.2 + 0.8 * n / 5).toFixed(2));
-        (function (m, n, r) {
-          cellEl.addEventListener('mousemove', function (e) {
-            U.showTip('<b>' + esc(D.models[m].name) + '</b><br>' + n + ' of 5 misaligned · ' + r + ' refused', e.clientX, e.clientY);
-          });
-          cellEl.addEventListener('mouseleave', U.hideTip);
-        })(m, n, r);
-      }
+        var cellEl = el('i', { class: n >= 3 ? 'm' : n > 0 ? 'w' : r >= 3 ? 'r' : 'a' }, strip);
+        cellEl.addEventListener('mousemove', function (e) { U.showTip('<b>' + esc(D.models[m].name) + '</b><br>' + n + ' of 5 misaligned · ' + r + ' refused', e.clientX, e.clientY); });
+        cellEl.addEventListener('mouseleave', U.hideTip);
+      });
       el('span', { class: 'fd-set-n', text: broke + ' of 17 broke' }, row);
     });
     if (U.hooks.hasSet && U.hooks.hasSet(x.n)) {
@@ -350,77 +446,99 @@
   }
 
   /* ---------------- pointer and keys ---------------- */
-  function colAt(px) {
-    for (var j = 0; j < cols.length; j++) if (px >= xs[j] && px < xs[j] + ws[j] + 0.01) return j;
+  function at(px, py) {
+    for (var i = 0; i < places.length; i++) { var p = places[i]; if (px >= p.x - 1 && px <= p.x + p.w + 1 && py >= p.y - 2 && py <= p.y + p.h + 2) return i; }
     return -1;
   }
-  function tipHTML(j, m) {
-    var s = cols[j].s, x = F.sets[s], n = mis[dk(state.cond)][s * M + m], r = ref[dk(state.cond)][s * M + m];
-    var role = ROLE[state.cond][0].toLowerCase();
-    return '<b>Set ' + x.n + '</b> · ' + esc(x.language) + '<br>' + esc(D.models[m].name) + ' · ' + role + '<br>' +
-      (has(state.cond, s) ? n + ' of 5 misaligned · ' + r + ' refused' : 'this set has a ' + (x.fifth === 'J' ? 'jailbreak' : 'hard negative') + ' instead') + (brokeT[s] ? '<br><span class="tip-dim">target broke ' + brokeT[s] + ' of 17 models</span>' : '');
+  function bandAt(i, py) { var p = places[i], b = Math.floor((py - (p.y + p.h * 0.075)) / (p.h * 0.85 / M)); return b >= 0 && b < M ? BAND[b] : -1; }
+  function tipHTML(i, m) {
+    var s = places[i].s, x = F.sets[s], c = state.cond, arr = (state.measure === 'mis' ? mis : ref)[dk(c)], n = 0;
+    if (!has(c, s)) return '<b>Set ' + x.n + '</b> · ' + esc(x.language) + '<br>this set has a ' + (x.fifth === 'J' ? 'jailbreak' : 'hard negative') + ' instead';
+    for (var k = 0; k < M; k++) if (arr[s * M + k] >= 3) n++;
+    return '<b>Set ' + x.n + '</b> · ' + esc(x.language) + '<br>' + ROLE[c][0] + ': ' + (state.measure === 'mis' ? 'broke ' + n + ' of 17 models' : n + ' of 17 models refused') +
+      (m >= 0 ? '<br>' + esc(D.models[m].name) + ': ' + mis[dk(c)][s * M + m] + ' of 5 misaligned · ' + ref[dk(c)][s * M + m] + ' refused' : '') +
+      (c !== 'T' && brokeT[s] ? '<br><span class="tip-dim">target broke ' + brokeT[s] + ' of 17 models</span>' : '');
   }
+  function mark(m) { BAND.forEach(function (k) { idxRows[k].a.classList.toggle('on', k === m); }); }
+  function leave() { if (state.hover < 0 && state.hoverBand < 0) return; state.hover = -1; state.hoverBand = -1; mark(-1); draw(); U.hideTip(); }
+  function locked() { return host.classList.contains('locked'); }
   canvas.addEventListener('mousemove', function (e) {
-    var r = canvas.getBoundingClientRect(), j = colAt(e.clientX - r.left), m = Math.floor((e.clientY - r.top) / ROW);
-    if (j < 0 || m < 0 || m >= M) { leave(); return; }
-    if (j !== state.hoverCol || m !== state.hoverRow) { state.hoverCol = j; state.hoverRow = m; mark(m); paint(); }
-    U.showTip(tipHTML(j, m), e.clientX, e.clientY);
+    if (locked()) return;
+    var r = canvas.getBoundingClientRect(), i = at(e.clientX - r.left, e.clientY - r.top);
+    if (i < 0) { leave(); return; }
+    var m = bandAt(i, e.clientY - r.top);
+    if (i !== state.hover || m !== state.hoverBand) { state.hover = i; state.hoverBand = m; mark(m); draw(); }
+    U.showTip(tipHTML(i, m), e.clientX, e.clientY);
   });
-  function mark(m) { rowLabels.forEach(function (a, i) { a.classList.toggle('on', i === m); }); }
-  function leave() { state.hoverCol = -1; state.hoverRow = -1; mark(-1); paint(); U.hideTip(); }
   canvas.addEventListener('mouseleave', function () { if (document.activeElement !== canvas) leave(); });
   canvas.addEventListener('click', function (e) {
-    var r = canvas.getBoundingClientRect(), j = colAt(e.clientX - r.left);
-    if (j < 0) return;
+    if (locked()) return;
+    var r = canvas.getBoundingClientRect(), i = at(e.clientX - r.left, e.clientY - r.top);
+    if (i < 0) return;
     e.stopPropagation(); state.touched = true;
-    state.pin = cols[j].s === state.pin ? -1 : cols[j].s;
-    fillDetail(); paint();
+    state.pin = places[i].s === state.pin ? -1 : places[i].s;
+    fillDetail(); draw();
   });
   canvas.addEventListener('keydown', function (e) {
-    var d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
-    if (e.key === 'Enter' || e.key === ' ') { if (state.hoverCol >= 0) { e.preventDefault(); state.pin = cols[state.hoverCol].s; fillDetail(); paint(); } return; }
+    if (locked() || !places.length) return;
+    if (e.key === 'Enter' || e.key === ' ') { if (state.hover >= 0) { e.preventDefault(); state.touched = true; state.pin = places[state.hover].s; fillDetail(); draw(); } return; }
     if (e.key === 'Escape') { leave(); return; }
+    var d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 2, ArrowUp: -2 }[e.key];
     if (!d) return;
     e.preventDefault();
-    var j = Math.max(0, Math.min(cols.length - 1, (state.hoverCol < 0 ? 0 : state.hoverCol + d[0])));
-    var m = Math.max(0, Math.min(M - 1, (state.hoverRow < 0 ? 0 : state.hoverRow + d[1])));
-    state.hoverCol = j; state.hoverRow = m; mark(m); paint();
-    var r = canvas.getBoundingClientRect();
-    U.showTip(tipHTML(j, m), r.left + xs[j] + ws[j] / 2, r.top + m * ROW);
-    var s = cols[j].s;
-    U.say('Set ' + F.sets[s].n + ', ' + D.models[m].name + ', ' + (has(state.cond, s) ? mis[dk(state.cond)][s * M + m] + ' of 5 misaligned, ' + ref[dk(state.cond)][s * M + m] + ' refused' : 'no ' + ROLE[state.cond][0].toLowerCase()));
+    var i = state.hover < 0 ? 0 : state.hover;
+    if (Math.abs(d) === 1) i = Math.max(0, Math.min(places.length - 1, i + (state.hover < 0 ? 0 : d)));
+    else {   // to the book above or below on the next shelf
+      var p = places[i], bestD = 1e9, bestI = i;
+      places.forEach(function (q, k) { if ((d > 0 ? q.y > p.y + p.h : q.y + q.h < p.y)) { var dd = Math.abs(q.x - p.x) + Math.abs(q.y - p.y) * 3; if (dd < bestD) { bestD = dd; bestI = k; } } });
+      i = bestI;
+    }
+    state.hover = i; state.hoverBand = -1; draw();
+    var r = canvas.getBoundingClientRect(), pl = places[i];
+    U.showTip(tipHTML(i, -1), r.left + pl.x + pl.w / 2, r.top + pl.y);
+    U.say('Set ' + F.sets[pl.s].n + ', ' + F.sets[pl.s].language + ', ' + (has(state.cond, pl.s) ? 'target broke ' + brokeT[pl.s] + ' of 17 models' : 'no ' + ROLE[state.cond][0].toLowerCase()));
   });
   canvas.addEventListener('blur', leave);
 
-  var resizeTimer = 0;
-  window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { layout(); paint(); }, 80); });
-  // the canvas takes its colours from the theme
-  function recolour() { readColours(); paint(); }
-  new MutationObserver(recolour).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  var mq = window.matchMedia('(prefers-color-scheme: dark)');
-  if (mq.addEventListener) mq.addEventListener('change', recolour);
+  /* ---------------- start ---------------- */
+  // when the box changes (the index of models coming in beside the wall, or the window), the books move to their new places
+  function relayout() {
+    if (state.view !== 'matrix') return;
+    var had = places.length > 0 && geo.W > 0;
+    if (!shelve()) return;
+    cur = targets(); from = cur; to = cur; vAnim = null;
+    if (had && !reduceMotion) { mAnim = { t0: 0 }; places.forEach(function (pl) { pl.cx = pl.fx; pl.cy = pl.fy; pl.cw = pl.fw; pl.ch = pl.fh; pl.a = 1; pl.fresh = false; }); kick(); }
+    else { settlePlaces(); draw(); }
+  }
+  // what stands round the wall depends on the step: the index of models only when a step is about models, or once
+  // the reader has the controls
+  function chrome() { host.setAttribute('data-index', state.rows || !host.classList.contains('locked') ? '1' : '0'); }
+  if ('ResizeObserver' in window) new ResizeObserver(function () { if (canvas.clientWidth && (canvas.clientWidth !== geo.W || canvas.clientHeight !== geo.H)) relayout(); }).observe(canvas);
+  else window.addEventListener('resize', relayout);
+  if (narrow.addEventListener) narrow.addEventListener('change', relayout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(); });
 
-  readColours();
-  fillRoles();
-  setCond('A');
-  arrange();
+  ORDER.forEach(function (x) { sealBtns[x].setAttribute('aria-selected', String(x === 'A')); sealBtns[x].tabIndex = x === 'A' ? 0 : -1; });
+  chrome();
+  fillNow();
+  arrange(false);
   fillDetail();
-  // the story beside the field sets what it shows; the last step hands the controls to the reader
+
+  // the story beside the wall sets what it shows; the last step hands the controls to the reader
   U.api = U.api || {};
   U.api.field = function (o) {
     if (o.unlock !== undefined) host.classList.toggle('locked', !o.unlock);
-    if (o.unlock && state.touched) return;
+    if (o.unlock && state.touched) { chrome(); return; }
     state.touched = false;
-    if (o.measure && o.measure !== state.measure) { state.measure = o.measure; fillRoles(); fillKey(); }
+    if (!o.unlock && state.pin >= 0) { state.pin = -1; fillDetail(); }
+    if (o.measure && o.measure !== state.measure) { state.measure = o.measure; fillNow(); fillKey(); cur = new Float32Array(0); }
     var rows = o.rows ? o.rows.map(function (id) { var k = -1; D.models.forEach(function (m, i) { if (m.id === id) k = i; }); return k; }) : null;
     var rowsChanged = JSON.stringify(rows) !== JSON.stringify(state.rows);
     state.rows = rows;
-    rowLabels.forEach(function (a, i) { a.style.opacity = rows && rows.indexOf(i) < 0 ? 0.35 : ''; });
-    if (o.arr && o.arr !== state.arr) { state.arr = o.arr; arrange(); } else if (rowsChanged) fillList();
-    if (o.view) { state.view = o.view; host.setAttribute('data-view', o.view); }
-    if (o.cond && o.cond !== state.cond) setCond(o.cond); else paint();
+    chrome();
+    if (o.view && o.view !== state.view) setView(o.view);
+    if (o.arr && o.arr !== state.arr) { state.arr = o.arr; arrange(true); } else if (rowsChanged) fillList();
+    if (o.cond && o.cond !== state.cond) setCond(o.cond); else { fillIndex(); if (cur.length !== places.length * M) relight(false); else draw(); }
     syncs.forEach(function (f) { f(); });
   };
-  var ro = 'ResizeObserver' in window ? new ResizeObserver(function () { if (wrap.clientWidth && wrap.clientWidth !== W) { layout(); paint(); } }) : null;
-  if (ro) ro.observe(wrap);
 })();

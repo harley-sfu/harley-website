@@ -1,0 +1,10 @@
+/* HARLEY: the murals on the chapter openers (drawn by mural.js): one image to a page, with empty dark page round
+   it. Two inks, parchment on the dark page, and gold for one thing in each scene. story.js sets --par on the opener from -1 to 1 as it crosses the window; each layer
+   drifts by its own --d, so the near things pass the far ones. */
+.opener { --m-gold: #e2b341; --m-ground: #15110d; }
+.mural { overflow: hidden; }
+.mural svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+.m-layer { transform: translate3d(0, calc(var(--par, 0) * var(--d, 0) * 1px), 0); will-change: transform; }
+/* the owl is the site's own drawing, black on clear; its white is toned down to the parchment of the mural */
+.m-owl { filter: sepia(.5) saturate(.8) brightness(.88); }
+@media (prefers-reduced-motion: reduce) { .m-layer { transform: none; } }

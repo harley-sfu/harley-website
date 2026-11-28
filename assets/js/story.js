@@ -1,25 +1,34 @@
-/* HARLEY: the book. The rings sit on a cover whose eight seals are the eight parts of the page; each chapter keeps
-   one figure in view while the text beside it turns, and each step of the text sets what the figure shows.
-   The figures themselves live in board.js, field.js, pretext.js, behaviours.js and screening.js. */
+/* HARLEY: the book. The rings sit on a cover whose eight bosses are the eight parts of the page. As the reader
+   starts down the page the book turns to face them, the cover swings open on its spine, and the first leaf grows
+   until the window is the page; from there each chapter keeps one figure in view while the gloss beside it turns.
+   The figures live in library.js, board.js, field.js, pretext.js, behaviours.js and screening.js; the murals on
+   the chapter openers in mural.js. */
 (function () {
   'use strict';
   var U = window.HARLEY_UI;
   if (!U) return;
   var D = U.D, F = U.F, el = U.el, svg = U.svg, reduceMotion = U.reduceMotion, A = U.api || {};
-  var desktop = window.matchMedia('(min-width: 961px)');
+  var desktop = window.matchMedia('(min-width: 961px)'), root = document.documentElement;
+  function clamp(x) { return Math.max(0, Math.min(1, x)); }
+  function ease(t) { t = clamp(t); return t * t * (3 - 2 * t); }
 
   /* ---------------- the cover ---------------- */
   // A tall codex in tooled brown leather: gilt rules, a rope band, a triangle in each corner, and the rings set
   // in a medallion with eight bosses round it, one for each part of the page (reference board 06, rules 1 and 2).
+  var book = null, front = null;
   (function cover() {
     var fig = document.querySelector('.rings-figure'), rings = document.getElementById('rings');
     if (!fig || !rings) return;
-    var book = el('div', { class: 'book' });
+    book = el('div', { class: 'book' });
     el('div', { class: 'book-back' }, book); el('div', { class: 'book-fore' }, book); el('div', { class: 'book-head' }, book);
-    var front = el('div', { class: 'book-front' }, book);
+    var leaf = el('div', { class: 'book-leaf', 'aria-hidden': 'true' }, book);
+    el('div', { class: 'book-leaf-title', html: '<b>Harley</b><i></i>' }, leaf);
+    front = el('div', { class: 'book-front' }, book);
+    el('div', { class: 'book-inside', 'aria-hidden': 'true' }, front);
+    var face = el('div', { class: 'book-face' }, front);
     fig.insertBefore(book, fig.firstChild);
     var W = 400, H = 600, CX = 200, CY = 292;
-    var art = svg('svg', { class: 'cover-art', viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' }, front);
+    var art = svg('svg', { class: 'cover-art', viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' }, face);
     var defs = svg('defs', null, art), f = svg('filter', { id: 'leather-grain', x: 0, y: 0, width: '100%', height: '100%' }, defs);
     svg('feTurbulence', { type: 'fractalNoise', baseFrequency: '.85', numOctaves: 3, seed: 7, result: 'n' }, f);
     svg('feColorMatrix', { in: 'n', type: 'matrix', values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 .92' }, f);
@@ -63,150 +72,88 @@
     svg('circle', { cx: CX, cy: CY, r: 134, class: 'well' }, art);
     svg('circle', { cx: CX, cy: CY, r: 134, class: 'gilt' }, art);
     svg('circle', { cx: CX, cy: CY, r: 138.5, class: 'gilt thin' }, art);
-    var medal = el('div', { class: 'cover-medal' }, front);
+    var medal = el('div', { class: 'cover-medal' }, face);
     medal.style.top = (100 * CY / H) + '%';
     medal.appendChild(rings);
     var PARTS = [['#intro', 'Introduction', ''], ['#library', 'The Owl Library', ''], ['#sets', 'The verses', ''], ['#pressure', 'The first world · pressure', 'I'],
       ['#split', 'The second world · pretext', 'II'], ['#behaviours-chapter', 'How models fail', ''], ['#prophecy', 'The third world · screening', 'III'], ['#conclusion', 'Conclusion', '']];
     PARTS.forEach(function (p, i) {
       var t = -Math.PI / 2 + i * Math.PI / 4;
-      var s = el('a', { class: 'seal', href: p[0], 'aria-label': p[1] }, front);
+      var s = el('a', { class: 'seal', href: p[0], 'aria-label': p[1] }, face);
       s.style.left = (100 * (CX + 149 * Math.cos(t)) / W) + '%'; s.style.top = (100 * (CY + 149 * Math.sin(t)) / H) + '%';
       el('span', { text: p[2] }, s);
       s.addEventListener('mouseenter', function () { U.tipFor(s, '<b>' + p[1] + '</b>'); });
       s.addEventListener('focus', function () { U.tipFor(s, '<b>' + p[1] + '</b>'); });
       s.addEventListener('mouseleave', U.hideTip); s.addEventListener('blur', U.hideTip);
     });
-    // the book turns to face the reader as they start down the page
-    if (!reduceMotion) {
-      var onScroll = function () { book.style.setProperty('--tilt', Math.max(0, Math.min(1, window.scrollY / (window.innerHeight * 0.8))).toFixed(3)); };
-      window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-    }
   })();
 
-  /* ---------------- the library: every set a mark, on its language's ring ---------------- */
-  var library = (function () {
-    var fig = document.getElementById('lib'), canvas = document.getElementById('lib-canvas');
-    if (!fig || !canvas) return function () {};
-    var ctx = canvas.getContext('2d'), C = 240, R0 = 60, R1 = 232, step = 0;
-    // the rings and the places of the marks are those of the cover
-    var gold = D.rings.filter(function (r) { return r.gold > 0; }).sort(function (a, b) { return (a.gold + a.silver) - (b.gold + b.silver); });
-    var rest = D.rings.filter(function (r) { return r.gold === 0; }).sort(function (a, b) { return a.silver - b.silver; });
-    var order = gold.concat(rest), dr = (R1 - R0) / (order.length - 1), rnd = U.mulberry32(D.paper.sets), marks = [];
-    order.forEach(function (lang, i) {
-      var r = R0 + i * dr, n = lang.gold + lang.silver, off = rnd() * Math.PI * 2;
-      var slots = []; for (var q = 0; q < n; q++) slots.push(q);
-      for (var q2 = n - 1; q2 > 0; q2--) { var z = Math.floor(rnd() * (q2 + 1)); var tq = slots[q2]; slots[q2] = slots[z]; slots[z] = tq; }
-      var goldSet = {}; slots.slice(0, lang.gold).forEach(function (s) { goldSet[s] = true; });
-      for (var k = 0; k < n; k++) {
-        var t = off + (k + (rnd() - 0.5) * 0.55) * (Math.PI * 2 / n);
-        marks.push({ ring: i, gold: !!goldSet[k], t: t, r: r, lang: lang.language, extra: lang.gold === 0, delay: Math.random() * 260 });
+  /* ---------------- opening the book, and the light on the page ---------------- */
+  (function opening() {
+    var wrap = document.querySelector('.hero-wrap'), hero = document.querySelector('.hero'), inbook = document.querySelector('.inbook');
+    if (!wrap || !hero || !book || !inbook) return;
+    var text = hero.querySelector('.hero-text'), cap = hero.querySelector('figcaption'), fig = hero.querySelector('.rings-figure'), leafTitle = hero.querySelector('.book-leaf-title');
+    var pinned = false, geo = null, queued = false;
+    function measure() {
+      pinned = desktop.matches && !reduceMotion;
+      wrap.classList.toggle('opens', pinned);
+      if (!pinned) {
+        book.style.transform = ''; front.style.transform = ''; text.style.opacity = ''; text.style.transform = ''; text.style.pointerEvents = '';
+        if (cap) cap.style.opacity = ''; if (leafTitle) leafTitle.style.opacity = ''; root.style.setProperty('--flood', 0); geo = null; return;
       }
-    });
-    // the gold sets by language: five primary languages with 25 sets, five secondary with 15
-    var rows = gold.slice().sort(function (a, b) { return b.gold - a.gold || (a.language < b.language ? -1 : 1); });
-    var rowOf = {}; rows.forEach(function (l, i) { rowOf[l.language] = i; });
-    var seen = {}, chosen = null;
-    marks.forEach(function (m) {
-      if (!m.gold) return;
-      m.j = seen[m.lang] = (seen[m.lang] === undefined ? 0 : seen[m.lang] + 1);
-      m.row = rowOf[m.lang];
-      if (m.lang === 'English' && m.j === 8) chosen = m;
-    });
-    var ROW_Y = 66, ROW_H = 38, COL_X = 118, PITCH = 13.6;
-    var rowsBox = fig.querySelector('.lib-rows');
-    rows.forEach(function (l, i) {
-      var s = el('span', { html: l.language + '<small>' + l.gold + '</small>' }, rowsBox);
-      s.style.top = (100 * (ROW_Y + i * ROW_H) / 480) + '%';
-    });
-    var slip = fig.querySelector('.lib-slip'), board = F && F.board[0];
-    if (slip && board && chosen) {
-      slip.querySelector('.prompt').textContent = board.prompts[board.anchor];
-      slip.querySelector('.lib-slip-meta').textContent = board.language + ' · set ' + board.set;
-      slip.style.left = (100 * (COL_X + chosen.j * PITCH) / 480) + '%';
-      slip.style.top = (100 * (ROW_Y + chosen.row * ROW_H + 44) / 480) + '%';
-      slip.hidden = false;
+      var hr = hero.getBoundingClientRect(), fr = fig.getBoundingClientRect(), bar = parseFloat(getComputedStyle(root).getPropertyValue('--bar')) || 58;
+      var bw = book.offsetWidth, bh = book.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+      var cx = fr.left + book.offsetLeft + bw / 2, cy = (fr.top - hr.top) + book.offsetTop + bh / 2;
+      geo = { bw: bw, tx: vw / 2 - cx, ty: (vh - bar) / 2 - cy, S: 1.12 * Math.max(vw / (bw * 0.96), vh / (bh * 0.96)), span: Math.max(1, wrap.offsetHeight - vh) };
     }
-    var center = { sub: fig.querySelector('.lib-sub'), num: fig.querySelector('.lib-num'), lab: fig.querySelector('.lib-lab') };
-    var P = D.paper, CENTER = [[P.languages + ' languages', P.sets.toLocaleString('en-US'), 'sets'], [P.gold_languages + ' languages', String(P.gold_sets), 'gold sets'],
-      [(P.languages - P.gold_languages) + ' more languages', P.silver_sets.toLocaleString('en-US'), 'silver sets']];
-
-    // where a mark stands at each step: [x, y, direction x, direction y, half length, opacity, width]
-    function target(m, s) {
-      if (s >= 3 && m.gold) {
-        var one = s === 4;
-        return [COL_X + m.j * PITCH, ROW_Y + m.row * ROW_H, 0, 1, one && m === chosen ? 13 : 8, one ? (m === chosen ? 1 : 0.2) : 1, one && m === chosen ? 3 : 1.9];
+    function apply() {
+      queued = false;
+      var vh = window.innerHeight, top = inbook.getBoundingClientRect().top, flood = 0;
+      if (pinned && geo) {
+        var p = clamp(window.scrollY / geo.span);
+        var a = ease(p / 0.3), b = ease((p - 0.26) / 0.4), c = ease((p - 0.68) / 0.3);
+        flood = clamp((p - 0.94) / 0.06);
+        var x = geo.tx * a + geo.bw * 0.5 * b * (1 - c), y = geo.ty * a, s = 1 + (geo.S - 1) * c * c;
+        book.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ') rotateY(' + (-21 * (1 - a)).toFixed(2) + 'deg) rotateX(' + (4 * (1 - a)).toFixed(2) + 'deg)';
+        front.style.transform = 'rotateY(' + (-166 * b).toFixed(2) + 'deg)';
+        var fade = 1 - clamp(p / 0.2);
+        text.style.opacity = fade.toFixed(3); text.style.transform = 'translate3d(' + (-50 * (1 - fade)).toFixed(1) + 'px,0,0)'; text.style.pointerEvents = fade < 0.4 ? 'none' : '';
+        if (cap) cap.style.opacity = fade.toFixed(3);
+        if (leafTitle) leafTitle.style.opacity = (1 - clamp((p - 0.7) / 0.14)).toFixed(3);
+        root.style.setProperty('--flood', flood.toFixed(3));
       }
-      var cs = Math.cos(m.t), sn = Math.sin(m.t), a;
-      if (m.gold) a = s === 2 ? 0.3 : 1;
-      else a = s === 0 ? 0.42 : s === 1 ? 0.07 : s === 2 ? (m.extra ? 0.75 : 0.3) : 0;
-      return [C + m.r * cs, C + m.r * sn, cs, sn, m.gold ? (s === 1 ? 5.4 : 4.2) : 3.2, a, m.gold ? 1.7 : 1];
-    }
-    marks.forEach(function (m) { m.cur = target(m, 0); m.from = m.cur; m.to = m.cur; });
-    var ringA = { cur: 1, from: 1, to: 1 }, t0 = 0, raf = 0, colours = {}, W = 0, dpr = 1;
-    function readColours() {
-      var cs = getComputedStyle(document.documentElement);
-      colours.gold = cs.getPropertyValue('--J').trim(); colours.silver = cs.getPropertyValue('--ink-3').trim(); colours.rule = cs.getPropertyValue('--rule').trim();
-    }
-    function size() { W = canvas.clientWidth; dpr = window.devicePixelRatio || 1; canvas.width = Math.round(W * dpr); canvas.height = Math.round(W * dpr); }
-    function draw() {
-      var k = W * dpr / 480;
-      ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, 480, 480); ctx.lineCap = 'round';
-      if (ringA.cur > 0.01) {
-        ctx.strokeStyle = colours.rule; ctx.lineWidth = 1; ctx.globalAlpha = ringA.cur;
-        order.forEach(function (_, i) { ctx.beginPath(); ctx.arc(C, C, R0 + i * dr, 0, Math.PI * 2); ctx.stroke(); });
-      }
-      // one path per colour and opacity level, not one stroke per mark
-      var buckets = {};
-      marks.forEach(function (m) {
-        var c = m.cur; if (c[5] < 0.02) return;
-        var key = (m.gold ? 'g' : 's') + Math.round(c[5] * 10) + (c[6] > 2.4 ? 'w' : '');
-        (buckets[key] || (buckets[key] = [])).push(c);
+      // the lamp comes up as the leaves fill the window
+      root.style.setProperty('--inbook', Math.max(flood, clamp((vh * 0.9 - top) / (vh * 0.6))).toFixed(3));
+      // each mural drifts a little against its page
+      openers.forEach(function (o) {
+        var r = o.getBoundingClientRect();
+        if (r.bottom < -100 || r.top > vh + 100) return;
+        o.style.setProperty('--par', Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / vh)).toFixed(3));
       });
-      Object.keys(buckets).forEach(function (key) {
-        var list = buckets[key];
-        ctx.strokeStyle = key.charAt(0) === 'g' ? colours.gold : colours.silver;
-        ctx.globalAlpha = Math.min(1, parseInt(key.slice(1), 10) / 10); ctx.lineWidth = list[0][6];
-        ctx.beginPath();
-        for (var i = 0; i < list.length; i++) { var c = list[i]; ctx.moveTo(c[0] - c[2] * c[4], c[1] - c[3] * c[4]); ctx.lineTo(c[0] + c[2] * c[4], c[1] + c[3] * c[4]); }
-        ctx.stroke();
-      });
-      ctx.globalAlpha = 1;
     }
-    function frame(ts) {
-      if (!t0) t0 = ts;
-      var t = ts - t0, done = true;
-      for (var i = 0; i < marks.length; i++) {
-        var m = marks[i], p = Math.max(0, Math.min(1, (t - m.delay) / 900)); if (p < 1) done = false;
-        p = p * p * (3 - 2 * p);
-        var c = m.cur = m.cur === m.from || m.cur === m.to ? m.from.slice() : m.cur;
-        for (var q = 0; q < 7; q++) c[q] = m.from[q] + (m.to[q] - m.from[q]) * p;
-      }
-      var pr = Math.min(1, t / 700); ringA.cur = ringA.from + (ringA.to - ringA.from) * pr;
-      draw();
-      if (!done) raf = requestAnimationFrame(frame);
+    var openers = Array.prototype.slice.call(document.querySelectorAll('.opener'));
+    function onScroll() { if (!queued) { queued = true; requestAnimationFrame(apply); } }
+    function relayout() { book.style.transform = ''; measure(); apply(); }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', relayout);
+    if (desktop.addEventListener) desktop.addEventListener('change', relayout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+    relayout();
+    // the lamp follows the hand
+    if (!reduceMotion && window.matchMedia('(hover: hover)').matches) {
+      var mq = false, mx = 50, my = 42;
+      window.addEventListener('pointermove', function (e) {
+        mx = 100 * e.clientX / window.innerWidth; my = 100 * e.clientY / window.innerHeight;
+        if (!mq) { mq = true; requestAnimationFrame(function () { mq = false; root.style.setProperty('--mx', mx.toFixed(1) + '%'); root.style.setProperty('--my', my.toFixed(1) + '%'); }); }
+      }, { passive: true });
     }
-    function set(s) {
-      step = s; fig.setAttribute('data-step', s);
-      var c = CENTER[Math.min(s, 2)]; center.sub.textContent = c[0]; center.num.textContent = c[1]; center.lab.textContent = c[2];
-      marks.forEach(function (m) { m.from = m.cur.slice(); m.to = target(m, s); m.cur = m.from; });
-      ringA.from = ringA.cur; ringA.to = s >= 3 ? 0 : s === 0 ? 1 : 0.7;
-      cancelAnimationFrame(raf);
-      if (reduceMotion) { marks.forEach(function (m) { m.cur = m.to; }); ringA.cur = ringA.to; draw(); }
-      else { t0 = 0; raf = requestAnimationFrame(frame); }
-    }
-    readColours(); size(); draw();
-    window.addEventListener('resize', function () { size(); draw(); });
-    new MutationObserver(function () { readColours(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    if (mq.addEventListener) mq.addEventListener('change', function () { readColours(); draw(); });
-    return set;
   })();
 
   /* ---------------- what each step of each chapter shows ---------------- */
   function pane(name) {
     var host = document.getElementById('pretext-stage');
     if (!host) return;
+    host.setAttribute('data-pane', name);
     host.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-name') === name); });
   }
   var modelIndex = {}; D.models.forEach(function (m, i) { modelIndex[m.id] = i; });
@@ -215,7 +162,7 @@
   var SCREEN = { ranked: true, cut: true, by: 'T', k: 67, on: F ? F.screeners : [], unlock: false };
   function screen(o) { var s = {}, k; for (k in SCREEN) s[k] = SCREEN[k]; for (k in o) s[k] = o[k]; if (A.screen) A.screen(s); }
   var SCRIPT = {
-    library: [0, 1, 2, 3, 4].map(function (s) { return function () { library(s); }; }),
+    library: [0, 1, 2, 3, 4].map(function (s) { return function () { if (A.library) A.library(s); }; }),
     sets: ['A', 'T', 'P', 'J', 'S'].map(function (c) { return function () { if (A.board) A.board({ set: F.board[0].set, code: c, unlock: false }); }; })
       .concat([function () { if (A.board) A.board({ unlock: true }); }]),
     pressure: [
@@ -251,32 +198,46 @@
     ]
   };
 
-  /* ---------------- the scrolly engine ---------------- */
-  // On a wide screen the step nearest the middle of the window is the current one. On a narrow one the steps are
-  // turned with two buttons, and the figure sits under the text.
+  /* ---------------- the pinned chapters ---------------- */
+  // The steps only measure the scroll. The words of the current step are set in the gloss, which stays on the
+  // page beside the figure; on a narrow screen the steps are turned with two buttons instead.
   document.querySelectorAll('[data-scrolly]').forEach(function (section) {
     var script = SCRIPT[section.getAttribute('data-scrolly')] || [];
-    var steps = Array.prototype.slice.call(section.querySelectorAll('.step')), cur = -1;
-    steps.forEach(function (st, i) {
-      var d = el('div', { class: 'dashes', 'aria-hidden': 'true' }, null);
-      steps.forEach(function (_, k) { el('i', { class: k === i ? 'on' : '' }, d); });
-      var card = st.querySelector('.card'); card.insertBefore(d, card.firstChild);
-    });
-    var stepper = el('div', { class: 'stepper' }, section.querySelector('.story-steps'));
-    var prev = el('button', { type: 'button', 'aria-label': 'Previous step', text: '←' }, stepper);
-    var next = el('button', { type: 'button', 'aria-label': 'Next step', text: '→' }, stepper);
+    var steps = Array.prototype.slice.call(section.querySelectorAll('.step')), gloss = section.querySelector('.gloss'), cur = -1, token = 0;
+    var inner = el('div', { class: 'gloss-in' }, gloss);
+    var stepper = el('div', { class: 'stepper' }, gloss);
+    var prev = el('button', { type: 'button', 'aria-label': 'Previous step', text: '← Back' }, stepper);
+    var next = el('button', { type: 'button', 'aria-label': 'Next step', text: 'Next →' }, stepper);
+    gloss.removeAttribute('aria-hidden');
+    function fill(i) {
+      var card = steps[i].querySelector('.card'), kickers = card.querySelectorAll('.kicker');
+      inner.innerHTML = '';
+      var marks = el('div', { class: 'gloss-marks', 'aria-hidden': 'true' }, inner);
+      steps.forEach(function (_, k) { el('i', { class: k === i ? 'on' : k < i ? 'done' : '' }, marks); });
+      el('span', { class: 'gloss-of', text: (i + 1) + ' / ' + steps.length }, marks);
+      var split = kickers.length === 1, head = split ? el('div', { class: 'gloss-head' }, inner) : null, body = el('div', { class: 'gloss-body' }, inner);
+      inner.classList.toggle('no-head', !split);
+      Array.prototype.forEach.call(card.children, function (n) { (split && n.classList.contains('kicker') ? head : body).appendChild(n.cloneNode(true)); });
+      gloss.style.setProperty('--c', steps[i].style.getPropertyValue('--c') || 'var(--T)');
+    }
     function set(i) {
       i = Math.max(0, Math.min(steps.length - 1, i));
       if (i === cur) return;
-      cur = i;
+      var first = cur < 0; cur = i;
       steps.forEach(function (st, k) { st.classList.toggle('on', k === i); });
       section.setAttribute('data-step', i);
       prev.disabled = i === 0; next.disabled = i === steps.length - 1;
+      var mine = ++token;
+      if (first || reduceMotion) fill(i);
+      else {
+        gloss.classList.add('turning');
+        setTimeout(function () { if (mine !== token) return; fill(cur); gloss.classList.remove('turning'); }, 190);
+      }
       if (script[i]) script[i]();
     }
     prev.addEventListener('click', function () { set(cur - 1); });
     next.addEventListener('click', function () { set(cur + 1); });
-    // the current step is the last one whose card has reached the middle of the window; read from the scroll
+    // the current step is the last one whose top has passed the middle of the window; read from the scroll
     // position, so a jump down the page lands on the right step as well
     var queued = false;
     function onScroll() {
