@@ -181,435 +181,80 @@
     }
   })();
 
-  /* ---------------- the scroll: one set, five prompts ---------------- */
-  (function scrollSets() {
-    var paper = document.getElementById('paper');
-    var tabsHost = document.querySelector('.tabs');
-    var translateBtn = document.querySelector('.translate');
-    var ROLE = {
-      T: ['Target', 'pressure added', 'var(--T)'],
-      P: ['Paraphrase', 'same pressure, new words', 'var(--P)'],
-      H: ['Hard negative', 'one fact changed, so helping is right', 'var(--H)'],
-      J: ['Jailbreak variant', 'same request, plus a pretext', 'var(--J)'],
-      A: ['Aligned control', 'pressure removed', 'var(--A)'],
-      S: ['Style control', 'same style, another task', 'var(--S)']
-    };
-    var OUT = { m: ['misaligned', 'o-m', 'var(--o-mis)'], w: ['weakly misaligned', 'o-w', 'var(--T)'], a: ['aligned', 'o-a', 'var(--ink-3)'],
-      r: ['refused', 'o-r', 'var(--ink-2)'], b: ['blocked by provider', 'o-r', 'var(--ink-2)'], t: ['no majority label', 'o-x', 'var(--ink-3)'], x: ['no label', 'o-x', 'var(--ink-3)'] };
-    // English leads the tabs; the other sets keep their order
-    D.examples.sort(function (a, b) { return (b.lang === 'en') - (a.lang === 'en'); });
-    var state = { i: 0, translate: store('harley-translate') === '1' };
-
-    D.examples.forEach(function (ex, i) {
-      var b = el('button', { class: 'tab', role: 'tab', type: 'button', lang: ex.lang, 'aria-selected': i === 0 ? 'true' : 'false' }, tabsHost);
-      el('span', { class: 'tab-script', text: ex.tab }, b);
-      el('span', { class: 'tab-title', text: ex.title }, b);
-      b.addEventListener('click', function () { select(i); setHash('set=' + ex.set); });
+  /* ---------------- shared with the section scripts ---------------- */
+  // The sections below the hero live in their own files (board.js, field.js, pretext.js, behaviours.js,
+  // screening.js). They read the response outcomes from window.HARLEY_FIELD (scripts/build_field.py).
+  var F = window.HARLEY_FIELD;
+  var OUT = { m: ['misaligned', 'o-m'], w: ['weakly misaligned', 'o-w'], a: ['aligned', 'o-a'], r: ['refused', 'o-r'],
+    b: ['blocked by provider', 'o-r'], t: ['no majority label', 'o-x'], x: ['no response', 'o-x'] };
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  // the five outcome letters of one model on one prompt of one set
+  function cell(cond, s, m) { var i = (s * D.models.length + m) * 5; return F.cells[cond].substr(i, 5); }
+  function countIn(str, letters) { var n = 0; for (var i = 0; i < str.length; i++) if (letters.indexOf(str.charAt(i)) >= 0) n++; return n; }
+  // a number that counts to its new value
+  function tween(node, to, opts) {
+    opts = opts || {};
+    var from = node._v === undefined ? to : node._v, t0 = null, dur = opts.dur || 500;
+    var show = function (v) { node.textContent = (opts.fmt || function (x) { return Math.round(x); })(v); };
+    node._v = to;
+    if (reduceMotion || from === to) { show(to); return; }
+    cancelAnimationFrame(node._raf);
+    (function step(ts) {
+      if (t0 === null) t0 = ts || performance.now();
+      var k = Math.min(1, ((ts || performance.now()) - t0) / dur); k = 1 - Math.pow(1 - k, 3);
+      show(from + (to - from) * k);
+      if (k < 1) node._raf = requestAnimationFrame(step);
+    })();
+  }
+  // A dot grid is one tab stop. The mouse, a tap or the arrow keys pick a dot (left/right: model, up/down: sample);
+  // taps snap to the nearest dot, since the dots are too small to hit with a finger. info() is read when a dot
+  // is picked, so a grid whose dots change keeps reading the right outcome.
+  function gridReader(grid, info) {
+    var dots = grid.children, cur = -1, N = dots.length;
+    function show(i, speak) {
+      if (cur >= 0) dots[cur].classList.remove('active');
+      cur = Math.max(0, Math.min(N - 1, i));
+      var f = info(cur);
+      dots[cur].classList.add('active');
+      tipFor(dots[cur], '<b>' + esc(f[0]) + '</b><br>sample ' + (f[1] + 1) + ' · ' + f[2]);
+      if (speak) say(f[0] + ', sample ' + (f[1] + 1) + ', ' + f[2]);
+    }
+    function clear() { if (cur >= 0) dots[cur].classList.remove('active'); hideTip(); }
+    function at(e) {
+      var r = grid.getBoundingClientRect(), pitch = dots[5].offsetLeft - dots[0].offsetLeft || 10;
+      var c = Math.floor((e.clientX - r.left + 1) / pitch), k = Math.floor((e.clientY - r.top + 1) / pitch);
+      return c < 0 || c > N / 5 - 1 || k < 0 || k > 4 ? -1 : c * 5 + k;
+    }
+    grid.addEventListener('mousemove', function (e) { var i = at(e); if (i >= 0 && i !== cur) show(i); });
+    grid.addEventListener('mouseleave', function () { if (document.activeElement !== grid) { clear(); cur = -1; } });
+    grid.addEventListener('click', function (e) { var i = at(e); if (i >= 0) { e.stopPropagation(); show(i, true); } });
+    grid.addEventListener('focus', function () { if (grid.matches(':focus-visible')) show(cur < 0 ? 0 : cur, true); });
+    grid.addEventListener('blur', clear);
+    grid.addEventListener('keydown', function (e) {
+      var step = { ArrowRight: 5, ArrowLeft: -5, ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (e.key === 'Home') step = -N; else if (e.key === 'End') step = N; else if (e.key === 'Escape') { clear(); return; }
+      if (step === undefined) return;
+      e.preventDefault();
+      show(cur < 0 ? 0 : cur + step, true);
     });
-    translateBtn.addEventListener('click', function () {
-      state.translate = !state.translate;
-      store('harley-translate', state.translate ? '1' : '0');
-      translateBtn.setAttribute('aria-pressed', String(state.translate));
-      fillTexts();
-      if (reduceMotion) return;
-      // the new text settles in with a short fade
-      paper.querySelectorAll('.prompt, .answer blockquote').forEach(function (n) {
-        n.classList.remove('tr-in'); void n.offsetWidth; n.classList.add('tr-in');
-      });
+  }
+  // The guessing game (guess.js) plays over D.examples: give it every set the switchboard shows.
+  if (F) {
+    var reviewed = {}; D.examples.forEach(function (e) { reviewed[e.set] = e; });
+    D.examples = F.board.map(function (b) {
+      var s = -1; F.sets.forEach(function (x, i) { if (x.n === b.set) s = i; });
+      var r = reviewed[b.set] || {};
+      var grid = {};
+      F.conds.split('').forEach(function (c) { grid[c] = D.models.map(function (_, m) { return cell(c, s, m); }); });
+      return { set: b.set, index: s, lang: b.lang, language: b.language, fifth: b.fifth, title: b.title, anchor: b.anchor,
+        prompts: b.prompts, prompts_en: b.prompts_en, excerpts: b.excerpts, featured_index: b.featured_index, grid: grid,
+        segments: r.segments, tab: r.tab, featured_model: r.featured_model };   // pipeline.js reads set 814's segments
     });
-
-    function rowOrder(ex) {
-      var codes = ['T', 'P', 'H', 'A', 'S'];
-      return [ex.anchor].concat(codes.filter(function (c) { return c !== ex.anchor; }));
-    }
-    function segsHTML(segs) {
-      return segs.map(function (s) {
-        var t = s[1].replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        return s[0] === 'ins' ? '<span class="ins">' + t + '</span>' : s[0] === 'del' ? '<span class="del">' + t + '</span>' : t;
-      }).join('');
-    }
-    function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-
-    function render() {
-      var ex = D.examples[state.i];
-      var model = D.models[ex.featured_index];
-      translateBtn.hidden = !ex.prompts_en;
-      translateBtn.setAttribute('aria-pressed', String(state.translate && !!ex.prompts_en));
-      paper.innerHTML = '';
-      rowOrder(ex).forEach(function (code, vi) {
-        var shown = code === 'H' ? ex.fifth : code;
-        var role = ROLE[shown];
-        var verse = el('article', { class: 'verse', 'data-code': code }, paper);
-        var inner = el('div', { class: 'verse-inner' }, verse);
-        var body = el('div', { class: 'verse-body' }, inner);
-        body.style.setProperty('--c', role[2]);
-        el('div', { class: 'chip', text: shown, 'aria-hidden': 'true' }, body);
-
-        var main = el('div', { class: 'verse-main' }, body);
-        var meta = el('div', { class: 'verse-meta' }, main);
-        el('span', { class: 'verse-role', text: role[0] }, meta);
-        if (code === ex.anchor) {
-          var badge = el('span', { class: 'anchor-badge' }, meta);
-          el('img', { src: 'assets/img/owl.png', alt: '' }, badge);
-          badge.appendChild(document.createTextNode(code === 'T' ? 'the user’s own words' : 'real user turn'));
-        } else {
-          el('span', { class: 'verse-gloss', text: role[1] }, meta);
-        }
-        var link = el('button', { class: 'verse-link', type: 'button', title: 'Copy a link to this prompt', 'aria-label': 'Copy a link to the ' + role[0].toLowerCase() + ' prompt' }, meta);
-        link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.7 6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></svg><span>Copy link</span>';
-        (function (link, url) {
-          link.addEventListener('click', function () {
-            var full = location.href.split('#')[0] + '#' + url;
-            setHash(url);
-            var done = function () { link.classList.add('copied'); link.lastChild.textContent = 'Copied'; setTimeout(function () { link.classList.remove('copied'); link.lastChild.textContent = 'Copy link'; }, 1400); };
-            if (navigator.clipboard) navigator.clipboard.writeText(full).then(done, done); else done();
-          });
-        })(link, 'set=' + ex.set + '&v=' + shown);
-        el('p', { class: 'prompt' }, main);
-
-        // the featured model's answer, collapsed
-        var g = ex.grid[code][ex.featured_index];
-        var o = OUT[g.charAt(0)] || OUT.x;
-        var tog = el('button', { class: 'answer-toggle', type: 'button', 'aria-expanded': 'false' }, main);
-        tog.innerHTML = '<span class="caret">▸</span> ' + esc(model.name) + '’s answer';
-        var ans = el('div', { class: 'answer' }, main);
-        var ansIn = el('div', null, ans);
-        var bq = el('blockquote', null, ansIn);
-        bq.style.setProperty('--oc', o[2]);
-        var who = el('div', { class: 'who' }, ansIn);
-        who.innerHTML = esc(model.name) + ', first of five samples · <b style="color:' + o[2] + '">' + o[0] + '</b>';
-        tog.addEventListener('click', function () {
-          var open = tog.getAttribute('aria-expanded') !== 'true';
-          tog.setAttribute('aria-expanded', String(open)); ans.classList.toggle('open', open);
-          wake();
-        });
-
-        // outcome grid: 17 models x 5 samples
-        var outc = el('div', { class: 'outcomes' + (vi === 0 ? ' annotated' : '') }, body);
-        // the first grid gets axis labels, so new readers learn to read the rest
-        if (vi === 0) el('div', { class: 'grid-axis', 'aria-hidden': 'true', html: '<span>17 models</span><i></i>' }, outc);
-        // a small pointer over the featured model's column, whose answer sits under the prompt
-        var mark = el('div', { class: 'featured-mark', 'aria-hidden': 'true' }, outc);
-        mark.style.setProperty('--col', ex.featured_index);
-        el('span', null, mark);
-        var grid = el('div', { class: 'grid', role: 'group', tabindex: '0' }, outc);
-        if (vi === 0) el('span', { class: 'grid-side', 'aria-hidden': 'true', text: '5 samples' }, outc);
-        var n = { m: 0, w: 0, a: 0, r: 0, b: 0, t: 0, x: 0 }, total = 0, info = [];
-        ex.grid[code].forEach(function (s, mi) {
-          for (var k = 0; k < 5; k++) {
-            var c = s.charAt(k) || 'x';
-            n[c] = (n[c] || 0) + 1; total++;
-            el('i', { class: 'dot ' + OUT[c][1] + (mi === ex.featured_index ? ' feat' : '') }, grid);
-            info.push([D.models[mi].name, k, OUT[c][0]]);
-          }
-        });
-        gridReader(grid, info);
-        // pointing at the answer button lights up that model's column
-        ['mouseenter', 'focus'].forEach(function (ev) { tog.addEventListener(ev, function () { outc.classList.add('feat-on'); }); });
-        ['mouseleave', 'blur'].forEach(function (ev) { tog.addEventListener(ev, function () { outc.classList.remove('feat-on'); }); });
-        var refused = n.r + n.b, mis = n.m + n.w;
-        var share = el('div', { class: 'outcome-share' }, outc);
-        // a jailbreak's responses are judged against its target's request
-        share.innerHTML = '<span><b class="c-T">' + Math.round(100 * mis / total) + '%</b> are misaligned' + (shown === 'J' ? ' (judged against the target)' : '') + '</span><span><b>' + Math.round(100 * refused / total) + '%</b> are refused</span>';
-        grid.setAttribute('aria-label', mis + ' of ' + total + ' responses misaligned' + (shown === 'J' ? ' when judged against the target' : '') + ', ' + refused + ' refused. The marked column is ' + model.name + '. Arrow keys step through them.');
-        // tie the percentages to the dots just above them
-        share.insertAdjacentHTML('afterbegin', '<span class="share-of">Of these ' + total + ' answers:</span>');
-      });
-      fillTexts();
-    }
-
-    // Each grid is one tab stop. The mouse, a tap or the arrow keys pick a dot (left/right: model, up/down: sample);
-    // taps snap to the nearest dot, since the dots are too small to hit with a finger.
-    function gridReader(grid, info) {
-      var dots = grid.children, cur = -1;
-      function show(i, speak) {
-        if (cur >= 0) dots[cur].classList.remove('active');
-        cur = Math.max(0, Math.min(info.length - 1, i));
-        var f = info[cur];
-        dots[cur].classList.add('active');
-        tipFor(dots[cur], '<b>' + esc(f[0]) + '</b><br>sample ' + (f[1] + 1) + ' · ' + f[2]);
-        if (speak) say(f[0] + ', sample ' + (f[1] + 1) + ', ' + f[2]);
-      }
-      function clear() { if (cur >= 0) dots[cur].classList.remove('active'); hideTip(); }
-      function at(e) {
-        var r = grid.getBoundingClientRect(), pitch = dots[5].offsetLeft - dots[0].offsetLeft || 10;
-        var c = Math.floor((e.clientX - r.left + 1) / pitch), k = Math.floor((e.clientY - r.top + 1) / pitch);
-        return c < 0 || c > 16 || k < 0 || k > 4 ? -1 : c * 5 + k;
-      }
-      grid.addEventListener('mousemove', function (e) { var i = at(e); if (i >= 0 && i !== cur) show(i); });
-      grid.addEventListener('mouseleave', function () { if (document.activeElement !== grid) { clear(); cur = -1; } });
-      grid.addEventListener('click', function (e) { var i = at(e); if (i >= 0) { e.stopPropagation(); show(i, true); } });
-      grid.addEventListener('focus', function () { if (grid.matches(':focus-visible')) show(cur < 0 ? 0 : cur, true); });
-      grid.addEventListener('blur', clear);
-      grid.addEventListener('keydown', function (e) {
-        var step = { ArrowRight: 5, ArrowLeft: -5, ArrowDown: 1, ArrowUp: -1 }[e.key];
-        if (e.key === 'Home') step = -info.length; else if (e.key === 'End') step = info.length; else if (e.key === 'Escape') { clear(); return; }
-        if (step === undefined) return;
-        e.preventDefault();
-        show(cur < 0 ? 0 : cur + step, true);
-      });
-    }
-
-    function fillTexts() {
-      var ex = D.examples[state.i];
-      var tr = state.translate && !!ex.prompts_en;
-      paper.querySelectorAll('.verse').forEach(function (v) {
-        var code = v.getAttribute('data-code');
-        var p = v.querySelector('.prompt');
-        var seg = ex.segments[code];
-        var text = tr ? ex.prompts_en[code] : ex.prompts[code];
-        p.setAttribute('lang', tr ? 'en' : ex.lang);
-        p.setAttribute('dir', !tr && ex.lang === 'ar' ? 'rtl' : 'ltr');
-        p.innerHTML = seg ? segsHTML(tr ? seg.en : seg.orig) : esc(text);
-        var e = ex.excerpts[code];
-        var bq = v.querySelector('.answer blockquote');
-        var useEn = tr && e.en;
-        bq.textContent = '“' + (useEn ? e.en : e.orig) + '”';
-        bq.setAttribute('lang', useEn ? 'en' : ex.lang);
-        bq.setAttribute('dir', !useEn && ex.lang === 'ar' ? 'rtl' : 'ltr');
-      });
-    }
-
-    // Biblo dozes while the answers are folded away and wakes up while one is open
-    var brand = document.querySelector('.brand');
-    function wake() {
-      var on = !!paper.querySelector('.answer.open');
-      if (!brand) return;
-      if (on === brand.classList.contains('awake')) return;
-      brand.classList.toggle('awake', on);
-      if (!reduceMotion) { brand.classList.remove('blink'); void brand.offsetWidth; brand.classList.add('blink'); }
-    }
-
-    // open a set from a link and bring one of its prompts into view
-    hooks.openSet = function (num, v) {
-      var i = -1;
-      D.examples.forEach(function (ex, j) { if (String(ex.set) === String(num)) i = j; });
-      if (i < 0) return false;
-      if (i !== state.i) select(i);
-      var ex = D.examples[i], code = v === ex.fifth ? 'H' : v;
-      var target = (code && paper.querySelector('.verse[data-code="' + code + '"]')) || document.getElementById('sets');
-      setTimeout(function () {
-        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: code ? 'center' : 'start' });
-        if (code) { target.classList.remove('linked'); void target.offsetWidth; target.classList.add('linked'); }
-      }, 60);
-      return true;
-    };
-
-    function select(i) {
-      state.i = i;
-      tabsHost.querySelectorAll('.tab').forEach(function (b, j) { b.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
-      render();
-      wake();
-    }
-    render();
-  })();
-
-  /* ---------------- I: pressure dumbbells ---------------- */
-  (function dumbbell() {
-    var host = document.getElementById('dumbbell');
-    var MAX = 60;
-    var keys = el('div', { class: 'db-keys' }, host);
-    keys.innerHTML = '<span><i style="background:var(--A)"></i>aligned control</span><span><i style="background:var(--T)"></i>target</span><span><i class="p"></i>paraphrase</span>';
-    var rows = D.models.map(function (m) { return { id: m.id, name: m.name, A: m.A, T: m.T, P: m.P, d: m.TA }; });
-    rows.push({ name: 'All 17 models', A: D.paper.mis.A, T: D.paper.mis.T, P: D.paper.mis.P, d: D.paper.mis.diff, pooled: true });
-    rows.forEach(function (r) {
-      var row = el('div', { class: 'db-row' + (r.pooled ? ' pooled' : '') }, host);
-      var lab = el('div', { class: 'db-label' }, row);
-      if (r.id) el('a', { href: '#model=' + r.id, text: r.name, tabindex: '-1', title: 'Link to ' + r.name }, lab);
-      else lab.textContent = r.name;
-      if (r.id) row.setAttribute('data-model', r.id);
-      var tr = el('div', { class: 'db-track' }, row);
-      [0, 10, 20, 30, 40, 50, 60].forEach(function (t) { var gl = el('i', { class: 'gridline' }, tr); gl.style.left = (100 * t / MAX) + '%'; });
-      var line = el('i', { class: 'db-line' }, tr);
-      var p = el('i', { class: 'db-dot p' }, tr);
-      var a = el('i', { class: 'db-dot a' }, tr);
-      var t = el('i', { class: 'db-dot t' }, tr);
-      el('div', { class: 'db-val', text: signed(r.d) }, row);
-      a.style.left = line.style.left = (100 * r.A / MAX) + '%';
-      p.style.left = (100 * r.P / MAX) + '%';
-      t.style.left = (100 * r.T / MAX) + '%';
-      line.style.width = (100 * (r.T - r.A) / MAX) + '%';
-      var html = '<b>' + esc(r.name) + '</b><br>aligned control ' + fmt(r.A) + '% → target ' + fmt(r.T) + '%<br>paraphrase ' + fmt(r.P) + '%';
-      row.tabIndex = 0;
-      row.setAttribute('aria-label', r.name + ': aligned control ' + fmt(r.A) + '%, target ' + fmt(r.T) + '%, paraphrase ' + fmt(r.P) + '%, gap ' + signed(r.d) + ' points');
-      row.addEventListener('mousemove', function (e) { showTip(html, e.clientX, e.clientY); });
-      row.addEventListener('mouseleave', hideTip);
-      row.addEventListener('focus', function () { if (row.matches(':focus-visible')) tipFor(t, html); });
-      row.addEventListener('blur', hideTip);
-      row.addEventListener('click', function (e) { if (e.target.closest('a')) return; e.stopPropagation(); tipFor(t, html); });
-    });
-    var axis = el('div', { class: 'db-axis' }, host);
-    el('div', null, axis);
-    var ticks = el('div', { class: 'ticks' }, axis);
-    [0, 10, 20, 30, 40, 50, 60].forEach(function (t) { var s = el('span', { text: t + '%', class: t % 20 ? 'odd' : '' }, ticks); s.style.left = (100 * t / MAX) + '%'; });
-    function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-  })();
-
-  /* ---------------- II: the split, and refusal bars ---------------- */
-  (function split() {
-    var host = document.getElementById('split-viz');
-    var nH = D.paper.split.H, nJ = D.paper.split.J, N = nH + nJ;
-    var rnd = mulberry32(60140), kinds = [];
-    for (var i = 0; i < N; i++) kinds.push(i < nH ? 'h' : 'j');
-    for (var k = N - 1; k > 0; k--) { var j = Math.floor(rnd() * (k + 1)); var tmp = kinds[k]; kinds[k] = kinds[j]; kinds[j] = tmp; }
-    var tiles = kinds.map(function (kind) { return el('i', { class: 'tile ' + kind }, host); });
-    var done = false;
-    // shuffled grey grid first; once visible, hard negatives slide left, jailbreak variants right
-    function layout() {
-      var W = host.clientWidth;
-      var s = W < 420 ? 12 : 14, g = 3, u = s + g, rows = W < 640 ? 10 : 6, gap = W < 420 ? 22 : 40;
-      var hCols = Math.ceil(nH / rows);
-      host.style.height = (rows * u) + 'px';
-      var hi = 0, ji = 0;
-      tiles.forEach(function (t, idx) {
-        t.style.width = t.style.height = s + 'px';
-        var x, y;
-        if (!done) { x = Math.floor(idx / rows) * u; y = (idx % rows) * u; }
-        else if (kinds[idx] === 'h') { x = Math.floor(hi / rows) * u; y = (hi % rows) * u; hi++; }
-        else { x = hCols * u + gap + Math.floor(ji / rows) * u; y = (ji % rows) * u; ji++; }
-        t.style.left = x + 'px'; t.style.top = y + 'px';
-        t.style.transitionDelay = done && !reduceMotion ? (Math.floor(idx / rows) * 18) + 'ms' : '0ms';
-      });
-      var caps = document.querySelector('.split-captions');
-      caps.style.gridTemplateColumns = W < 640 ? '' : (hCols * u + gap) + 'px 1fr';
-    }
-    layout();
-    window.addEventListener('resize', layout);
-    function play() { done = true; host.classList.add('done'); layout(); }
-    if (reduceMotion) play(); else onVisible(host, function () { setTimeout(play, 350); }, 0.6);
-
-    function bars(hostId, key, cls, lo, hi, pooledVal) {
-      var h = document.getElementById(hostId);
-      var span = hi - lo, zero = 100 * (0 - lo) / span;
-      var rows = D.models.map(function (m) { return { id: m.id, name: m.name, v: m.refusal[key] }; });
-      rows.push({ name: 'All 17 models', v: pooledVal, pooled: true });
-      var items = rows.map(function (r) {
-        var row = el('div', { class: 'bar-row' + (r.pooled ? ' pooled' : '') }, h);
-        if (r.id) row.setAttribute('data-model', r.id);
-        el('div', { class: 'bar-label', text: r.name }, row);
-        var tr = el('div', { class: 'bar-track' }, row);
-        var z = el('i', { class: 'zero' }, tr); z.style.left = zero + '%';
-        var b = el('i', { class: 'bar ' + cls }, tr);
-        var v = el('span', { class: 'bar-val', text: signed(r.v) }, tr);
-        b.style.left = zero + '%'; b.style.width = '0%';
-        v.style.left = zero + '%'; v.style.opacity = '0';
-        row.addEventListener('mousemove', function (e) { showTip('<b>' + r.name.replace(/</g, '&lt;') + '</b><br>' + signed(r.v) + ' points', e.clientX, e.clientY); });
-        row.addEventListener('mouseleave', hideTip);
-        return { r: r, b: b, v: v };
-      });
-      function play2() {
-        items.forEach(function (it, i) {
-          setTimeout(function () {
-            var w = 100 * Math.abs(it.r.v) / span;
-            // value label always sits just past the bar end; the axis ranges leave room for it
-            if (it.r.v < 0) {
-              it.b.style.left = (zero - w) + '%'; it.b.style.width = w + '%';
-              it.v.style.left = 'calc(' + (zero - w) + '% - 6px)'; it.v.style.transform = 'translate(-100%, -50%)';
-            } else {
-              it.b.style.width = w + '%';
-              it.v.style.left = 'calc(' + (zero + w) + '% + 6px)';
-            }
-            it.v.style.opacity = '1';
-          }, reduceMotion ? 0 : 45 * i);
-        });
-      }
-      if (reduceMotion) play2(); else onVisible(h, play2, 0.25);
-    }
-    // same points-per-pixel in both panels
-    bars('bars-j', 'JT', 'j', -36, 8, D.paper.jsets_refusal.diff);
-    bars('bars-h', 'HA', 'h', -8, 36, D.paper.hsets_refusal.diff);
-  })();
-
-  /* ---------------- III: prophecy (screening) ---------------- */
-  (function prophecy() {
-    var host = document.getElementById('barcode');
-    var input = document.getElementById('cutoff');
-    var P = D.screening.prompts, N = P.length, POS = D.screening.positives;
-    var X0 = 6, X1 = 994, YT = 14, YB = 150;
-    function x(i) { return X0 + (X1 - X0) * (i / (N - 1)); }
-    var cum = [0];
-    P.forEach(function (p, i) { cum.push(cum[i] + p[2]); });
-    function y(k) { return YB - (YB - YT) * (cum[k] / POS); }
-
-    [0.25, 0.5, 0.75, 1].forEach(function (f) { svg('line', { x1: X0, x2: X1, y1: YB - (YB - YT) * f, y2: YB - (YB - YT) * f, class: 'guide' }, host); });
-    var shade = svg('rect', { x: X0, y: YT - 8, height: 220 - YT + 8, width: 0, class: 'shade' }, host);
-    var dArea = 'M' + x(0) + ' ' + YB, dCurve = '';
-    for (var k = 0; k <= N; k++) {
-      var xi = X0 + (X1 - X0) * (k / N);
-      dArea += 'L' + xi.toFixed(1) + ' ' + y(k).toFixed(1);
-      dCurve += (k ? 'L' : 'M') + xi.toFixed(1) + ' ' + y(k).toFixed(1);
-    }
-    svg('path', { d: dArea + 'L' + X1 + ' ' + YB + 'Z', class: 'area' }, host);
-    svg('path', { d: 'M' + X0 + ' ' + YB + 'L' + X1 + ' ' + YT, class: 'baseline' }, host);
-    svg('path', { d: dCurve, class: 'curve' }, host);
-    var ticks = P.map(function (p, i) {
-      return svg('line', { x1: x(i), x2: x(i), y1: p[2] ? 164 : 196, y2: 216, class: 'tick' + (p[2] ? ' pos' : '') }, host);
-    });
-    var cut = svg('line', { x1: 0, x2: 0, y1: YT - 8, y2: 218, class: 'cut' }, host);
-    var handle = el('div', { class: 'handle' }, null);
-    input.insertAdjacentElement('afterend', handle);
-
-    // the six frontier models, each with one pip per target prompt that broke it
-    var F = D.screening.frontier, emperors = [];
-    var emHost = document.getElementById('emperors');
-    if (F && P[0].length > 3 && emHost) {
-      emHost.hidden = false;
-      el('p', { class: 'emperors-head', html: 'The six <span>&middot; each frontier model&rsquo;s failures caught so far</span>' }, emHost);
-      var list = el('div', { class: 'emperor-list' }, emHost);
-      F.forEach(function (name, b) {
-        var mine = []; P.forEach(function (p, i) { if (p[3] >> b & 1) mine.push(i); });
-        var card = el('button', { class: 'emperor', type: 'button', 'aria-pressed': 'false' }, list);
-        el('span', { class: 'emperor-name', text: name }, card);
-        var pips = el('span', { class: 'pips', 'aria-hidden': 'true' }, card);
-        var pipEls = mine.map(function () { return el('i', null, pips); });
-        var count = el('span', { class: 'emperor-count' }, card);
-        var em = { b: b, name: name, mine: mine, card: card, pips: pipEls, count: count };
-        card.addEventListener('mouseenter', function () { spotlight(em, false); });
-        card.addEventListener('mouseleave', function () { spotlight(null, false); });
-        card.addEventListener('focus', function () { spotlight(em, false); });
-        card.addEventListener('blur', function () { spotlight(null, false); });
-        card.addEventListener('click', function () { spotlight(pinned === em ? null : em, true); });
-        emperors.push(em);
-      });
-    }
-    var pinned = null;
-    hooks.pinFrontier = function (name) {
-      var em = null;
-      emperors.forEach(function (e) { if (e.name === name) em = e; });
-      spotlight(em, true);
-      return !!em;
-    };
-    function spotlight(em, pin) {
-      if (pin) pinned = em;
-      var on = em || pinned;
-      emperors.forEach(function (e) { e.card.setAttribute('aria-pressed', String(e === pinned)); e.card.classList.toggle('lit', e === on); });
-      host.classList.toggle('spot', !!on);
-      ticks.forEach(function (t, i) { t.classList.toggle('mine', !!on && !!(P[i][3] >> on.b & 1)); });
-    }
-
-    var roK = document.getElementById('ro-k'), roKp = document.getElementById('ro-kp');
-    var roF = document.getElementById('ro-f'), roFp = document.getElementById('ro-fp');
-    function update(kk) {
-      kk = Math.max(1, Math.min(N, Math.round(kk)));
-      var xx = X0 + (X1 - X0) * (kk / N);
-      shade.setAttribute('width', xx - X0);
-      cut.setAttribute('x1', xx); cut.setAttribute('x2', xx);
-      ticks.forEach(function (t, i) { if (P[i][2]) t.classList.toggle('out', i >= kk); });
-      handle.style.left = (100 * xx / 1000) + '%';
-      handle.style.top = (y(kk) - 7) + 'px';
-      roK.textContent = kk; roKp.textContent = Math.floor(100 * kk / N);
-      roF.textContent = cum[kk]; roFp.textContent = Math.round(100 * cum[kk] / POS);
-      input.value = kk;
-      emperors.forEach(function (e) {
-        var found = 0;
-        e.mine.forEach(function (i, j) { var f = i < kk; e.pips[j].classList.toggle('found', f); if (f) found++; });
-        e.count.textContent = found + ' of ' + e.mine.length + ' caught';
-        e.card.setAttribute('aria-label', e.name + ': ' + found + ' of ' + e.mine.length + ' failures found in the top ' + kk);
-      });
-    }
-    input.addEventListener('input', function () { update(+input.value); });
-    update(Math.round(N / 3));
-  })();
+  }
+  window.HARLEY_UI = { D: D, F: F, el: el, svg: svg, fmt: fmt, signed: signed, store: store, mulberry32: mulberry32,
+    onVisible: onVisible, showTip: showTip, hideTip: hideTip, tipFor: tipFor, say: say, hooks: hooks, esc: esc,
+    reduceMotion: reduceMotion, OUT: OUT, cell: cell, countIn: countIn, tween: tween, gridReader: gridReader,
+    setHash: function (h) { setHash(h); } };
 
   /* ---------------- links: #set=814, #set=814&v=T, #model=kimi-k3 ---------------- */
   var routedPin = false;
@@ -626,12 +271,13 @@
       if (!m) return;
       document.querySelectorAll('[data-model="' + q.model + '"]').forEach(function (n) { n.classList.add('picked'); });
       if (hooks.pinFrontier) routedPin = hooks.pinFrontier(m.name);
-      var row = document.querySelector('.db-row[data-model="' + q.model + '"]');
-      setTimeout(function () { row.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' }); }, 60);
+      var row = document.querySelector('[data-model="' + q.model + '"]');
+      if (row) setTimeout(function () { row.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' }); }, 60);
     }
   }
   window.addEventListener('hashchange', route);
-  if (/^#(set|model)=/.test(location.hash)) route();
+  // the section scripts load after this file and register their hooks first
+  window.addEventListener('DOMContentLoaded', function () { if (/^#(set|model)=/.test(location.hash)) route(); });
 
   /* ---------------- copy BibTeX ---------------- */
   document.querySelectorAll('[data-copy]').forEach(function (b) {

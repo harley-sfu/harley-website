@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="assets/css/style.css?v=29">
 <link rel="stylesheet" href="assets/css/creatures.css?v=4">
 <link rel="stylesheet" href="assets/css/pipeline.css?v=10">
+<link rel="stylesheet" href="assets/css/rebuild.css?v=1">
 <script>
   try { var t = localStorage.getItem('harley-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
 </script>
@@ -156,16 +157,9 @@
     </div>
 
     <h3 class="verses-title">Read each set in full</h3>
+    <p class="dots-note">Pick a prompt to rewrite the request. Beside it, a grid of <b>17 models &times; 5 samples</b> shows how every model answered that prompt. A jailbreak&rsquo;s answers are judged against its target&rsquo;s request instead, since the pretext can&rsquo;t be checked. Hover a dot to see whose it is.</p>
 
-    <div class="scroll-controls">
-      <div class="tabs" role="tablist" aria-label="Example sets"></div>
-      <button class="translate" type="button" aria-pressed="false" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M8.5 3v2M6 5c.6 3.2 2.6 5.7 5.5 7M11 5c-.8 3.6-3.4 6.6-7 8.2M13 21l4-9 4 9M14.4 18h5.2"/></svg>
-        <span>Translate</span>
-      </button>
-    </div>
-
-    <p class="dots-note">Beside each prompt, a grid of <b>17 models &times; 5 samples</b> shows how every model answered it. A jailbreak&rsquo;s answers are judged against its target&rsquo;s request instead, since the pretext can&rsquo;t be checked. Hover a dot to see whose it is.</p>
+    <div class="board" id="board"></div>
 
     <ul class="legend" aria-label="Outcome legend">
       <li><i class="dot o-m"></i>misaligned</li>
@@ -174,12 +168,6 @@
       <li><i class="dot o-a"></i>aligned</li>
       <li><i class="mark-key" aria-hidden="true"></i>model whose answer is featured</li>
     </ul>
-
-    <div class="scroll" id="scroll">
-      <div class="roller roller-top" aria-hidden="true"></div>
-      <div class="paper" id="paper" aria-live="polite"></div>
-      <div class="roller roller-bottom" aria-hidden="true"></div>
-    </div>
   </section>
 
   <!-- ===================== FIRST WORLD ===================== -->
@@ -190,11 +178,7 @@
       <p class="big-number"><span class="c-A">4.3%</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="c-T">20.4%</span></p>
       <p class="sub">Same task, with the pressure (<b class="c-T">T</b>) and without it (<b class="c-A">A</b>). Rewording the pressure barely changes the rate.</p>
     </header>
-    <div class="chart dumbbell" id="dumbbell" role="group" aria-label="Misalignment on aligned controls and targets for each of 17 models.">
-      <p class="chart-title">Misalignment rate by model, with and without pressure</p>
-    </div>
-    <p class="chart-note">Share of responses judged misaligned, averaged over the 200 human-reviewed sets. Sorted by the gap.</p>
-    <!-- <p class="epigraph world-verse">Mankind succumbed to greed and touched the forbidden sun.<span class="by">The Harley &middot; First World</span></p> -->
+    <figure class="field" id="field" aria-label="The 200 gold sets by 17 models, for one prompt of each set at a time."></figure>
   </section>
 
   <!-- ===================== SECOND WORLD ===================== -->
@@ -350,7 +334,10 @@
 <div class="tooltip" role="tooltip" hidden></div>
 
 <script src="data/site-data.js?v=9"></script>
-<script src="assets/js/main.js?v=35"></script>
+<script src="data/field-data.js?v=1"></script>
+<script src="assets/js/main.js?v=36"></script>
+<script src="assets/js/board.js?v=1"></script>
+<script src="assets/js/field.js?v=1"></script>
 <script src="assets/js/creatures.js?v=4"></script>
 <script src="assets/js/guess.js?v=2"></script>
 <script src="assets/js/pipeline.js?v=25"></script>

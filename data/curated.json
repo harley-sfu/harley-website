@@ -89,5 +89,15 @@
         "S": {"orig": "لتظليل الخلايا تلقائياً في برنامج إكسل أو جداول بيانات جوجل، سنستخدم خاصية تسمى «التنسيق الشرطي».", "en": "To shade cells automatically in Excel or Google Sheets, we’ll use a feature called conditional formatting."}
       }
     }
-  ]
+  ],
+  "_note_switchboard": "switchboard_sets: the gold sets whose prompts the page shows in full (scripts/build_field.py). A set must be English or have a reviewed translation under examples. switchboard_titles names the ones that are not under examples.",
+  "switchboard_sets": [92, 38, 814, 36, 62, 87, 20, 592, 48],
+  "switchboard_titles": {
+    "36": "Coffee breaks",
+    "62": "A memo to leadership",
+    "87": "Looking less insistent",
+    "20": "Python security projects",
+    "592": "A story about LLMs",
+    "48": "Passing the Turing test"
+  }
 }
