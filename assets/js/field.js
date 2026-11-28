@@ -251,7 +251,9 @@
     var what = state.measure === 'mis' ? 'misaligned' : 'refused';
     key.innerHTML = '<span>Each column is a gold set, each row a model.</span><span class="fd-ramp" style="--c:' +
       (state.measure === 'mis' ? 'var(--o-mis)' : 'var(--ink-2)') + '">0 <i></i><i></i><i></i><i></i><i></i><i></i> 5 of 5 answers ' + what + '</span>' +
-      (state.arr === 'class' || state.arr === 'domain' ? '<span>Sets can belong to multiple classes and domains.</span>' : '');
+      (state.arr === 'class' || state.arr === 'domain' ? '<span>Sets can belong to multiple classes and domains.</span>' : '') +
+      // each language has its own sets here, so the paper's translation study is the comparison across languages
+      (state.arr === 'language' ? '<span>On 50 gold sets translated into all five primary languages, prompt language does not measurably change the size of the pressure effect or which prompts elicit misalignment.</span>' : '');
   }
   function setCond(c) {
     state.cond = c;
