@@ -9,58 +9,80 @@
   var desktop = window.matchMedia('(min-width: 961px)');
 
   /* ---------------- the cover ---------------- */
+  // A tall codex in tooled brown leather: gilt rules, a rope band, a triangle in each corner, and the rings set
+  // in a medallion with eight bosses round it, one for each part of the page (reference board 06, rules 1 and 2).
   (function cover() {
     var fig = document.querySelector('.rings-figure'), rings = document.getElementById('rings');
     if (!fig || !rings) return;
-    var wrap = el('div', { class: 'cover-wrap' }), cover = el('div', { class: 'cover' }, wrap);
-    fig.insertBefore(wrap, fig.firstChild);
-    var art = svg('svg', { class: 'cover-art', viewBox: '0 0 600 600', 'aria-hidden': 'true' }, cover);
-    svg('rect', { x: 20, y: 20, width: 560, height: 560, rx: 3, class: 'line' }, art);
-    svg('rect', { x: 28, y: 28, width: 544, height: 544, rx: 2, class: 'line thin' }, art);
-    // a gilt triangle in each corner
-    [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (s) {
-      var cx = s[0] > 0 ? 40 : 560, cy = s[1] > 0 ? 40 : 560;
-      [[92, 'line'], [70, 'line thin']].forEach(function (t) {
-        var o = t[0] === 92 ? 0 : 8;
-        svg('path', { d: 'M' + (cx + s[0] * o) + ' ' + (cy + s[1] * o) + 'h' + (s[0] * t[0]) + 'L' + (cx + s[0] * o) + ' ' + (cy + s[1] * (o + t[0])) + 'Z', class: t[1] }, art);
+    var book = el('div', { class: 'book' });
+    el('div', { class: 'book-back' }, book); el('div', { class: 'book-fore' }, book); el('div', { class: 'book-head' }, book);
+    var front = el('div', { class: 'book-front' }, book);
+    fig.insertBefore(book, fig.firstChild);
+    var W = 400, H = 600, CX = 200, CY = 292;
+    var art = svg('svg', { class: 'cover-art', viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' }, front);
+    var defs = svg('defs', null, art), f = svg('filter', { id: 'leather-grain', x: 0, y: 0, width: '100%', height: '100%' }, defs);
+    svg('feTurbulence', { type: 'fractalNoise', baseFrequency: '.85', numOctaves: 3, seed: 7, result: 'n' }, f);
+    svg('feColorMatrix', { in: 'n', type: 'matrix', values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 .92' }, f);
+    svg('rect', { x: 0, y: 0, width: W, height: H, filter: 'url(#leather-grain)', class: 'grain' }, art);
+    // raised bands where the cords cross the spine
+    [86, 214, 386, 514].forEach(function (y) { svg('rect', { x: 0, y: y - 5, width: 13, height: 10, rx: 2, class: 'band' }, art); });
+    function frame(i, cls) { svg('rect', { x: 14 + i, y: i, width: W - 14 - 2 * i, height: H - 2 * i, rx: 1.5, class: cls }, art); }
+    frame(8, 'blind'); frame(15, 'gilt'); frame(19, 'gilt thin'); frame(34, 'gilt thin'); frame(38, 'gilt');
+    // a two-strand rope in the band between the rules
+    function rope(x0, y0, x1, y1) {
+      var len = Math.hypot(x1 - x0, y1 - y0), n = Math.round(len / 12), ux = (x1 - x0) / len, uy = (y1 - y0) / len, d = ['', ''];
+      for (var k = 0; k <= n * 6; k++) {
+        var t = k / (n * 6) * len, w = Math.sin(k / 6 * Math.PI) * 4.4;
+        [w, -w].forEach(function (o, j) { d[j] += (k ? 'L' : 'M') + (x0 + ux * t - uy * o).toFixed(1) + ' ' + (y0 + uy * t + ux * o).toFixed(1); });
+      }
+      d.forEach(function (p) { svg('path', { d: p, class: 'gilt thin' }, art); });
+    }
+    var L = 14 + 26.5, R = W - 26.5, T = 26.5, B = H - 26.5;
+    rope(L + 10, T, R - 10, T); rope(L + 10, B, R - 10, B); rope(L, T + 10, L, B - 10); rope(R, T + 10, R, B - 10);
+    [[L, T], [R, T], [L, B], [R, B]].forEach(function (c) { svg('circle', { cx: c[0], cy: c[1], r: 4.2, class: 'gilt fill' }, art); });
+    // a triangle in each corner of the panel, with a second line inside it, as on the Harley's own cover
+    var px0 = 14 + 46, px1 = W - 46, py0 = 46, py1 = H - 46;
+    [[px0, py0, 1, 1], [px1, py0, -1, 1], [px0, py1, 1, -1], [px1, py1, -1, -1]].forEach(function (c) {
+      [[66, 'gilt'], [44, 'gilt thin']].forEach(function (t) {
+        var o = t[0] === 66 ? 0 : 7;
+        svg('path', { d: 'M' + (c[0] + c[2] * o) + ' ' + (c[1] + c[3] * o) + 'h' + (c[2] * t[0]) + 'L' + (c[0] + c[2] * o) + ' ' + (c[1] + c[3] * (o + t[0])) + 'Z', class: t[1] }, art);
       });
     });
-    svg('circle', { cx: 300, cy: 300, r: 272, class: 'line' }, art);
-    svg('circle', { cx: 300, cy: 300, r: 264, class: 'line thin' }, art);
-    svg('circle', { cx: 300, cy: 300, r: 214, class: 'well' }, art);
-    svg('circle', { cx: 300, cy: 300, r: 214, class: 'well-edge' }, art);
-    svg('circle', { cx: 300, cy: 300, r: 206, class: 'line thin' }, art);
-    var medal = el('div', { class: 'cover-medal' }, cover);
+    // sun above the medallion and moon below it
+    var sun = svg('g', null, art);
+    svg('circle', { cx: CX, cy: 82, r: 9, class: 'gilt' }, sun);
+    for (var q = 0; q < 12; q++) { var a = q * Math.PI / 6; svg('line', { x1: CX + 12 * Math.cos(a), y1: 82 + 12 * Math.sin(a), x2: CX + (q % 2 ? 17 : 21) * Math.cos(a), y2: 82 + (q % 2 ? 17 : 21) * Math.sin(a), class: 'gilt thin' }, sun); }
+    svg('path', { d: 'M' + (CX - 4) + ' 492a13 13 0 1 0 13 20a10.5 10.5 0 1 1-13-20z', class: 'gilt' }, art);
+    // waves along the foot of the panel
+    var wave = '';
+    for (var wx = px0 + 66; wx < px1 - 66; wx += 20) wave += 'M' + wx + ' 548q10-16 20 0';
+    svg('path', { d: wave, class: 'gilt thin' }, art);
+    // the medallion
+    svg('circle', { cx: CX, cy: CY, r: 164, class: 'gilt' }, art);
+    svg('circle', { cx: CX, cy: CY, r: 159.5, class: 'gilt thin' }, art);
+    svg('circle', { cx: CX, cy: CY, r: 134, class: 'well' }, art);
+    svg('circle', { cx: CX, cy: CY, r: 134, class: 'gilt' }, art);
+    svg('circle', { cx: CX, cy: CY, r: 138.5, class: 'gilt thin' }, art);
+    var medal = el('div', { class: 'cover-medal' }, front);
+    medal.style.top = (100 * CY / H) + '%';
     medal.appendChild(rings);
-    // eight seals around the medallion, one for each part of the page
     var PARTS = [['#intro', 'Introduction', ''], ['#library', 'The Owl Library', ''], ['#sets', 'The verses', ''], ['#pressure', 'The first world · pressure', 'I'],
       ['#split', 'The second world · pretext', 'II'], ['#behaviours-chapter', 'How models fail', ''], ['#prophecy', 'The third world · screening', 'III'], ['#conclusion', 'Conclusion', '']];
     PARTS.forEach(function (p, i) {
       var t = -Math.PI / 2 + i * Math.PI / 4;
-      var a = el('a', { class: 'seal', href: p[0], 'aria-label': p[1] }, cover);
-      a.style.left = (50 + 39.9 * Math.cos(t)) + '%'; a.style.top = (50 + 39.9 * Math.sin(t)) + '%';
-      el('span', { text: p[2] }, a);
-      a.addEventListener('mouseenter', function () { U.tipFor(a, '<b>' + p[1] + '</b>'); });
-      a.addEventListener('focus', function () { U.tipFor(a, '<b>' + p[1] + '</b>'); });
-      a.addEventListener('mouseleave', U.hideTip); a.addEventListener('blur', U.hideTip);
+      var s = el('a', { class: 'seal', href: p[0], 'aria-label': p[1] }, front);
+      s.style.left = (100 * (CX + 149 * Math.cos(t)) / W) + '%'; s.style.top = (100 * (CY + 149 * Math.sin(t)) / H) + '%';
+      el('span', { text: p[2] }, s);
+      s.addEventListener('mouseenter', function () { U.tipFor(s, '<b>' + p[1] + '</b>'); });
+      s.addEventListener('focus', function () { U.tipFor(s, '<b>' + p[1] + '</b>'); });
+      s.addEventListener('mouseleave', U.hideTip); s.addEventListener('blur', U.hideTip);
     });
-    // the cover lifts as the reader starts down the page
+    // the book turns to face the reader as they start down the page
     if (!reduceMotion) {
-      var onScroll = function () { cover.style.setProperty('--tilt', Math.max(0, Math.min(1, window.scrollY / (window.innerHeight * 0.85))).toFixed(3)); };
+      var onScroll = function () { book.style.setProperty('--tilt', Math.max(0, Math.min(1, window.scrollY / (window.innerHeight * 0.8))).toFixed(3)); };
       window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
     }
   })();
-
-  /* ---------------- chapter title pages: tree rings in the leather ---------------- */
-  document.querySelectorAll('.opener').forEach(function (op, k) {
-    var s = svg('svg', { class: 'opener-rings', viewBox: '0 0 400 400', 'aria-hidden': 'true' }, null), g = svg('g', { class: 'spin' }, s);
-    var rnd = U.mulberry32(77 + k);
-    for (var i = 0; i < 15; i++) {
-      var r = 30 + i * 12, dash = (4 + rnd() * 60).toFixed(0) + ' ' + (3 + rnd() * 26).toFixed(0);
-      svg('circle', { cx: 200, cy: 200, r: r, 'stroke-width': i % 4 === 0 ? 1.3 : 0.6, 'stroke-dasharray': i % 3 ? dash : '', opacity: (0.25 + rnd() * 0.5).toFixed(2), transform: 'rotate(' + (rnd() * 360).toFixed(0) + ' 200 200)' }, g);
-    }
-    op.insertBefore(s, op.firstChild);
-  });
 
   /* ---------------- the library: every set a mark, on its language's ring ---------------- */
   var library = (function () {
