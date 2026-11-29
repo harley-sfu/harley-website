@@ -18,7 +18,8 @@ const rad = d => d * Math.PI / 180;
 /* ---- what every surface shares: the lamp's light reduced to three tones, ruled hatching in the dark ones ---- */
 const HAND = /* glsl */`
   uniform vec3 uShade; uniform float uHatch; uniform float uSpec; uniform vec3 uHi; uniform float uPx; uniform vec3 uLampView;
-  uniform sampler2D uMask; uniform float uGold; uniform float uStreak;
+  uniform sampler2D uMask; uniform float uGold; uniform float uStreak; uniform float uUnit;
+  varying vec3 vObj; varying vec3 vObjN;
   float hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453), b = fract(sin(dot(i + vec2(1., 0.), vec2(127.1, 311.7))) * 43758.5453),
           c = fract(sin(dot(i + vec2(0., 1.), vec2(127.1, 311.7))) * 43758.5453), d = fract(sin(dot(i + vec2(1., 1.), vec2(127.1, 311.7))) * 43758.5453);
@@ -35,7 +36,9 @@ const HAND = /* glsl */`
 const SHADE = /* glsl */`
   {
     float lit = dot(reflectedLight.directDiffuse, vec3(1.)) / max(dot(diffuseColor.rgb, vec3(1.)), 1e-4);
-    vec2 px = gl_FragCoord.xy / uPx;
+    // where we are on the surface itself, in the pixels it has at rest: what is drawn on the book stays on the book as it turns
+    vec3 an = abs(vObjN);
+    vec2 px = (an.z >= an.x && an.z >= an.y ? vObj.xy : (an.x >= an.y ? vObj.zy : vObj.xz)) * uUnit;
     float t = lit + (hn(px * .035) - .5) * .10;
     float band = .5 * smoothstep(.20, .23, t) + .5 * smoothstep(.52, .55, t);
     vec3 col = diffuseColor.rgb * mix(uShade, vec3(1.), band);
@@ -69,11 +72,12 @@ const LOOK = {
 };
 
 function start() {
-  if (!U || !fig || !slot || !hero) return;
+  const wait = () => document.documentElement.classList.remove('book-wait');
+  if (!U || !fig || !slot || !hero) return wait();
   const canvas = document.createElement('canvas'); canvas.className = 'book3d'; canvas.setAttribute('aria-hidden', 'true');
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: true }); } catch (e) { return; }
-  if (!renderer.capabilities.isWebGL2) return;
+  try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: true }); } catch (e) { return wait(); }
+  if (!renderer.capabilities.isWebGL2) return wait();
   renderer.setClearColor(0x000000, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 100, 6000);
@@ -81,14 +85,14 @@ function start() {
   const lamp = new THREE.SpotLight(0xffffff, Math.PI, 0, rad(24), .85, 0); lamp.castShadow = true;
   lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 1.2;
   scene.add(lamp); scene.add(lamp.target);
-  const shared = { uPx: { value: 1 }, uLampView: { value: new THREE.Vector3() } };
+  const shared = { uPx: { value: 1 }, uLampView: { value: new THREE.Vector3() }, uUnit: { value: 200 } };
   const tex = new THREE.TextureLoader();
   let pending = 0, book = null, hinge = null, ready = false, queued = false;
-  const state = { x: 0, y: 0, s: 1, turn: 0, open: 0 }, ptr = { x: 0, y: 0 };
+  const state = { x: 0, y: 0, s: 1, turn: 0, open: 0 }, ptr = { x: 0, y: 0 }, want = { x: 0, y: 0 };
 
   function load(name, srgb) {
     pending++;
-    const t = tex.load(MODEL + name + '?v=1', () => { pending--; ask(); }, undefined, () => { pending--; });
+    const t = tex.load(MODEL + name + '?v=1', () => { pending--; ask(); reveal(); }, undefined, () => { pending--; reveal(); });
     t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8;
     return t;
   }
@@ -101,6 +105,7 @@ function start() {
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, shared, { uShade: { value: umber(L.shade) }, uHatch: { value: L.hatch }, uSpec: { value: L.spec || 0 },
         uHi: { value: new THREE.Color(L.hi || '#f1e3c0') }, uMask: { value: mask }, uGold: { value: L.gold || 0 }, uStreak: { value: L.streak === undefined ? .12 : L.streak } });
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vObj; varying vec3 vObjN;\nvoid main() {\n  vObj = position; vObjN = normal;');
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', HAND + '\nvoid main() {').replace('#include <opaque_fragment>', SHADE)
         .replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');
     };
@@ -123,8 +128,8 @@ function start() {
       float lin(float z) { float n = 100., f = 6000.; return n * f / (f - z * (f - n)); }
       void main() {
         vec2 px = vUv / uTexel / uPx;
-        vec2 uv = vUv + (vec2(hn(px * .018), hn(px * .018 + 9.)) - .5) * 1.5 * uTexel * uPx;        // the hand is not steady
-        float press = .65 + .7 * hn(px * .012);                                                  // nor its pressure even
+        vec2 uv = vUv + (vec2(hn(px * .018), hn(px * .018 + 9.)) - .5) * .7 * uTexel * uPx;        // the hand is not steady
+        float press = .9 + .2 * hn(px * .012);                                                   // nor its pressure quite even
         vec2 o = uTexel * uPx * .8 * press;
         vec4 n0 = texture2D(tShape, uv + vec2(-o.x, -o.y)), n1 = texture2D(tShape, uv + vec2(o.x, o.y)),
              n2 = texture2D(tShape, uv + vec2(-o.x, o.y)), n3 = texture2D(tShape, uv + vec2(o.x, -o.y));
@@ -174,20 +179,22 @@ function start() {
     renderer.setPixelRatio(dpr); renderer.setSize(size.w, size.h, false);
     canvas.style.width = size.w + 'px'; canvas.style.height = size.h + 'px';
     rtColor.setSize(size.w * dpr, size.h * dpr); rtShape.setSize(size.w * dpr, size.h * dpr);
-    quad.material.uniforms.uTexel.value.set(1 / (size.w * dpr), 1 / (size.h * dpr)); shared.uPx.value = dpr;
+    quad.material.uniforms.uTexel.value.set(1 / (size.w * dpr), 1 / (size.h * dpr)); shared.uPx.value = dpr; shared.uUnit.value = size.k;
     // one unit of the scene is one CSS pixel on the plane the book stands in, seen from 1700 px away (as the page's own perspective was)
     const d = 1700; camera.fov = 2 * Math.atan(size.h / 2 / d) * 180 / Math.PI; camera.aspect = size.w / size.h; camera.position.set(0, 0, d); camera.updateProjectionMatrix();
     ask();
   }
   function draw() {
     queued = false; if (!ready) return;
+    ptr.x += (want.x - ptr.x) * .09; ptr.y += (want.y - ptr.y) * .09;
+    if (Math.abs(want.x - ptr.x) + Math.abs(want.y - ptr.y) > .003) ask();
     const tilt = 1 - state.turn, bh = size.k * META.H;
     holder.position.set(size.cx + state.x - size.w / 2, -(size.cy + state.y - size.h / 2), 0);
     holder.scale.setScalar(size.k * state.s);
     book.rotation.set(rad(META.pitch) * tilt - ptr.y * .05 * tilt, rad(META.yaw) * tilt + ptr.x * .07 * tilt, 0);
     hinge.rotation.y = -rad(META.open) * state.open;
     // the lamp stands above and to the left of the book and leans a little toward the reader's hand
-    lamp.position.set(holder.position.x - bh * .95 + ptr.x * bh * .35, holder.position.y + bh * .9 - ptr.y * bh * .25, bh * 1.75 * state.s);
+    lamp.position.set(holder.position.x - bh * .95 + ptr.x * bh * .12, holder.position.y + bh * .9 - ptr.y * bh * .08, bh * 1.75 * state.s);
     const wide = state.open * state.open;                                  // open, the lamp is drawn back to light the whole spread
     lamp.position.x -= bh * .25 * wide * state.s; lamp.position.z += bh * .6 * wide * state.s;
     lamp.target.position.set(holder.position.x - bh * (.08 + .34 * wide) * state.s, holder.position.y + bh * .12 * state.s * (1 - wide), 0);
@@ -204,12 +211,22 @@ function start() {
     onLeaf.hidden = state.open < .45; if (!onLeaf.hidden) homography(onLeaf, 400, 600, project(book, META.leaf));
   }
   function ask() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
+  // The page holds the book back until this one is whole (model and every texture), then lets it in once: no old book first,
+  // no bare model. If it cannot be drawn, the page-element book is shown instead.
+  let shown = false;
+  function reveal() {
+    if (shown || !ready || pending > 0) return;
+    shown = true; draw();
+    requestAnimationFrame(() => { stage.classList.add('is-in'); document.documentElement.classList.remove('book-wait'); });
+  }
+  function giveUp() { if (!shown) document.documentElement.classList.remove('book-wait'); }
+  setTimeout(() => { if (!ready) giveUp(); }, 8000);
 
   new GLTFLoader().load(MODEL + 'harley-book.glb?v=1', g => {
     book = g.scene.getObjectByName('book'); hinge = g.scene.getObjectByName('hinge');
-    if (!book || !hinge) return;
+    if (!book || !hinge) { giveUp(); return; }
     book.rotation.order = 'YXZ';
-    g.scene.traverse(o => { if (o.isMesh) { o.material = material(o.name.replace(/^[SF]_/, '')); o.castShadow = true; o.receiveShadow = true; } });
+    g.scene.traverse(o => { if (o.isMesh) { o.material = material(o.name.replace(/^[SF]_/, '')); const kind = o.name.replace(/^[SF]_/, ''); o.castShadow = kind === 'gilt' || kind === 'boss'; o.receiveShadow = kind === 'face' || kind === 'leather' || kind === 'gilt'; } });
     holder.add(g.scene);
     // take the drawing over from the page elements
     stage.appendChild(canvas); stage.appendChild(onCover); stage.appendChild(onLeaf); hero.appendChild(stage);
@@ -222,11 +239,12 @@ function start() {
     if (!U.reduceMotion && window.matchMedia('(hover: hover)').matches) {
       window.addEventListener('pointermove', e => {
         if (state.turn > .98) return;
-        ptr.x = (e.clientX / window.innerWidth - .5) * 2; ptr.y = (e.clientY / window.innerHeight - .5) * 2; ask();
+        want.x = (e.clientX / window.innerWidth - .5) * 2; want.y = (e.clientY / window.innerHeight - .5) * 2; ask();
       }, { passive: true });
     }
     U.book3d = { ready: true, pose(p) { Object.assign(state, p); ask(); }, relayout: layout, state, size };
     if (U.bookRelayout) U.bookRelayout();
-  }, undefined, () => {});
+    reveal();
+  }, undefined, giveUp);
 }
 start();

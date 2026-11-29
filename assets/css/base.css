@@ -260,7 +260,11 @@ b, strong { font-weight: 600; }
 
 /* ---- the book drawn live (book3d.js). The page-element book above stays as the fallback and as the place the book stands. ---- */
 .hero { position: relative; }
-.book-stage { position: absolute; top: 0; z-index: 3; pointer-events: none; }
+.book-stage { position: absolute; top: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
+.book-stage.is-in { opacity: 1; }
+/* while the drawn book is on its way the page-element book is held back, so the reader never sees one book swapped for another */
+.book-wait .rings-figure .book { opacity: 0; }
+.rings-figure .book { transition: opacity .3s ease; }
 .book3d { position: absolute; left: 0; top: 0; pointer-events: none; }
 .rings-figure.is-3d { perspective: none; }
 .rings-figure.is-3d .book { visibility: hidden; transform: none !important; }

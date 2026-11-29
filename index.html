@@ -22,10 +22,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English:ital@0;1&family=Spectral:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Naskh+Arabic:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=6">
+<script>try { if (document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.add('book-wait'); } catch (e) {}</script>
+<link rel="modulepreload" href="assets/vendor/three.module.min.js">
+<link rel="preload" href="assets/models/harley-book.glb?v=1" as="fetch" crossorigin>
+<link rel="preload" href="assets/models/cover.webp?v=1" as="image" crossorigin>
+<link rel="stylesheet" href="assets/css/base.css?v=7">
 <link rel="stylesheet" href="assets/css/creatures.css?v=4">
 <link rel="stylesheet" href="assets/css/codex.css?v=2">
-<link rel="stylesheet" href="assets/css/mural.css?v=2">
+<link rel="stylesheet" href="assets/css/mural.css?v=3">
 <link rel="stylesheet" href="assets/css/fig-shelf.css?v=1">
 <link rel="stylesheet" href="assets/css/fig-board.css?v=1">
 <link rel="stylesheet" href="assets/css/fig-pretext.css?v=1">
@@ -355,6 +359,7 @@
       <p>&ldquo;There are so many interpretations of it&hellip; the sun god all the warriors of Elbaph believe in has a different personality depending on who tells the story!!&rdquo;</p>
       <footer>Saul, on the Harley &middot; <cite>One Piece</cite>, chapter 1138</footer>
     </blockquote>
+    <p class="mural-credit">Murals after the Elbaph mural in Eiichiro Oda&rsquo;s <cite>One Piece</cite></p>
     </div>
   </section>
 
@@ -445,7 +450,7 @@
 <script src="assets/js/main.js?v=38"></script>
 <script src="assets/js/creatures.js?v=4"></script>
 <script src="assets/js/ink.js?v=1"></script>
-<script src="assets/js/mural.js?v=2"></script>
+<script src="assets/js/mural.js?v=3"></script>
 <script src="assets/js/library.js?v=1"></script>
 <script src="assets/js/board.js?v=3"></script>
 <script src="assets/js/field.js?v=3"></script>
@@ -454,6 +459,6 @@
 <script src="assets/js/screening.js?v=3"></script>
 <script src="assets/js/story.js?v=6"></script>
 <script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js" } }</script>
-<script type="module" src="assets/js/book3d.js?v=3"></script>
+<script type="module" src="assets/js/book3d.js?v=5"></script>
 </body>
 </html>
