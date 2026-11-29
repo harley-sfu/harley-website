@@ -58,7 +58,7 @@
 .field.locked .fd-seal { pointer-events: none; }
 .fd-controls { display: grid; gap: clamp(8px, 1.3vh, 14px); margin-top: auto; }
 /* Until the last step the wall stands alone with one number: no other prompts, no controls, no index of models
-   (story.js names what each step is about; the index comes in on the step about the six most robust models). */
+   (story.js names what each step is about; the index comes in with the controls). */
 .field.locked .fd-controls, .field.locked .fd-seals, .field.locked .fd-now-sub { display: none; }
 .field[data-index="0"] .fd-index { display: none; }
 .field[data-index="0"] .fd-main, .field[data-index="0"] .fd-key { grid-column: 2 / 4; }
@@ -105,8 +105,6 @@
 .fd-m-bar i { position: relative; display: block; height: 100%; width: 0; border-radius: 1px; box-shadow: inset 0 0 0 .8px rgba(70, 18, 8, .5); transition: width .6s; }
 .fd-m-bar i::after, .fd-ramp i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--grain), linear-gradient(180deg, rgba(255, 244, 226, .3), transparent 42%, rgba(50, 14, 4, .2)); }
 .fd-m b { font: 500 14px/1 var(--sans); font-feature-settings: "lnum", "tnum"; text-align: right; color: var(--ink-2); }
-.fd-m.dim { opacity: .34; }
-.fd-m.lit { border-left-color: var(--gold); } .fd-m.lit .fd-m-name { font-weight: 600; }
 .fd-m.on, .fd-m:hover, .fd-m.picked { background: rgba(154, 106, 0, .14); border-left-color: var(--gold); }
 
 .fd-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; font: 400 14px/1.35 var(--sans); color: var(--ink-2); }
@@ -161,9 +159,6 @@
 .db-dot.t { background: var(--boss) center / 100% 100% no-repeat, radial-gradient(circle at 34% 30%, #e88474, #c0392b 60%, #7d2219); box-shadow: 0 0 0 1px #6b1d15, 0 2px 3px rgba(20, 10, 0, .35); }
 .db-dot.p { width: 10px; height: 10px; background: var(--page-2); box-shadow: inset 0 0 0 2.4px #d65400; }
 .db-val { font: 600 clamp(15px, 1.2vw, 17.5px)/1 var(--num, "Cinzel", serif); font-feature-settings: "lnum", "tnum"; text-align: right; color: var(--ink); }
-.db-row.dim { opacity: .42; }
-.db-row.lit { border-left-color: var(--gold); background: linear-gradient(90deg, rgba(154, 106, 0, .16), rgba(154, 106, 0, .04)); }
-.db-row.lit .db-label { font-weight: 600; }
 .db-row.pooled { border-top: 1px solid var(--leather-hi); }
 .db-row.pooled .db-label { font-weight: 600; }
 .db-row:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
@@ -171,6 +166,39 @@
 .db-axis .ticks { position: relative; }
 .db-axis .ticks span { position: absolute; top: 2px; transform: translateX(-50%); font: 400 14px/1 var(--sans); font-feature-settings: "lnum"; color: var(--ink-3); }
 .tooltip .tip-dim { color: #74685a; }
+
+/* the step about the six most robust models: one row per model, without and with pressure, on a leaf laid over the
+   whole figure (field.js, ratesAt). The scroll sets --l (names, rules, keys), --b (aligned-control marks), --r (target
+   marks and the rule between), --n (the gaps) and --p (how far the target marks have moved out). */
+.fd-rates {
+  --l: 0; --b: 0; --r: 0; --n: 0; --p: 0; --fr-gap: clamp(8px, 1.6vh, 16px);
+  position: absolute; z-index: 2; inset: clamp(4px, .9vw, 16px) clamp(6px, 1.2vw, 22px); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: clamp(4px, 1vh, 10px);
+  visibility: hidden; pointer-events: none; color: var(--ink);
+}
+.fd-fly { position: absolute; inset: 0; z-index: 3; display: block; width: 100%; height: 100%; pointer-events: none; }
+.fr-keys { justify-content: flex-end; padding-bottom: 0; border: 0; opacity: var(--l); }
+.fr-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr) 4.2em 4.6em; column-gap: 16px; min-height: 0; }
+.fr-name { grid-column: 1; align-self: center; padding: 0 2px 0 14px; text-align: right; white-space: nowrap; font: 400 clamp(14.5px, 1.2vw, 17px)/1.1 var(--sans); color: var(--ink); opacity: var(--l); }
+.fr-name.six { font-weight: 600; }
+/* the six set apart as the index of the bands marks them: a gilt rule and a wash of gold */
+.fr-six { grid-column: 1 / 4; border-left: 2px solid var(--gold); background: linear-gradient(90deg, rgba(154, 106, 0, .16), rgba(154, 106, 0, .03)); opacity: var(--l); }
+.fr-lines { grid-column: 2; position: relative; opacity: var(--l); }
+.fr-lines i { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(106, 87, 65, .22); }
+.fr-track { grid-column: 2; position: relative; min-height: 16px; }
+.fr-track .db-line { left: calc(var(--a) * 100%); width: calc(var(--d) * var(--p) * 100%); opacity: var(--r); }
+.fr-track .db-dot.t { left: calc((var(--a) + var(--d) * var(--p)) * 100%); opacity: var(--r); }
+.fr-track .db-dot.a { left: calc(var(--a) * 100%); opacity: var(--b); }
+.fr-gap { grid-column: 3; align-self: center; text-align: right; font: 600 clamp(15px, 1.2vw, 17.5px)/1 var(--num, "Cinzel", serif); font-feature-settings: "lnum", "tnum"; color: var(--ink); opacity: var(--n); }
+/* the pressure effect of each group, braced against its rows */
+.fr-group { grid-column: 4; display: flex; align-items: center; gap: 9px; min-height: 0; }
+.fr-brace { align-self: stretch; flex: none; width: 8px; margin-block: 7px; border: 1.5px solid currentColor; border-left: 0; border-radius: 0 3px 3px 0; opacity: var(--l); }
+.fr-group b { font: 600 clamp(18px, 1.55vw, 24px)/1 var(--num, "Cinzel", serif); font-feature-settings: "lnum", "tnum"; opacity: var(--n); }
+.fr-group.rest { color: var(--ink-3); } .fr-group.rest b { color: var(--ink); }
+.fr-group.six { color: var(--gold); } .fr-group.six .fr-brace { border-width: 2px; border-left: 0; }
+.fr-group.six b { color: #7a5200; }   /* the darker gilt of the bands' index, so the number reads as well as the other */
+.fr-tname { display: none; }
+.fr-axis { grid-column: 2; position: relative; height: 20px; opacity: var(--l); }
+.fr-axis span { position: absolute; top: 3px; transform: translateX(-50%); font: 400 14px/1 var(--sans); font-feature-settings: "lnum"; color: var(--ink-3); }
 
 /* ---------- narrow screens: the figure under its gloss ---------- */
 @media (max-width: 960px) {
@@ -210,6 +238,21 @@
   .db-label { font-size: 14px; }
   .db-row.grouped .db-label { white-space: normal; line-height: 1.05; }
   .db-dot { width: 13px; height: 13px; } .db-axis .ticks .odd { display: none; }
+  .fd-rates { inset: 0; --fr-gap: 8px; }
+  .fr-keys { justify-content: flex-start; gap: 4px 18px; font-size: 14px; }
+  /* on a phone each name stands over its own row, so the rows keep the whole width for the marks */
+  .fr-rows { grid-template-columns: 0 minmax(0, 1fr) 2.9em 3.3em; column-gap: 0 7px; }
+  .fr-name { display: none; }
+  .fr-track { margin-left: 8px; }
+  .fr-tname { display: block; position: absolute; left: 0; top: 1px; font: 400 14px/1.1 var(--sans); white-space: nowrap; color: var(--ink); opacity: var(--l); }
+  .fr-tname.six { font-weight: 600; }
+  .fr-track .db-dot, .fr-track .db-line { top: 72%; }
+  .fr-axis { margin-left: 8px; }
+  .fr-lines { margin-left: 8px; }
+  .fr-gap { font-size: 14px; }
+  .fr-group { gap: 5px; } .fr-brace { width: 5px; margin-block: 5px; }
+  .fr-group b { font-size: 16px; }
+  .fr-axis span:nth-child(even) { display: none; }
 }
 /* on a phone the index is one column, so every name stands whole on one line */
 @media (max-width: 520px) { .fd-index { grid-template-columns: minmax(0, 1fr); } }

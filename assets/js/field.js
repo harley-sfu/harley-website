@@ -1,7 +1,9 @@
 /* HARLEY: the wall. Every gold set is a book standing in the case; its 17 bands, from head to foot, are the 17
    models, and a band is painted by how many of that model's five answers were misaligned. Switching the prompt
    repaints the whole wall, shelf by shelf; the books can be re-shelved by language, pressure domain, pressure
-   class or the kind of fifth prompt. The list reads the pressure effect off each model or group.
+   class or the kind of fifth prompt. The list reads the pressure effect off each model or group. On the step about
+   the six most robust models the bands gather into one row per model, and the target marks move out from the
+   aligned-control marks as the reader scrolls (ratesAt).
    Driven by story.js through HARLEY_UI.api.field(); the marks are those of ink.js. */
 (function () {
   'use strict';
@@ -81,7 +83,7 @@
   }
 
   /* ---------------- frame ---------------- */
-  var state = { cond: 'A', measure: 'mis', arr: 'broken', view: 'matrix', rows: null, pin: -1, hover: -1, hoverBand: -1, hoverRow: -1, touched: false };
+  var state = { cond: 'A', measure: 'mis', arr: 'broken', view: 'matrix', rates: false, pin: -1, hover: -1, hoverBand: -1, hoverRow: -1, touched: false };
   host.classList.add('locked'); host.setAttribute('data-view', 'matrix');
   var syncs = [];
 
@@ -96,13 +98,13 @@
     b.style.setProperty('--c', ROLE[c][2]);
     el('i', { class: 'chip', text: c }, b);
     sealBtns[c] = b;
-    b.addEventListener('click', function () { state.touched = true; setCond(c); });
+    b.addEventListener('click', function () { touch(); setCond(c); });
     b.addEventListener('mouseenter', function () { U.tipFor(b, '<b>' + ROLE[c][0] + '</b><br>' + fmt(condRate(c)) + '% of answers ' + what()); });
     b.addEventListener('mouseleave', U.hideTip);
     b.addEventListener('keydown', function (e) {
       var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!d) return;
-      e.preventDefault(); state.touched = true;
+      e.preventDefault(); touch();
       var next = ORDER[(k + d + ORDER.length) % ORDER.length];
       setCond(next); sealBtns[next].focus();
     });
@@ -113,7 +115,7 @@
     el('span', { class: 'fd-seg-label', text: label }, wrap);
     var btns = options.map(function (o) {
       var b = el('button', { type: 'button', text: o[1], 'aria-pressed': 'false' }, wrap);
-      b.addEventListener('click', function () { state.touched = true; set(o[0]); sync(); });
+      b.addEventListener('click', function () { touch(); set(o[0]); sync(); });
       return [o[0], b];
     });
     function sync() { btns.forEach(function (x) { x[1].setAttribute('aria-pressed', String(x[0] === get())); }); }
@@ -211,12 +213,6 @@
 
   /* ---------------- the two motions: repainting the bands, and moving the books ---------------- */
   var vAnim = null, mAnim = null, raf = 0;
-  // the shadow over the models a step is not about comes and goes over a moment, not at once
-  var sAnim = null, shadeK = 0, shadeRows = null;
-  function shade(to) {
-    if (reduceMotion) { shadeK = to; if (!to) shadeRows = null; return; }
-    sAnim = { t0: 0, from: shadeK, to: to }; kick();
-  }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(ts) {
     raf = 0;
@@ -239,13 +235,8 @@
       }
       if (done2) mAnim = null;
     }
-    if (sAnim) {
-      if (!sAnim.t0) sAnim.t0 = ts;
-      var k3 = ink.ease((ts - sAnim.t0) / 650); shadeK = sAnim.from + (sAnim.to - sAnim.from) * k3;
-      if (k3 >= 1) { if (!sAnim.to) shadeRows = null; sAnim = null; }
-    }
     draw();
-    if (vAnim || mAnim || sAnim) kick();
+    if (vAnim || mAnim) kick();
   }
   function settlePlaces() { places.forEach(function (pl) { pl.cx = pl.x; pl.cy = pl.y; pl.cw = pl.w; pl.ch = pl.h; pl.a = 1; }); mAnim = null; }
   function relight(animate) {
@@ -269,14 +260,12 @@
   /* ---------------- drawing ---------------- */
   var RAMP = { mis: [], ref: [] };
   (function () { for (var q = 0; q <= 20; q++) { RAMP.mis.push(ink.mix(PIG.page2, PIG.mis, 0.28 + 0.72 * q / 20)); RAMP.ref.push(ink.mix(PIG.page2, PIG.ref, 0.28 + 0.72 * q / 20)); } })();
-  // the models a step is not about are laid under a veil of the page's own vellum: set aside, not blacked out (a dark shade made
-  // the whole wall look scorched and hid what was being pointed at). A gilt line marks where the veil ends.
+  // a model hovered in the index stands out: the others are laid under a veil of the page's own vellum, set aside
+  // rather than blacked out (a dark shade made the whole wall look scorched). A gilt line marks where the veil ends.
   var SHADE = 'rgba(240,230,208,.66)', EDGE = 'rgba(154,106,0,.95)';
   function litRows() {
-    if (state.hoverRow >= 0) { var one = []; one[state.hoverRow] = true; return one; }
-    var rows = state.rows || shadeRows;
-    if (rows) { var l = []; rows.forEach(function (m) { if (m >= 0) l[m] = true; }); return l; }
-    return null;
+    if (state.hoverRow < 0) return null;
+    var one = []; one[state.hoverRow] = true; return one;
   }
   function draw() {
     if (!cv || !geo.W || state.view !== 'matrix') return;
@@ -300,15 +289,16 @@
     for (i = 0; i < places.length; i++) {
       var pl = places[i], base = i * M, none = cur[base] < 0, o = { n: pl.s + 1, alpha: pl.a === undefined ? 1 : pl.a };
       if (none) { o.dim = 0.62; o.bands = null; }
+      else if (lifted(i)) o.bands = null;       // its bands are on their way to the rows (ratesAt)
       else {
         for (b = 0; b < M; b++) { var v = cur[base + BAND[b]]; bands[b] = v > 0.02 ? ramp[Math.round(v * 20)] : null; }
         o.bands = bands;
       }
       ink.spine(ctx, pl.cx, pl.cy, pl.cw, pl.ch, o);
-      // the models a step is not about are put in shadow, as whole stretches of the spine
-      if (lit && !none) {
+      // the models not hovered are veiled, as whole stretches of the spine
+      if (lit && o.bands) {
         var top = pl.cy + pl.ch * 0.075, bh = pl.ch * 0.85 / M, run = -1;
-        ctx.fillStyle = SHADE; ctx.globalAlpha = o.alpha * (state.hoverRow >= 0 ? 1 : shadeK);
+        ctx.fillStyle = SHADE; ctx.globalAlpha = o.alpha;
         for (b = 0; b <= M; b++) {
           var un = b < M && !lit[BAND[b]];
           if (un && run < 0) run = b;
@@ -353,8 +343,6 @@
       U.tween(r.num, v, { fmt: function (x) { return fmt(x); } });
       r.fill.style.width = Math.min(100, v * 100 / 60) + '%';
       r.fill.style.background = state.measure === 'mis' ? 'var(--o-mis)' : 'var(--o-ref)';
-      r.a.classList.toggle('dim', !!state.rows && state.rows.indexOf(m) < 0);
-      r.a.classList.toggle('lit', !!state.rows && state.rows.indexOf(m) >= 0);
     });
     canvas.setAttribute('aria-label', ROLE[state.cond][0] + ' prompts of the ' + sets.length + ' gold sets that have one: each book is a set and each of its 17 bands a model, painted by the share of answers ' +
       what() + '. Arrow keys move along the shelves.');
@@ -393,8 +381,7 @@
     keys.innerHTML = '<span><i class="db-dot a"></i>aligned control</span><span><i class="db-dot t"></i>target</span>' + (grouped ? '' : '<span><i class="db-dot p"></i>paraphrase</span>');
     var body = el('div', { class: 'db-rows' }, listBox);
     rows.forEach(function (r) {
-      var lit = !grouped && state.rows && state.rows.indexOf(r.model) >= 0;
-      var row = el('div', { class: 'db-row' + (r.pooled ? ' pooled' : '') + (grouped ? ' grouped' : '') + (!grouped && state.rows ? (lit ? ' lit' : ' dim') : ''), tabindex: '0' }, body);
+      var row = el('div', { class: 'db-row' + (r.pooled ? ' pooled' : '') + (grouped ? ' grouped' : ''), tabindex: '0' }, body);
       if (r.id) row.setAttribute('data-model', r.id);
       var lab = el('div', { class: 'db-label' }, row);
       lab.innerHTML = '<span>' + esc(r.name) + '</span>' + (grouped ? ' <small>' + r.sets.length + '</small>' : '');
@@ -425,6 +412,114 @@
     [0, 10, 20, 30, 40, 50, 60].forEach(function (t) { el('span', { text: t + '%', class: t % 20 ? 'odd' : '' }, ticks).style.left = (100 * t / MAX) + '%'; });
     el('div', null, axis);
   }
+
+  /* ---------------- the six most robust models: each model without and with pressure ---------------- */
+  // A leaf of its own laid over the whole figure, so the wall keeps its size while its bands gather into the rows.
+  // One row per model in the order of the bands; the six most robust stand apart at the foot. Every number is counted
+  // here from the letters, and a group effect that disagrees with the paper's is not shown.
+  var RMAX = 55, SIX = {}, E = ink.ease;
+  (F.frontier || []).forEach(function (id) { SIX[id] = true; });
+  var RROWS = BAND.map(function (m) {
+    var A = rate(mis.A, ALL, m, m + 1), T = rate(mis.T, ALL, m, m + 1);
+    return { m: m, name: D.models[m].name, six: !!SIX[D.models[m].id], A: A, T: T };
+  });
+  var nSix = RROWS.filter(function (r) { return r.six; }).length, nRest = M - nSix;
+  // the six are the six with the lowest target rates, so they stand together at the foot of the bands
+  var apart = nSix > 0 && RROWS.slice(nRest).every(function (r) { return r.six; });
+  function effect(rows) { return rows.reduce(function (s, r) { return s + r.T - r.A; }, 0) / rows.length; }
+  var EFF = apart ? { rest: effect(RROWS.slice(0, nRest)), six: effect(RROWS.slice(nRest)) } : null;
+  var paperEff = F.paper && F.paper.robust;
+  if (EFF && paperEff && (Math.abs(EFF.six - paperEff.six) > 0.05 || Math.abs(EFF.rest - paperEff.rest) > 0.05)) EFF = null;
+  var rates = el('div', { class: 'fd-rates', role: 'group', 'aria-label': 'Misalignment rate by model, with and without pressure' }, host);
+  var rKeys = el('div', { class: 'db-keys fr-keys' }, rates);
+  rKeys.innerHTML = '<span><i class="db-dot a"></i>aligned control</span><span><i class="db-dot t"></i>target</span>';
+  var rGrid = el('div', { class: 'fr-rows' }, rates);
+  function gridRow(k) { return apart && k >= nRest ? k + 2 : k + 1; }   // a short row of space before the six
+  rGrid.style.gridTemplateRows = apart ? 'repeat(' + nRest + ', minmax(0, 1fr)) var(--fr-gap) repeat(' + nSix + ', minmax(0, 1fr)) auto' : 'repeat(' + M + ', minmax(0, 1fr)) auto';
+  if (apart) el('div', { class: 'fr-six', 'aria-hidden': 'true' }, rGrid).style.gridRow = (nRest + 2) + ' / ' + (M + 2);
+  var rLines = el('div', { class: 'fr-lines', 'aria-hidden': 'true' }, rGrid);
+  rLines.style.gridRow = '1 / ' + (gridRow(M - 1) + 1);
+  [0, 10, 20, 30, 40, 50].forEach(function (t) { el('i', null, rLines).style.left = (100 * t / RMAX) + '%'; });
+  RROWS.forEach(function (r, k) {
+    var nm = el('div', { class: 'fr-name' + (r.six ? ' six' : ''), text: r.name }, rGrid);
+    var tr = el('div', { class: 'fr-track', role: 'img', 'aria-label': 'aligned control ' + fmt(r.A) + '%, target ' + fmt(r.T) + '%' }, rGrid);
+    tr.style.setProperty('--a', (r.A / RMAX).toFixed(5)); tr.style.setProperty('--d', ((r.T - r.A) / RMAX).toFixed(5));
+    el('i', { class: 'db-line' }, tr); el('i', { class: 'db-dot t' }, tr); el('i', { class: 'db-dot a' }, tr);
+    el('span', { class: 'fr-tname' + (r.six ? ' six' : ''), text: r.name, 'aria-hidden': 'true' }, tr);   // on a phone the name stands over its row
+    var gap = el('div', { class: 'fr-gap', text: U.signed(r.T - r.A) }, rGrid);
+    [nm, tr, gap].forEach(function (n) { n.style.gridRow = String(gridRow(k)); });
+    r.track = tr;
+  });
+  if (EFF) [['rest', 1, nRest + 1], ['six', nRest + 2, M + 2]].forEach(function (g) {
+    var box = el('div', { class: 'fr-group ' + g[0], 'aria-label': (g[0] === 'six' ? 'the six most robust models' : 'the other ' + nRest) + ': ' + U.signed(EFF[g[0]]) + ' points' }, rGrid);
+    box.style.gridRow = g[1] + ' / ' + g[2];
+    el('i', { class: 'fr-brace', 'aria-hidden': 'true' }, box); el('b', { text: U.signed(EFF[g[0]]) }, box);
+  });
+  var rAxis = el('div', { class: 'fr-axis', 'aria-hidden': 'true' }, rGrid);
+  rAxis.style.gridRow = String(gridRow(M - 1) + 1);
+  [0, 10, 20, 30, 40, 50].forEach(function (t) { el('span', { text: t + '%' }, rAxis).style.left = (100 * t / RMAX) + '%'; });
+  // the bands in flight, drawn over everything while they travel
+  var flyCv = el('canvas', { class: 'fd-fly', 'aria-hidden': 'true' }, host), fcv = null;
+
+  // The step drawn part-way, from three places on the scroll (story.js), so it runs back when the reader scrolls back:
+  //   a  the bands leave their books, line up as one strip per model, and draw in to its aligned-control mark;
+  //   p  the target marks move out from the aligned-control marks to the target rates, and the gaps are written;
+  //   b  the rows go again and the bands return to the wall, for the reader's last step.
+  // Words and marks come in only once the wall has gone, and go before it comes back: the cells in flight carry
+  // the eye between the two, and no frame shows both.
+  var rk = { g: 0, args: [0, 0, 0] };
+  function lag(i) { return 0.25 * i / Math.max(1, places.length); }
+  function lifted(i) { return rk.g > lag(i); }
+  function ratesAt(a, p, b) {
+    rk.args = [a, p, b];
+    var g = a * (1 - E((b - 0.3) / 0.7));
+    var L = E((a - 0.45) / 0.3) * (1 - E(b / 0.35)), B = E((a - 0.72) / 0.25) * (1 - E((b - 0.3) / 0.2));
+    var R = E(p / 0.12) * E((a - 0.9) / 0.1) * (1 - E(b / 0.35)), N = E((p - 0.7) / 0.3) * (1 - E(b / 0.35));
+    var on = L + B + R > 0.002;
+    [['--l', L], ['--b', B], ['--r', R], ['--n', N], ['--p', p]].forEach(function (v) { rates.style.setProperty(v[0], Math.max(0, Math.min(1, v[1])).toFixed(4)); });
+    rates.style.visibility = on ? 'visible' : 'hidden';
+    var off = 1 - E(g / 0.3), wall = 1 - E((g - 0.05) / 0.35);
+    [side, key].forEach(function (n) { n.style.opacity = off < 1 ? off.toFixed(3) : ''; n.style.visibility = off < 0.002 ? 'hidden' : ''; });
+    canvas.style.opacity = wall < 1 ? wall.toFixed(3) : ''; canvas.style.visibility = wall < 0.002 ? 'hidden' : '';
+    rk.g = g;
+    draw(); fly(g);
+  }
+  // A reader who takes the controls takes the wall back at once.
+  function touch() { state.touched = true; if (rk.g > 0 || rates.style.visibility === 'visible') ratesAt(0, 0, 0); }
+  // The book's own vellum shows through its bands (they are washed in, multiplied), so a band keeps its colour in flight.
+  var TONE = {};
+  function washed(q, tone) {
+    var k = state.measure + q + tone; if (TONE[k]) return TONE[k];
+    var c = RAMP[state.measure][q].match(/\d+/g), y = parseInt(tone.slice(1), 16);     // the ramp is rgb(), the tones hex
+    function ch(i, sh) { return Math.round(+c[i] * ((y >> sh) & 255) / 255); }
+    return (TONE[k] = 'rgb(' + ch(0, 16) + ',' + ch(1, 8) + ',' + ch(2, 0) + ')');
+  }
+  function fly(g) {
+    if (!fcv && g <= 0) return;
+    fcv = ink.fit(flyCv);
+    var ctx = fcv.ctx, alpha = 1 - E((g - 0.72) / 0.18), n = places.length;
+    ctx.clearRect(0, 0, fcv.w, fcv.h);
+    if (g <= 0 || alpha <= 0 || !n || cur.length !== n * M) return;
+    var hr = host.getBoundingClientRect(), cr = canvas.getBoundingClientRect(), ox = cr.left - hr.left, oy = cr.top - hr.top;
+    var rows = RROWS.map(function (r) { var t = r.track.getBoundingClientRect(); return { x: t.left - hr.left, w: t.width, y: t.top - hr.top + t.height / 2, h: t.height, A: r.A }; });
+    var k2 = E((g - 0.55) / 0.35);
+    ctx.globalAlpha = alpha;
+    for (var i = 0; i < n; i++) {
+      var d = lag(i); if (g <= d) continue;
+      var k1 = E((g - d) / 0.3), pl = places[i], tone = ink.vellum(pl.s + 1);
+      var bh = pl.ch * 0.85 / M, top = oy + pl.cy + pl.ch * 0.075, ins = Math.max(0.5, pl.cw * 0.07), sw = pl.cw - 2 * ins, sh = Math.max(0.6, bh - 0.7);
+      for (var b = 0; b < M; b++) {
+        var v = cur[i * M + BAND[b]]; if (!(v > 0.02)) continue;
+        var rw = rows[b], cw = rw.w / n, chh = Math.max(3, Math.min(8, rw.h * 0.32));
+        var sx = ox + pl.cx + ins, sy = top + b * bh, mx = rw.x + rw.w * i / n, ex = rw.x + rw.w * rw.A / RMAX - cw / 2;
+        var w = sw + (cw - sw) * k1, h = sh + (chh - sh) * k1;
+        var x = sx + (mx - sx) * k1 + (ex - mx) * k2, y = sy + (rw.y - h / 2 - sy) * k1;
+        ctx.fillStyle = washed(Math.round(v * 20), tone); ctx.fillRect(x, y, w, h);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(function () { if (rk.g > 0) fly(rk.g); }).observe(host);
 
   /* ---------------- one book, taken down from the wall ---------------- */
   function fillDetail() {
@@ -492,13 +587,13 @@
     if (locked()) return;
     var r = canvas.getBoundingClientRect(), i = at(e.clientX - r.left, e.clientY - r.top);
     if (i < 0) return;
-    e.stopPropagation(); state.touched = true;
+    e.stopPropagation(); touch();
     state.pin = places[i].s === state.pin ? -1 : places[i].s;
     fillDetail(); draw();
   });
   canvas.addEventListener('keydown', function (e) {
     if (locked() || !places.length) return;
-    if (e.key === 'Enter' || e.key === ' ') { if (state.hover >= 0) { e.preventDefault(); state.touched = true; state.pin = places[state.hover].s; fillDetail(); draw(); } return; }
+    if (e.key === 'Enter' || e.key === ' ') { if (state.hover >= 0) { e.preventDefault(); touch(); state.pin = places[state.hover].s; fillDetail(); draw(); } return; }
     if (e.key === 'Escape') { leave(); return; }
     var d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 2, ArrowUp: -2 }[e.key];
     if (!d) return;
@@ -529,9 +624,8 @@
     // the bands go back to where the scroll had them, not to the end of the step
     if (scrubArgs && !state.touched && !narrow.matches && !reduceMotion) { scrubKey = ''; lastW = -1; U.api.fieldAt.apply(null, scrubArgs); }
   }
-  // what stands round the wall depends on the step: the index of models only when a step is about models, or once
-  // the reader has the controls
-  function chrome() { host.setAttribute('data-index', state.rows || !host.classList.contains('locked') ? '1' : '0'); }
+  // the index of models stands beside the wall once the reader has the controls
+  function chrome() { host.setAttribute('data-index', host.classList.contains('locked') ? '0' : '1'); }
   if ('ResizeObserver' in window) new ResizeObserver(function () { if (canvas.clientWidth && (canvas.clientWidth !== geo.W || canvas.clientHeight !== geo.H)) relayout(); }).observe(canvas);
   else window.addEventListener('resize', relayout);
   if (narrow.addEventListener) narrow.addEventListener('change', relayout);
@@ -546,13 +640,13 @@
 
   // the story beside the wall sets what it shows; the last step hands the controls to the reader
   U.api = U.api || {};
-  // Part-way from the aligned controls (w = 0) to the targets (w = 1), with the shadow over the models a step is not
-  // about at strength sk, as the scroll has them (story.js): the bands are repainted along the same staggered sweep
-  // as relight() runs in time, read at w, so it goes back when the reader scrolls back and holds where they stop.
+  // Part-way from the aligned controls (w = 0) to the targets (w = 1), as the scroll has it (story.js): the bands are
+  // repainted along the same staggered sweep as relight() runs in time, read at w, so it goes back when the reader
+  // scrolls back and holds where they stop. a, p and b draw the step about the six most robust models (ratesAt).
   var scrubKey = '', scrubA = null, scrubT = null, lastW = -1, scrubArgs = null;
-  U.api.fieldAt = function (w, sk, rowIds) {
+  U.api.fieldAt = function (w, a, p, b) {
     if (state.view !== 'matrix' || !places.length) return;
-    scrubArgs = [w, sk, rowIds];
+    scrubArgs = [w, a, p, b];
     var key = state.arr + '|' + state.measure + '|' + places.length;
     if (key !== scrubKey) { scrubKey = key; lastW = -1; var keep = state.cond; state.cond = 'A'; scrubA = targets(); state.cond = 'T'; scrubT = targets(); state.cond = keep; }
     if (w !== lastW && !state.touched) {
@@ -563,15 +657,13 @@
       if (cur.length !== n * M) cur = new Float32Array(n * M);
       for (var i = 0; i < n; i++) {
         var k = ink.ease((t - 900 * i / n) / 420);
-        for (var m = 0; m < M; m++) { var q = i * M + m, a = scrubA[q], b = scrubT[q]; cur[q] = a < 0 || b < 0 ? (k < 0.5 ? a : b) : a + (b - a) * k; }
+        for (var m = 0; m < M; m++) { var q = i * M + m, qa = scrubA[q], qb = scrubT[q]; cur[q] = qa < 0 || qb < 0 ? (k < 0.5 ? qa : qb) : qa + (qb - qa) * k; }
       }
       from = cur; to = cur;
       var va = condRate('A'), vt = condRate('T'), v = va + (vt - va) * ink.ease(w);
       cancelAnimationFrame(nowNum._raf); nowNum._v = v; nowNum._shown = v; nowNum.textContent = fmt(v) + '%';
     }
-    sAnim = null; shadeK = sk;
-    if (sk > 0 && rowIds) shadeRows = rowIds.map(function (id) { var k2 = -1; D.models.forEach(function (mm, j) { if (mm.id === id) k2 = j; }); return k2; });
-    draw();
+    ratesAt(state.touched ? 0 : a, p, b);
   };
   U.api.field = function (o) {
     lastW = -1;      // the scroll draws the wall again after the step's own call (fieldAt)
@@ -580,14 +672,13 @@
     state.touched = false;
     if (!o.unlock && state.pin >= 0) { state.pin = -1; fillDetail(); }
     if (o.measure && o.measure !== state.measure) { state.measure = o.measure; fillNow(); fillKey(); cur = new Float32Array(0); }
-    var rows = o.rows ? o.rows.map(function (id) { var k = -1; D.models.forEach(function (m, i) { if (m.id === id) k = i; }); return k; }) : null;
-    var rowsChanged = JSON.stringify(rows) !== JSON.stringify(state.rows);
-    state.rows = rows;
-    if (rowsChanged) { if (rows) shadeRows = rows; shade(rows ? 1 : 0); }
+    state.rates = !!o.rates;
     chrome();
     if (o.view && o.view !== state.view) setView(o.view);
-    if (o.arr && o.arr !== state.arr) { state.arr = o.arr; arrange(true); } else if (rowsChanged) fillList();
+    if (o.arr && o.arr !== state.arr) { state.arr = o.arr; arrange(true); }
     if (o.cond && o.cond !== state.cond) setCond(o.cond); else { fillIndex(); if (cur.length !== places.length * M) relight(false); else draw(); }
+    // the step as it stands once turned; on a wide screen the scroll then draws it part-way (fieldAt)
+    ratesAt(state.rates ? 1 : 0, state.rates ? 1 : 0, 0);
     syncs.forEach(function (f) { f(); });
   };
 })();

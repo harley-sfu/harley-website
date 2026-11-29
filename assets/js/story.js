@@ -197,7 +197,7 @@
     pressure: [
       function () { field({ cond: 'A' }); },
       function () { field({ cond: 'T' }); },
-      function () { field({ rows: F.frontier }); },
+      function () { field({ rates: true }); },
       function () { field({ unlock: true }); }
     ],
     pretext: [
@@ -236,7 +236,9 @@
     });
   }
   var libraryAt = same(function (a, b, f) { if (A.libraryAt) A.libraryAt(a, b, f); });
-  var fieldAt = same(function (cond, shade) { if (A.fieldAt) A.fieldAt(cond, shade, F.frontier); });
+  // the pressure wall: repainted from aligned controls to targets (w); its bands gathered into one row per model (a),
+  // the target marks moving out from the aligned-control marks (p), and the rows given back to the wall (b)
+  var fieldAt = same(function (w, a, p, b) { if (A.fieldAt) A.fieldAt(w, a, p, b); });
   // one leaf goes before the other comes, so the two are never read through each other
   var panesAt = same(function (f1, f2) { panes({ ladder: 1 - ease(2 * f1) + ease(2 * f2 - 1), fate: ease(2 * f1 - 1) * (1 - ease(2 * f2)) }); });
   var fateAt = same(function (g) { if (A.fateAt) A.fateAt(g); });
@@ -245,7 +247,7 @@
   var behAt = same(function (f) { if (A.behAt) A.behAt({ mode: 'group', k: 6 }, { mode: 'model', m: modelIndex['gemma-4-12b-it'] }, f); });
   var SCRUB = {
     library: function (x) { if (x < 1.5) libraryAt(0, 3, span(x, 1)); else libraryAt(3, 4, span(x, 2)); },
-    pressure: function (x) { fieldAt(span(x, 1), span(x, 2) * (1 - span(x, 3))); },
+    pressure: function (x) { fieldAt(span(x, 1), ease((x - 1.72) / 0.42), ease((x - 2.1) / 0.36), span(x, 3)); },
     pretext: function (x) { panesAt(span(x, 1), span(x, 2)); fateAt(clamp((x - 1) / 0.55)); ladderAt(x < 1.5 ? 'jref' : 'href'); },
     behaviours: function (x) { behAt(span(x, 1)); },
     screening: function (x) { screenAt(span(x, 1)); }
