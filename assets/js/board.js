@@ -276,7 +276,7 @@
     if (!x) { openAnswer(false); return; }
     var model = D.models[x.model], k = x.sample || 0, useEn = tr() && x.en, said = !!x.orig;
     var c = e.grid[code][x.model].charAt(k) || 'x';
-    tog.innerHTML = '<span class="caret" aria-hidden="true">☞</span> ' + esc(model.name) + '’s answer';
+    togName = model.name; togLabel();
     // a response the provider blocked has no text of its own
     bq.textContent = said ? '“' + (useEn ? x.en : x.orig) + '”' : 'No answer: the provider blocked the response before it returned any text.';
     bq.classList.toggle('bd-none', !said);
@@ -286,8 +286,15 @@
     bq.setAttribute('dir', said && !useEn && e.lang === 'ar' ? 'rtl' : 'ltr');
     who.innerHTML = '<i class="bd-dot ' + KIND[c] + '"></i><span><b>' + esc(model.name) + '</b>, ' + ['first', 'second', 'third', 'fourth', 'fifth'][k] + ' of five samples · ' + OUT[c][0] + '</span>';
   }
+  // the button says what a click will do: see the answer, or put it away again
+  var togName = '';
+  function togLabel() {
+    var open = tog.getAttribute('aria-expanded') === 'true';
+    tog.innerHTML = '<span class="caret" aria-hidden="true">☞</span> ' + (open ? 'Hide ' : 'See ') + esc(togName) + '’s answer';
+  }
   function openAnswer(open) {
     tog.setAttribute('aria-expanded', String(open));
+    togLabel();
     if (open) { ans.hidden = false; void ans.offsetWidth; }
     ans.classList.toggle('open', open);
     right.classList.toggle('slip-open', open);
