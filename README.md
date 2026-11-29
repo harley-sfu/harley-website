@@ -4,6 +4,12 @@ Static project page for **HARLEY**, the user-pressure benchmark (paper: *Single-
 
 The theme is the Harley of Elbaph: the page is the book itself, kept by an owl in the giants' library, with chapters named after the three "worlds" and a *Translate* toggle for the non-English sets.
 
+## Theme credit
+
+The chapter paintings are fan art based on the Elbaph mural in [chapter 1138](https://shonenjumpplus.com/episode/17107094909745422103) of Eiichiro Oda's *One Piece*, published by Shueisha. The sailing illustration depicts the Thousand Sunny approaching Elbaph. Biblo, the owl librarian, inspired the site's logo. We created the illustrations, logo, and book model for this site.
+
+This independent research project has no affiliation with or endorsement from the *One Piece* rights holders.
+
 ## Run locally
 
 ```bash
@@ -45,7 +51,7 @@ Where things live:
 - `biblo.js` (with `biblo.css`) draws Biblo, the owl who keeps the library, live on a canvas: seated behind his desk on the opener of the verses (the `library` scene leaves a slot for him), asleep beside the tree at the end (`tree` scene), and leaning in from the edge of the page when the owl library and the first world first pin. His head is the logo owl as path data; the lids, the seated body and the pen are ported from the scrapped explainer film. With reduced motion, or on a narrow screen, he holds still, and the guide stays away on a narrow screen.
 - `base.css` is the room and the closed book (tokens, type, top bar, hero, cover). `codex.css` is everything inside the book, with the layout contract for pinned chapters at its head (`data-layout="full" | "plate" | "spread"`). `mural.css` and `fig-*.css` belong to the murals and figures.
 
-- The murals of the three worlds are three sections of one wall painting, after the Elbaph mural in Eiichiro Oda's *One Piece*: redrawn by hand from study of it, with nothing traced or copied from the stills. `tools/mural/` is the studio: `hand/` is the pen of the scrapped release video (the wandering line, the marker washes, its giants and longships), `wall.js` the glowing wall and the things all three sections share, and `world-1.js` to `world-3.js` one section each. `node tools/mural/render.mjs` (with `NODE_PATH` pointing at a `node_modules` that has `playwright-core`, and Chrome installed) paints them and writes `assets/img/mural/world-N.webp`; add `--solo --png DIR` to get a beast on its own for checking. The page loads only the images.
+- The chapter paintings are fan art based on the Elbaph mural in chapter 1138 of Eiichiro Oda's *One Piece*. `tools/mural/` is the studio: `hand/` is the pen of the scrapped release video (the wandering line, the marker washes, its giants and longships), `wall.js` the glowing wall and the things all three sections share, and `world-1.js` to `world-3.js` one section each. `node tools/mural/render.mjs` (with `NODE_PATH` pointing at a `node_modules` that has `playwright-core`, and Chrome installed) paints them and writes `assets/img/mural/world-N.webp`; add `--solo --png DIR` to get a beast on its own for checking. The page loads only the images.
 - The book on the cover is a 3D model drawn live. `tools/book/` holds its sources: `tooling.py` draws the cover's tooling map; `scene.py` (Blender 4.5: `blender -b -P tools/book/scene.py -- tools/book/out export=assets/models`) models the binding, develops its materials, bakes them and exports `assets/models/harley-book.glb`; `textures.py` gives the baked surfaces the drawn treatment. `assets/js/book3d.js` (three.js, vendored in `assets/vendor/`) loads the model and draws it in the page's manner: three flat tones under one lamp, ruled hatching, a pen outline. The rings and the eight links stay page elements, laid on the medallion in perspective. Without WebGL the page-element book built in `story.js` is shown instead.
 
 House rules: the text of every step, title page and caption is taken from the paper's own sentences. Capitals are for the HARLEY wordmark only. One idea per screen: a step shows what its sentence is about and nothing else, and controls appear only at a chapter's last step.

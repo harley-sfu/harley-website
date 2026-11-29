@@ -76,8 +76,5 @@
   }
   .opener .mural.wall.top ~ .opener-inner { margin-top: calc(95vw - 34px); }
 }
-/* the credit for the walls, under Saul's line in the conclusion */
-.mural-credit { position: relative; z-index: 2; margin: 14px 0 0; font: 500 15px/1.4 var(--sans); color: var(--gold); opacity: .78; }
-.mural-credit cite { font-style: italic; }
 @media (prefers-reduced-motion: reduce) { .m-layer { transform: none; } }
 @media (prefers-reduced-motion: reduce) and (min-width: 701px) { .m-wall img { transform: translate3d(0, -50%, 0); } }
