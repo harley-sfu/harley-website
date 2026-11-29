@@ -44,6 +44,8 @@ Where things live:
 - `main.js` keeps the page chrome, the rings and the helpers the figures share (`window.HARLEY_UI`). `mural.js` draws the six murals. `creatures.js` sails the Sunny along the top bar and sends the serpent round the rings.
 - `base.css` is the room and the closed book (tokens, type, top bar, hero, cover). `codex.css` is everything inside the book, with the layout contract for pinned chapters at its head (`data-layout="full" | "plate" | "spread"`). `mural.css` and `fig-*.css` belong to the murals and figures.
 
+- The book on the cover is a 3D model drawn live. `tools/book/` holds its sources: `tooling.py` draws the cover's tooling map; `scene.py` (Blender 4.5: `blender -b -P tools/book/scene.py -- tools/book/out export=assets/models`) models the binding, develops its materials, bakes them and exports `assets/models/harley-book.glb`; `textures.py` gives the baked surfaces the drawn treatment. `assets/js/book3d.js` (three.js, vendored in `assets/vendor/`) loads the model and draws it in the page's manner: three flat tones under one lamp, ruled hatching, a pen outline. The rings and the eight links stay page elements, laid on the medallion in perspective. Without WebGL the page-element book built in `story.js` is shown instead.
+
 House rules: the text of every step, title page and caption is taken from the paper's own sentences. Capitals are for the HARLEY wordmark only. One idea per screen: a step shows what its sentence is about and nothing else, and controls appear only at a chapter's last step.
 
 ## Rebuilding the data
