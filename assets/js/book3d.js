@@ -18,7 +18,7 @@ const rad = d => d * Math.PI / 180;
 /* ---- what every surface shares: the lamp's light reduced to three tones, ruled hatching in the dark ones ---- */
 const HAND = /* glsl */`
   uniform vec3 uShade; uniform float uHatch; uniform float uSpec; uniform vec3 uHi; uniform float uPx; uniform vec3 uLampView;
-  uniform sampler2D uMask; uniform float uGold; uniform float uStreak; uniform float uUnit;
+  uniform sampler2D uMask; uniform float uGold; uniform float uStreak; uniform float uUnit; uniform sampler2D uTitle; uniform float uTitleAmt;
   varying vec3 vObj; varying vec3 vObjN;
   float hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453), b = fract(sin(dot(i + vec2(1., 0.), vec2(127.1, 311.7))) * 43758.5453),
@@ -39,7 +39,7 @@ const SHADE = /* glsl */`
     // where we are on the surface itself, in the pixels it has at rest: what is drawn on the book stays on the book as it turns
     vec3 an = abs(vObjN);
     vec2 px = (an.z >= an.x && an.z >= an.y ? vObj.xy : (an.x >= an.y ? vObj.zy : vObj.xz)) * uUnit;
-    float t = lit + (hn(px * .035) - .5) * .10;
+    float t = lit + (hn(px * .05) - .5) * .022;                                      // the edge of a tone wanders a little; it never makes patches
     float band = .5 * smoothstep(.20, .23, t) + .5 * smoothstep(.52, .55, t);
     vec3 col = diffuseColor.rgb * mix(uShade, vec3(1.), band);
     col *= 1. + uStreak * (hn(vec2(px.x * .012, px.y * .19)) - .5);                 // the streak of the marker
@@ -48,6 +48,10 @@ const SHADE = /* glsl */`
     #ifdef USE_MAP
       float gold = texture2D(uMask, vMapUv).r * uGold;
       col = mix(col, uHi, gold * step(.42, pow(max(dot(normal, Hh), 0.), 14.) + (hn(px * .6) - .5) * .25) * step(.2, lit) * .85);
+    #endif
+    #ifdef USE_MAP
+      vec4 ti = texture2D(uTitle, vMapUv) * uTitleAmt;                               // the title is written on the leaf itself
+      col = mix(col, vec3(.016, .009, .005), ti.r); col = mix(col, vec3(.32, .16, .0), ti.g);
     #endif
     col = mix(col, uHi, step(.5, sp) * uSpec);
     vec3 ink = vec3(.016, .008, .004);
@@ -80,7 +84,7 @@ function start() {
   if (!renderer.capabilities.isWebGL2) return wait();
   renderer.setClearColor(0x000000, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 100, 6000);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 800, 2600);      // a tight range: depth is spent on the book, not on empty air
   const holder = new THREE.Group(); scene.add(holder);
   const lamp = new THREE.SpotLight(0xffffff, Math.PI, 0, rad(24), .85, 0); lamp.castShadow = true;
   lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 1.2;
@@ -97,14 +101,30 @@ function start() {
     return t;
   }
   const mask = load('cover-mask.webp', false);
+  // the wordmark on the first leaf, written into the leaf's own surface so the cover hides it and the lamp shades it
+  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
+  const title = { amt: { value: 1 }, tex: null, cv: document.createElement('canvas') };
+  title.cv.width = 800; title.cv.height = 1200; title.tex = new THREE.CanvasTexture(title.cv); title.tex.flipY = false; title.tex.colorSpace = THREE.NoColorSpace; title.tex.anisotropy = 8;
+  function writeTitle() {
+    const c = title.cv.getContext('2d'), cx = 396, cy = 596;
+    c.fillStyle = '#000'; c.fillRect(0, 0, 800, 1200);
+    c.fillStyle = '#f00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 60px Cinzel, "Trajan Pro", serif';
+    const word = 'HARLEY', gap = 10; let w = 0; for (const ch of word) w += c.measureText(ch).width + gap; w -= gap;
+    let x = cx - w / 2; for (const ch of word) { const cw = c.measureText(ch).width; c.fillText(ch, x + cw / 2, cy); x += cw + gap; }
+    c.strokeStyle = '#0f0'; c.lineWidth = 3;                                  // the knot under it: a chain of eight links
+    for (let i = 0; i < 8; i++) { c.beginPath(); c.ellipse(cx - 84 + i * 24, cy + 62, 15, 8, 0, 0, Math.PI * 2); c.stroke(); }
+    title.tex.needsUpdate = true; ask();
+  }
   function material(kind) {
     const L = LOOK[kind] || LOOK.leather;
     const m = new THREE.MeshLambertMaterial({ color: L.map ? 0xffffff : L.color, side: kind === 'ribbon' ? THREE.DoubleSide : THREE.FrontSide });
     if (L.map) m.map = load(L.map, true);
+    if (kind === 'face' || kind === 'vellum' || kind === 'leaf' || kind === 'turnin') { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; }   // a sheet laid on a board always wins over the board
     if (L.normal) { m.normalMap = load(L.normal, false); m.normalScale = new THREE.Vector2(1.6, 1.6); }
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, shared, { uShade: { value: umber(L.shade) }, uHatch: { value: L.hatch }, uSpec: { value: L.spec || 0 },
-        uHi: { value: new THREE.Color(L.hi || '#f1e3c0') }, uMask: { value: mask }, uGold: { value: L.gold || 0 }, uStreak: { value: L.streak === undefined ? .12 : L.streak } });
+        uHi: { value: new THREE.Color(L.hi || '#f1e3c0') }, uMask: { value: mask }, uGold: { value: L.gold || 0 }, uStreak: { value: L.streak === undefined ? .12 : L.streak },
+        uTitle: { value: kind === 'leaf' ? title.tex : blank }, uTitleAmt: kind === 'leaf' ? title.amt : { value: 0 } });
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vObj; varying vec3 vObjN;\nvoid main() {\n  vObj = position; vObjN = normal;');
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', HAND + '\nvoid main() {').replace('#include <opaque_fragment>', SHADE)
         .replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');
@@ -117,15 +137,15 @@ function start() {
   const rtShape = new THREE.WebGLRenderTarget(4, 4, { depthTexture: new THREE.DepthTexture(4, 4) });
   const shapeMat = new THREE.MeshNormalMaterial();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { tColor: { value: rtColor.texture }, tShape: { value: rtShape.texture }, tDepth: { value: rtShape.depthTexture }, uTexel: { value: new THREE.Vector2() }, uPx: shared.uPx },
+    uniforms: { tColor: { value: rtColor.texture }, tShape: { value: rtShape.texture }, tDepth: { value: rtShape.depthTexture }, uTexel: { value: new THREE.Vector2() }, uPx: shared.uPx, uDebug: { value: +(new URLSearchParams(location.search).get('bookdebug') || 0) } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: /* glsl */`
-      uniform sampler2D tColor, tShape, tDepth; uniform vec2 uTexel; uniform float uPx; varying vec2 vUv;
+      uniform sampler2D tColor, tShape, tDepth; uniform vec2 uTexel; uniform float uPx; uniform float uDebug; varying vec2 vUv;
       float hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453), b = fract(sin(dot(i + vec2(1., 0.), vec2(127.1, 311.7))) * 43758.5453),
               c = fract(sin(dot(i + vec2(0., 1.), vec2(127.1, 311.7))) * 43758.5453), d = fract(sin(dot(i + vec2(1., 1.), vec2(127.1, 311.7))) * 43758.5453);
         return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
-      float lin(float z) { float n = 100., f = 6000.; return n * f / (f - z * (f - n)); }
+      float lin(float z) { float n = 800., f = 2600.; return n * f / (f - z * (f - n)); }
       void main() {
         vec2 px = vUv / uTexel / uPx;
         vec2 uv = vUv + (vec2(hn(px * .018), hn(px * .018 + 9.)) - .5) * .7 * uTexel * uPx;        // the hand is not steady
@@ -134,17 +154,25 @@ function start() {
         vec4 n0 = texture2D(tShape, uv + vec2(-o.x, -o.y)), n1 = texture2D(tShape, uv + vec2(o.x, o.y)),
              n2 = texture2D(tShape, uv + vec2(-o.x, o.y)), n3 = texture2D(tShape, uv + vec2(o.x, -o.y));
         float dn = length(n0.rgb - n1.rgb) + length(n2.rgb - n3.rgb);
-        float d0 = lin(texture2D(tDepth, uv + vec2(-o.x, -o.y)).r), d1 = lin(texture2D(tDepth, uv + vec2(o.x, o.y)).r),
-              d2 = lin(texture2D(tDepth, uv + vec2(-o.x, o.y)).r), d3 = lin(texture2D(tDepth, uv + vec2(o.x, -o.y)).r);
-        float dd = (abs(d0 - d1) + abs(d2 - d3)) / uPx;
+        // depth is read at whole texels either side of one texel's centre: read off-centre, a steep board gives uneven pairs
+        // and the difference shows up as blots of ink where the hand's wander happens to fall
+        vec2 uc = (floor(uv / uTexel) + .5) * uTexel, od = uTexel * max(1., floor(uPx * .8 + .5));
+        float d0 = lin(texture2D(tDepth, uc + vec2(-od.x, -od.y)).r), d1 = lin(texture2D(tDepth, uc + vec2(od.x, od.y)).r),
+              d2 = lin(texture2D(tDepth, uc + vec2(-od.x, od.y)).r), d3 = lin(texture2D(tDepth, uc + vec2(od.x, -od.y)).r);
+        // a step in depth, not a slope: a board seen nearly edge-on is steep all over, and must not fill with ink
+        float dc = lin(texture2D(tDepth, uc).r);
+        float dd = (abs(d0 + d1 - 2. * dc) + abs(d2 + d3 - 2. * dc)) / uPx;
         vec2 w = o * 2.1;                                                                         // the outside line is the heavy one
         float da = abs(texture2D(tShape, uv + vec2(-w.x, 0.)).a - texture2D(tShape, uv + vec2(w.x, 0.)).a) + abs(texture2D(tShape, uv + vec2(0., -w.y)).a - texture2D(tShape, uv + vec2(0., w.y)).a);
-        float e = clamp(smoothstep(.34, .8, dn) + smoothstep(3.5, 7., dd) + smoothstep(.2, .7, da), 0., 1.);
+        float e = clamp(smoothstep(.34, .8, dn) + smoothstep(1.6, 4., dd) + smoothstep(.2, .7, da), 0., 1.);
         vec4 c = texture2D(tColor, vUv);
         vec3 ink = vec3(.135, .09, .055);
         float a = max(c.a, e);
         vec3 rgb = mix(c.rgb, ink, e);
         gl_FragColor = vec4(rgb * a, a);
+        if (uDebug == 1.) gl_FragColor = vec4(texture2D(tShape, vUv).rgb, 1.);                    // ?bookdebug=1: the shapes the pen follows
+        if (uDebug == 2.) gl_FragColor = vec4(smoothstep(.34, .8, dn), smoothstep(1.6, 4., dd), smoothstep(.2, .7, da), 1.);   // 2: which test drew each line
+        if (uDebug == 3.) gl_FragColor = vec4(c.rgb, 1.);                                         // 3: the washes without the pen
       }`,
     depthTest: false, depthWrite: false, transparent: true }));
   const post = new THREE.Scene(); post.add(quad); const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -189,6 +217,7 @@ function start() {
     ptr.x += (want.x - ptr.x) * .09; ptr.y += (want.y - ptr.y) * .09;
     if (Math.abs(want.x - ptr.x) + Math.abs(want.y - ptr.y) > .003) ask();
     const tilt = 1 - state.turn, bh = size.k * META.H;
+    title.amt.value = state.title === undefined ? 1 : state.title;
     holder.position.set(size.cx + state.x - size.w / 2, -(size.cy + state.y - size.h / 2), 0);
     holder.scale.setScalar(size.k * state.s);
     book.rotation.set(rad(META.pitch) * tilt - ptr.y * .05 * tilt, rad(META.yaw) * tilt + ptr.x * .07 * tilt, 0);
@@ -208,7 +237,6 @@ function start() {
     renderer.setRenderTarget(null); renderer.clear(); renderer.render(post, postCam);
     const shut = state.open * META.open < 84;
     onCover.hidden = !shut; if (shut) homography(onCover, 400, 600, project(hinge, META.face));
-    onLeaf.hidden = state.open < .45; if (!onLeaf.hidden) homography(onLeaf, 400, 600, project(book, META.leaf));
   }
   function ask() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
   // The page holds the book back until this one is whole (model and every texture), then lets it in once: no old book first,
@@ -222,16 +250,17 @@ function start() {
   function giveUp() { if (!shown) document.documentElement.classList.remove('book-wait'); }
   setTimeout(() => { if (!ready) giveUp(); }, 8000);
 
-  new GLTFLoader().load(MODEL + 'harley-book.glb?v=1', g => {
+  new GLTFLoader().load(MODEL + 'harley-book.glb?v=3', g => {
     book = g.scene.getObjectByName('book'); hinge = g.scene.getObjectByName('hinge');
     if (!book || !hinge) { giveUp(); return; }
     book.rotation.order = 'YXZ';
-    g.scene.traverse(o => { if (o.isMesh) { o.material = material(o.name.replace(/^[SF]_/, '')); const kind = o.name.replace(/^[SF]_/, ''); o.castShadow = kind === 'gilt' || kind === 'boss'; o.receiveShadow = kind === 'face' || kind === 'leather' || kind === 'gilt'; } });
+    g.scene.traverse(o => { if (o.isMesh) { o.material = material(o.name.replace(/^[SF]_/, '')); const kind = o.name.replace(/^[SF]_/, ''); o.castShadow = o.name[0] === 'F'; o.receiveShadow = kind !== 'vellum' && kind !== 'turnin' && kind !== 'ribbon'; } });
     holder.add(g.scene);
     // take the drawing over from the page elements
     stage.appendChild(canvas); stage.appendChild(onCover); stage.appendChild(onLeaf); hero.appendChild(stage);
     if (faceEl) onCover.appendChild(faceEl);
-    if (titleEl) onLeaf.appendChild(titleEl);
+    onLeaf.hidden = true; writeTitle();
+    if (document.fonts && document.fonts.load) document.fonts.load('700 60px Cinzel').then(writeTitle);
     fig.classList.add('is-3d'); document.documentElement.classList.add('book-3d');
     ready = true; layout();
     window.addEventListener('resize', layout);
@@ -242,7 +271,7 @@ function start() {
         want.x = (e.clientX / window.innerWidth - .5) * 2; want.y = (e.clientY / window.innerHeight - .5) * 2; ask();
       }, { passive: true });
     }
-    U.book3d = { ready: true, pose(p) { Object.assign(state, p); ask(); }, relayout: layout, state, size };
+    U.book3d = { ready: true, pose(p) { Object.assign(state, p); ask(); }, relayout: layout, state, size, scene, redraw: ask };
     if (U.bookRelayout) U.bookRelayout();
     reveal();
   }, undefined, giveUp);

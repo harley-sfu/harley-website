@@ -347,10 +347,9 @@ x0, x1, z0, z1, t = 0.075, W + 0.045, -0.045, H + 0.045, 0.15
 for name, pts in (("foot", [(x0, z0), (x1, z0), (x1 - t, z0 + t), (x0, z0 + t)]), ("head", [(x0, z1), (x1, z1), (x1 - t, z1 - t), (x0, z1 - t)]),
                   ("fore", [(x1, z0), (x1, z1), (x1 - t, z1 - t), (x1 - t, z0 + t)])):
     front.append(prism("turn-in " + name, pts, yi - 0.001, yi + 0.006, "turnin", bevel=0.002))
+# (flat but for a faint cockle: ridges for the cords were tried, and under the page's three flat tones they read as breaks in the drawing)
 front.append(sheet("pastedown", (x0, x1 - t + 0.012), (z0 + t - 0.012, z1 - t + 0.012),
-                   lambda x, z: yi + 0.008 + 0.004 * math.sin(x * 5.1 + z * 2.3) * math.sin(z * 4.3 - x * 1.7)
-                   + sum(0.014 * math.exp(-((z - zb) / 0.034) ** 2) * max(0.0, 1 - (x - x0) / 0.62) ** 0.6 for zb in BANDS),
-                   "vellum", nx=70, nz=160, facing=1))
+                   lambda x, z: yi + 0.012, "vellum", nx=2, nz=2, facing=1))
 
 # ---- the medallion: a raised band between the two pairs of rules, with a bead on each rim, and a lip to the well
 mx, mz = lay(CX, CY)
@@ -411,7 +410,7 @@ for i in range(n):
 # the leaves on top of the block: a few seen stepped at the fore-edge and foot, the first one dipping into the gutter and cockled
 def leaf_y(k):
     return lambda x, z: (y_in0 - 0.004 * (k + 1) + 0.075 * math.exp(-max(0.0, x - 0.03) / 0.16)
-                         + 0.0035 * math.sin(x * 4.2 + z * 1.9 + k) * math.sin(z * 3.1 - x * 1.3 + 2 * k))
+                         + 0.0)
 
 
 for k in (3, 2, 1):

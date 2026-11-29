@@ -119,7 +119,7 @@
         var x = geo.tx * a + geo.bw * 0.5 * b * (1 - c), y = geo.ty * a, s = 1 + (geo.S - 1) * c * c;
         if (live()) {          // book3d.js is drawing the book: hand it the pose
           book.style.transform = ''; front.style.transform = '';
-          U.book3d.pose({ x: x, y: y, s: s, turn: a, open: b });
+          U.book3d.pose({ x: x, y: y, s: s, turn: a, open: b, title: 1 - clamp((p - 0.7) / 0.14) });
         } else {
           book.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ') rotateY(' + (-21 * (1 - a)).toFixed(2) + 'deg) rotateX(' + (4 * (1 - a)).toFixed(2) + 'deg)';
           front.style.transform = 'rotateY(' + (-166 * b).toFixed(2) + 'deg)';
