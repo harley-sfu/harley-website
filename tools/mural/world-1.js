@@ -15,7 +15,7 @@ function sun1() {
   for (let k = 0; k < n; k++) {
     const a = k / n * TAU + .15, long = k % 2 === 0;
     ctx.save(); ctx.translate(x + Math.cos(a) * (r - 5), y + Math.sin(a) * (r - 5)); ctx.rotate(a + Math.PI / 2);
-    shape(1200 + k, hookPen(1200 + k, 0, 0, long ? 38 : 32, long ? 72 : 54, long ? 12 : 8), LITE, LD, { streak: true, sw: 12 });
+    shape(1200 + k, hookPen(1200 + k, 0, 0, long ? 38 : 32, long ? 72 : 54, long ? 12 : 8), LITE, LD, { streak: true, sw: 12, open: true });
     ctx.restore();
   }
   disc(1230, x, y, r, GLOW, LW);
@@ -45,10 +45,9 @@ function beast1() {
     [[300, 1440, 1700], [520, 1470, 1740], [742, 1460, 1716]].forEach(([x, y0, y1], k) => pens.push(taper(1116 + k, BK([[x, y0], [x + 16, (y0 + y1) / 2], [x - 6, y1]]), BW([84, 56, 12]))));
     mass(pens, DARK, LW, { sw: 46, ang: -1.0 });
     // cut out of it: the long leaf slits down the back, the mouth with its teeth left standing, and the eye
-    cut(leaf(1140, BK([[276, 340], [200, 462], [130, 604], [92, 724]]), 34 / 1.5), LF);
-    cut(leaf(1141, BK([[282, 424], [224, 556], [164, 706], [130, 820]]), 40 / 1.5), LF);
-    cut(leaf(1142, BK([[286, 540], [252, 660], [216, 792], [198, 906]]), 36 / 1.5), LF);
-    head.cuts.forEach((c, i) => cut(c, i ? 0 : LF));
+    cut([leaf(1140, BK([[276, 340], [200, 462], [130, 604], [92, 724]]), 34 / 1.5), leaf(1141, BK([[282, 424], [224, 556], [164, 706], [130, 820]]), 40 / 1.5),
+      leaf(1142, BK([[286, 540], [252, 660], [216, 792], [198, 906]]), 36 / 1.5)]);
+    head.cuts.forEach((c, i) => cut(c, i ? { w: LD * .7 } : {}));   // the mouth, then the eye (a lighter line, so it stays an eye)
   });
 }
 
@@ -97,3 +96,4 @@ function cast1() {
   ship(930, 1060, .36, 1, 2260, { billow: .6, lw: 1.1 });
 }
 function late1() { ship(820, 1196, .5, -1, 2340, { billow: .5, lw: .9 }); }
+section(1, { seed: 11, cast: cast1, late: late1, solo: solo1 });

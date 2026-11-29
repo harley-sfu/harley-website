@@ -55,8 +55,8 @@ function beast2() {
     pens.push(taper(1612, [[642, 310], [618, 278], [612, 242], [626, 208]], [22, 18, 10, 2]));
     pens.push(taper(1613, [[664, 300], [644, 266], [642, 232], [654, 204]], [20, 16, 9, 2]));
     mass(pens, DARK, LW, { sw: 40, ang: 1.3 });
-    [[410, 60, 190], [444, 74, 206], [478, 60, 180], [712, 60, 176], [746, 70, 196], [780, 60, 186], [814, 70, 170]].forEach(([x, y0, y1], k) => cut(leaf(1630 + k, [[x - 2, y0], [x + 3, (y0 + y1) / 2 - 20], [x + 2, (y0 + y1) / 2 + 20], [x - 1, y1]], 14), LF));
-    head.cuts.forEach((c, i) => cut(c, i ? 0 : LF));
+    cut([[410, 60, 190], [444, 74, 206], [478, 60, 180], [712, 60, 176], [746, 70, 196], [780, 60, 186], [814, 70, 170]].map(([x, y0, y1], k) => leaf(1630 + k, [[x - 2, y0], [x + 3, (y0 + y1) / 2 - 20], [x + 2, (y0 + y1) / 2 + 20], [x - 1, y1]], 14)));
+    head.cuts.forEach((c, i) => cut(c, i ? { w: LD * .7 } : {}));   // the mouth, then the eye (a lighter line, so it stays an eye)
   });
 }
 
@@ -119,3 +119,4 @@ function cast2() {
   right2();
 }
 function late2() { ship(258, 1196, .34, -1, 2520, { billow: .5, lw: 1.2 }); }
+section(2, { seed: 12, cast: cast2, late: late2, solo: solo2 });

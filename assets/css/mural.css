@@ -1,27 +1,31 @@
-/* HARLEY: the pictures on the chapter openers (hung or drawn by mural.js).
+/* HARLEY: the pictures on the chapter openers (hung or laid out by mural.js).
 
-   The three worlds are three sections of one wall painting, shipped as images: sepia ink and brown marker washes on
-   a wall that glows amber. Each opener has the whole wall behind it, its own section at the right and strongest. story.js sets --par on the opener from -1 to 1 as it crosses the
-   window, and the wall pans a little with it.
+   Five of them are sections of one wall painting, shipped as images: sepia ink and brown marker washes on a wall
+   that glows amber. Each picture holds one section and a margin of bare wall to its left; it is hung at the right
+   of its opener, as tall as the opener, and comes up out of the dark beside the words. story.js sets --par on the
+   opener from -1 to 1 as it crosses the window, and the wall pans a little with it.
 
-   The other three scenes are drawn in SVG, parchment on the dark page with gold for one thing in each; their
-   layers drift by their own --d, so the near things pass the far ones. */
+   The owl's library is laid out in SVG (its case and desk painted in the same hand); its layers drift by their
+   own --d, so the near things pass the far ones. */
 .opener { --m-gold: #e2b341; --m-ground: #15110d; }
 .mural { overflow: hidden; }
-.mural svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+.mural > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: block; }
 .m-layer { transform: translate3d(0, calc(var(--par, 0) * var(--d, 0) * 1px), 0); will-change: transform; }
-/* the owl is the site's own drawing, black on clear; its white is toned down to the parchment of the mural */
-.m-owl { filter: sepia(.5) saturate(.8) brightness(.88); }
 
 /* ---------- the wall ---------- */
-/* The whole opener is the wall, as a backdrop: an old painting, faded, its edges lost in the dark of the page.
-   The words stand in front of it on a soft veil of their own. */
+/* An old painting, faded, its edges lost in the dark of the page. The words stand in front of it on a soft veil
+   of their own. The picture is as tall as the opener (taller on a very wide window, so it never runs short of the
+   right-hand side) and hangs from the right; its own left edge melts into the dark whatever the width. */
 .m-wall { position: absolute; inset: 0; overflow: hidden; background: #14110d; }
+.m-sec { position: absolute; inset: 0; }
 .m-wall img {
-  position: absolute; top: -1.5%; right: -1.6%; width: 103.2%; height: 103%; max-width: none; display: block;
-  object-fit: cover; object-position: 100% 50%; opacity: .82;
-  transform: translate3d(calc(var(--par, 0) * -1.4%), 0, 0); will-change: transform;
+  position: absolute; top: 50%; right: -1.6%; height: max(103%, 57vw); width: auto; max-width: none; display: block; opacity: .82;
+  transform: translate3d(calc(var(--par, 0) * -1.4%), -50%, 0); will-change: transform;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, .3) 10%, rgba(0, 0, 0, .8) 19%, #000 25%);
+  mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, .3) 10%, rgba(0, 0, 0, .8) 19%, #000 25%);
 }
+/* the tree holds still: Biblo sleeps on its ground */
+.mural.still .m-wall img { transform: translate3d(0, -50%, 0); }
 /* the edges of the wall melt into the page: all four sides, and deeper in the corners */
 .m-wall::before {
   content: ''; position: absolute; inset: 0; z-index: 1;
@@ -30,18 +34,21 @@
     linear-gradient(90deg, #14110d 0, rgba(20, 17, 13, .5) 7%, rgba(20, 17, 13, 0) 18%, rgba(20, 17, 13, 0) 90%, rgba(20, 17, 13, .6) 100%),
     radial-gradient(90% 100% at 66% 48%, rgba(20, 17, 13, 0) 0, rgba(20, 17, 13, 0) 50%, rgba(20, 17, 13, .5) 100%);
 }
-/* the side the words stand on is black: only this world's own section of the wall shows, at the far side, coming out of the dark
-   over a long ramp. Where the ramp starts follows the words, not the window: it begins just short of where the text column ends
-   (--edge), and never left of this world's own section (54% of the picture), so every width gets the same picture: words on black,
-   then the wall. (The picture also holds the neighbouring sections; they stay masked out.) */
+/* the side the words stand on is black: the wall shows at the far side, coming out of the dark over a long ramp.
+   Where the ramp starts follows the words, not the window: just short of where the text column ends (--edge), so
+   every width gets the same picture: words on black, then the wall. The serpent and the tree come up over a
+   shorter ramp, so the whole beast and the whole tree stand in the light. */
 @media (min-width: 961px) {
   .m-wall { background: #100d0a; }
-  .m-wall img {
+  .m-sec {
     --edge: calc(clamp(28px, 4vw, 70px) + min(60vw, 920px) + 1.6vw);
-    --s: max(54%, calc(var(--edge) - 4vw)); --r: calc(98% - var(--s));
+    --s: calc(var(--edge) - 4vw); --r: calc(98% - var(--s));
     -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent var(--s), rgba(0, 0, 0, .1) calc(var(--s) + var(--r) * .2), rgba(0, 0, 0, .3) calc(var(--s) + var(--r) * .4), rgba(0, 0, 0, .58) calc(var(--s) + var(--r) * .6), rgba(0, 0, 0, .84) calc(var(--s) + var(--r) * .8), #000 calc(var(--s) + var(--r)));
     mask-image: linear-gradient(90deg, transparent 0, transparent var(--s), rgba(0, 0, 0, .1) calc(var(--s) + var(--r) * .2), rgba(0, 0, 0, .3) calc(var(--s) + var(--r) * .4), rgba(0, 0, 0, .58) calc(var(--s) + var(--r) * .6), rgba(0, 0, 0, .84) calc(var(--s) + var(--r) * .8), #000 calc(var(--s) + var(--r)));
   }
+  .mural.top .m-sec { --r: calc((98% - var(--s)) * .62); }
+  /* the conclusion's words are Saul's line, a narrower column (codex.css: .saul), so its tree comes up sooner */
+  .opener-end .mural.top .m-sec { --edge: calc(clamp(28px, 6vw, 110px) + min(52vw, 900px)); --r: calc((98% - var(--s)) * .45); }
 }
 /* a pool of shade behind the numeral */
 .m-wall::after {
@@ -56,12 +63,21 @@
 
 /* a narrow screen: the same wall behind everything, its lit end at the top */
 @media (max-width: 700px) {
-  .m-wall img { top: 0; right: 0; width: 100%; height: 100%; object-position: 88% 50%; transform: none; }
+  .m-wall img, .mural.still .m-wall img { top: 0; right: 0; width: 100%; height: 100%; object-fit: cover; object-position: 74% 50%; transform: none; -webkit-mask-image: none; mask-image: none; }
   .m-wall::after { background: radial-gradient(40% 16% at 12% 15%, rgba(20, 17, 13, .82) 0, rgba(20, 17, 13, .55) 50%, rgba(20, 17, 13, 0) 100%); }
   .opener .mural.wall ~ .opener-inner { margin-top: min(40svh, 90vw); }
   .opener .mural.wall ~ .opener-inner::before { inset: -70px -60px -110px -60px; }
+  /* the serpent and the tree stand whole above the words, their foot melting into the dark (the bare wall at the
+     picture's left and its empty sky go off the screen) */
+  .mural.top .m-wall img, .mural.top.still .m-wall img {
+    top: calc(56px - 24vw); right: auto; left: -22vw; width: 122vw; height: auto; object-fit: fill;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+  }
+  .opener .mural.wall.top ~ .opener-inner { margin-top: calc(95vw - 34px); }
 }
-/* the credit for the three walls, under Saul's line in the conclusion */
+/* the credit for the walls, under Saul's line in the conclusion */
 .mural-credit { position: relative; z-index: 2; margin: 14px 0 0; font: 500 15px/1.4 var(--sans); color: var(--gold); opacity: .78; }
 .mural-credit cite { font-style: italic; }
-@media (prefers-reduced-motion: reduce) { .m-layer, .m-wall img { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .m-layer { transform: none; } }
+@media (prefers-reduced-motion: reduce) and (min-width: 701px) { .m-wall img { transform: translate3d(0, -50%, 0); } }

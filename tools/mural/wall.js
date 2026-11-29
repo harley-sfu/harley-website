@@ -6,11 +6,13 @@
 // washes (MID, LITE), and a pale gold a shade lighter than the lit wall for the inside of outline figures
 // (WHITE). Slits, teeth and eyes are cut out of the dark shapes so the wall shows through.
 //
-// Each opener's picture is 2400 x 1350 (painted at 1.25x) and is the whole wall: three study frames of
-// 1026 x 1328 side by side, each holding one section's cast in the coordinates it has on the mural. The opener's
-// own section stands at the right, in the light and painted strongest; the wall runs on to the left of it with
-// the other two, fainter, behind the page's title. The paint is laid on thin and worn back, so the picture sits
-// in the wall rather than on it.
+// Each opener's picture holds ONE section of the wall and nothing of its neighbours: the section's study frame
+// (1026 x 1328, the cast drawn in the coordinates it has on the mural) with a margin of bare wall to its left, so
+// the page can bring the wall up out of the dark over a long ramp without a hard edge. The wall is laid out in a
+// 2400 x 1350 space (the glow at the right, where the lamp falls); a section's picture is SECT of it, painted at k
+// pixels per unit (render.mjs paints two sizes). The paint is laid on thin and worn back, so the picture sits in
+// the wall rather than on it. Five sections are painted on this wall: the three worlds, the knotted serpent
+// (serpent.js) and the great tree (tree.js).
 
 PAL.ink = '#40230f';
 const INK2 = '#6d3f17';                       // the lighter line of small things
@@ -61,7 +63,7 @@ function bloom() {
 }
 
 // ---------- the study frame: the cast is drawn in the coordinates its section has on the mural ----------
-const REF = { x: 1380, y: 10, k: 1 }, FRAME_STEP = 880;
+const REF = { x: 1380, y: 10, k: 1 };
 function refOn(dx = 0) { ctx.save(); ctx.translate(REF.x + dx, REF.y); ctx.scale(REF.k, REF.k); }
 function refOff() { ctx.restore(); }
 // a layer of its own, so that shapes can be cut out of what is painted on it; o.alpha lays it on thin, o.blur softens it
@@ -83,32 +85,38 @@ function wear(seed) {
   }
   for (let k = 0; k < 2600; k++) { ctx.fillStyle = hex(R() < .5 ? '#6b3f18' : '#ffe9b0', .05 + R() * .08); const r = .5 + R() * 1.6; ctx.beginPath(); ctx.arc(R() * W, R() * H, r, 0, TAU); ctx.fill(); }
 }
-// the whole wall for opener n: its own section at the right, the other two running on to the left of it
-function paintWall(n) {
-  const cast = { 1: cast1, 2: cast2, 3: cast3 }, late = { 1: late1, 2: late2, 3: late3 }, solo = { 1: solo1, 2: solo2, 3: solo3 };
-  plaster(10 + n);
-  if (SOLO) { refOn(); solo[n](); refOff(); return; }
-  const order = [n, (n + 1) % 3 + 1, n % 3 + 1].map((w, i) => [w, -i * FRAME_STEP]).reverse();   // farthest left first
-  order.forEach(([w, dx]) => layer(() => { refOn(dx); cast[w](); refOff(); }, { alpha: dx ? .58 : .8, blur: 1.1 }));
-  layer(() => { refOn(); footBand(900, -1460, 1040); refOff(); }, { alpha: .66, blur: 1.1 });
-  order.forEach(([w, dx]) => layer(() => { refOn(dx); late[w](); refOff(); }, { alpha: dx ? .58 : .8, blur: 1.1 }));
-  wear(40 + n);
+// what one section's picture holds, in wall units: its own study frame (from REF.x) and a margin of bare wall
+const SECT = { x0: 1080, x1: 2400, y0: 0, y1: 1350 };
+let BLUR = 1.1;                                // the softening of each painted layer, in canvas px (studio.html scales it)
+// one section of the wall: 1 | 2 | 3 (the worlds), 'serpent', 'tree'
+function paintSection(n) {
+  const S = SECTIONS[n];
+  plaster(S.seed);
+  if (SOLO) { refOn(); S.solo(); refOff(); return; }
+  layer(() => { refOn(); S.cast(); refOff(); }, { alpha: .8, blur: BLUR });
+  if (S.foot !== false) layer(() => { refOn(); footBand(900, -1460, 1040); refOff(); }, { alpha: .66, blur: BLUR });
+  if (S.late) layer(() => { refOn(); S.late(); refOff(); }, { alpha: .8, blur: BLUR });
+  wear(S.seed + 30);
   bloom();
 }
+const SECTIONS = {};
+function section(n, o) { SECTIONS[n] = o; }
 
 // ---------- the pen ----------
 // a line with pressure: its weight swells and thins along the stroke, and corners stay sharp
+let PEN_K = 1;                                 // holds the pen's weight when a drawing is scaled (see tree.js)
 function press(pn, w, col = PAL.ink, o = {}) {
+  w *= PEN_K;
   const sc = inkScale(), base = pn.seed * 101;
   ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   pn.subs.forEach((sub, j) => {
     const q = inkPts(sub, base + j * 977, o.amp == null ? INK.amp : o.amp, o.drift == null ? INK.drift : o.drift, sc), n = q.length; if (n < 2) return;
     const R = mulberry(pn.seed * 7 + j), p1 = R() * TAU, p2 = R() * TAU; let S = 0;
     const tot = q.reduce((s, p, i) => i ? s + Math.hypot(p[0] - q[i - 1][0], p[1] - q[i - 1][1]) : 0, 0) || 1, cyc = Math.max(1, Math.round(tot * sc / 260));
-    const m = sub.z ? n : n - 1;
+    const z = sub.z && !o.open, m = z ? n : n - 1;          // o.open: a closed shape whose closing side is left unlined
     for (let i = 0; i < m; i++) {
       const a = q[i], b = q[(i + 1) % n]; S += Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const u = S / tot, k = .72 + .34 * Math.sin(TAU * cyc * u + p1) + .12 * Math.sin(TAU * cyc * 2.7 * u + p2), ends = sub.z || o.blunt ? 1 : Math.min(1, .35 + 5 * Math.min(u, 1 - u));
+      const u = S / tot, k = .72 + .34 * Math.sin(TAU * cyc * u + p1) + .12 * Math.sin(TAU * cyc * 2.7 * u + p2), ends = z || o.blunt ? 1 : Math.min(1, .35 + 5 * Math.min(u, 1 - u));
       ctx.lineWidth = Math.max(.6 / sc, w * k * ends); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     }
   });
@@ -123,11 +131,12 @@ function wash(pn, col, o = {}) {
   }
   return p;
 }
-// one closed shape: washed, then outlined with the pressing pen
+// one closed shape: washed, then outlined with the pressing pen (o.open: all but its closing side, as a flame's
+// base, which runs on into what it rises out of)
 function shape(seed, K, fill, lw = LW, o = {}) {
   const pn = Array.isArray(K) ? pen(seed, 3).S(K, true) : K;
   if (fill) wash(pn, fill, { streak: o.streak == null ? (fill === DARK || fill === MID) : o.streak, sw: o.sw, ang: o.ang });
-  if (lw) press(pn, lw, o.col || PAL.ink);
+  if (lw) press(pn, lw, o.col || PAL.ink, { open: o.open });
   return pn;
 }
 // several shapes as ONE silhouette: outlined together, so no line shows where they join
@@ -136,10 +145,30 @@ function mass(pens, fill, lw = LW, o = {}) {
   pens.forEach(pn => { ctx.fillStyle = fill; ctx.fill(inkPath(pn, pn.seed * 101, INK.amp, INK.drift)); });
   if (o.streak !== false) pens.forEach(pn => wash(pn, fill, { sw: o.sw, ang: o.ang }));
 }
-// cut a shape out of what is on this layer (use inside layer()), and line the cut
-function cut(pn, lw = 0) {
-  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000'; ctx.fill(inkPath(pn, pn.seed * 101, INK.amp * .6, INK.drift * .6)); ctx.restore();
-  if (lw) press(pn, lw);
+// cut shapes out of what is on this layer (use inside layer()): the wall shows through. Where the cut goes
+// through the figure, its edge is lined with the figure's own pen, so the hole reads as drawn; where the cut shape
+// runs on past the figure (the front of a mouth, past the snout), it leaves no line of its own on the bare wall.
+// The line follows the hole's own wandering edge and is clipped to the hole, so it lies on the wall side of the
+// edge the way a figure's contour lies outside its fill, a little lighter than that contour (CUT_W, against LW).
+// Shapes cut together (crossed marks, a row of slits) are lined as one: no line runs into another cut.
+const CUT_W = LW * .8;
+function cut(pns, o = {}) {
+  pns = Array.isArray(pns) ? pns : [pns];
+  const w = o.w || CUT_W, col = o.col || PAL.ink, holes = pns.map(pn => inkPath(pn, pn.seed * 101, INK.amp, INK.drift));
+  const keep = ctx, cv = keep.canvas, m = keep.getTransform(), canvas = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c; };
+  // what the figure covers before the cut: the line is kept only there
+  const fig = canvas(); fig.getContext('2d').drawImage(cv, 0, 0);
+  keep.save(); keep.globalCompositeOperation = 'destination-out'; keep.fillStyle = '#000'; holes.forEach(h => keep.fill(h)); keep.restore();
+  const ln = canvas(); ctx = ln.getContext('2d'); ctx.setTransform(m);
+  const big = new Path2D(); big.rect(-1e5, -1e5, 2e5, 2e5);
+  pns.forEach((pn, i) => {
+    ctx.save(); ctx.clip(holes[i]);
+    holes.forEach((h, j) => { if (j === i) return; const q = new Path2D(big); q.addPath(h); ctx.clip(q, 'evenodd'); });
+    press(pn, w * 2, col, { blunt: true });
+    ctx.restore();
+  });
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(fig, 0, 0);
+  ctx = keep; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ln, 0, 0); ctx.restore();
 }
 function line(seed, K, lw = LD, col = PAL.ink, o = {}) { press(pen(seed, 3).S(K), lw, col, o); }
 function seg(seed, x0, y0, x1, y1, lw = LD, col = PAL.ink) { press(pen(seed, 3).M(x0, y0).L(x1, y1), lw, col); }
@@ -175,11 +204,11 @@ function footBand(seed = 900, x0 = -150, x1 = 1010) {
     const fade = 1, big = R() < .3, mid = !big && R() < .5;
     const h = (big ? 170 + R() * 90 : mid ? 96 + R() * 50 : 44 + R() * 36) * (.35 + .65 * fade), w = (big ? 58 : mid ? 40 : 26) * (.8 + R() * .5);
     const t = hookPen(seed + 20 + k, x, y + 64 + R() * 30, w, h, (12 + R() * 22) * (R() < .3 ? -1 : 1));
-    shape(seed + 20 + k, t, big ? WHITE : (R() < .5 ? LITE : WHITE), big ? LD : LF, { streak: false });
+    shape(seed + 20 + k, t, big ? WHITE : (R() < .5 ? LITE : WHITE), big ? LD : LF, { streak: false, open: true });
   }
   for (let x = x0 + 70, k = 0; x < x1 + 40; x += 50 + R() * 90, k++) {
     const fade = 1, t = hookPen(seed + 700 + k, x, 1420, 30 + R() * 16, (60 + R() * 80) * (.4 + .6 * fade), (8 + R() * 14) * (R() < .4 ? -1 : 1));
-    shape(seed + 700 + k, t, MID, LF, { streak: false });
+    shape(seed + 700 + k, t, MID, LF, { streak: false, open: true });
   }
 }
 

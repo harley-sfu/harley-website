@@ -14,7 +14,7 @@ function breath3() {
     for (const side of [1, -1]) {
       ctx.save(); ctx.translate(P[i][0] + N[i][0] * side * (w - 8), P[i][1] + N[i][1] * side * (w - 8));
       if (side > 0) ctx.scale(-1, 1); else ctx.rotate(Math.PI);
-      shape(1822 + k * 2 + (side > 0 ? 1 : 0), hookPen(1822 + k, 0, 4, 30, (tall ? 62 : 44) * (1 - u * .3), 10), WHITE, LF, { streak: false });
+      shape(1822 + k * 2 + (side > 0 ? 1 : 0), hookPen(1822 + k, 0, 4, 30, (tall ? 62 : 44) * (1 - u * .3), 10), WHITE, LF, { streak: false, open: true });
       ctx.restore();
     }
   }
@@ -33,12 +33,13 @@ function seaBeast3() {
     pens.push(taper(1816, [[640, 200], [690, 150], [744, 128], [790, 140]], [44, 34, 20, 3])); pens.push(taper(1817, [[700, 210], [760, 176], [812, 170], [850, 192]], [40, 30, 18, 3]));
     head.pens.forEach(p => pens.push(p));
     mass(pens, DARK, LW, { sw: 44, ang: .3 });
-    head.cuts.forEach((c, i) => cut(c, i ? 0 : LF));
+    head.cuts.forEach((c, i) => cut(c, i ? { w: LD * .7 } : {}));   // the mouth, then the eye (a lighter line, so it stays an eye)
     // crossed marks scored in the hide
-    [[790, 330], [856, 396], [828, 262]].forEach(([x, y], k) => { cut(taper(1840 + k * 2, [[x - 16, y - 16], [x, y], [x + 16, y + 16]], [3, 8, 3])); cut(taper(1841 + k * 2, [[x + 16, y - 16], [x, y], [x - 16, y + 16]], [3, 8, 3])); });
+    [[790, 330], [856, 396], [828, 262]].forEach(([x, y], k) => { cut([taper(1840 + k * 2, [[x - 18, y - 18], [x, y], [x + 18, y + 18]], [4, 12, 4]), taper(1841 + k * 2, [[x + 18, y - 18], [x, y], [x - 18, y + 18]], [4, 12, 4])], { w: LD * .8 }); });
   });
-  // the banded strap along the upper jaw and the back
-  const strap = shape(1850, tubePen(1850, [[420, 244], [560, 232], [700, 214], [820, 232], [900, 330], [930, 520]], [26, 40, 44, 44, 42, 36], [1, 1]), LITE, LD, { streak: false });
+  // the banded strap along the back of the skull and down the back; it starts behind the eye (cut at about
+  // x 410-456, y 243-264) so the eye stays clear
+  const strap = shape(1850, tubePen(1850, [[494, 234], [570, 230], [700, 214], [820, 232], [900, 330], [930, 520]], [22, 38, 44, 44, 42, 36], [1, 1]), LITE, LD, { streak: false });
   ctx.save(); ctx.clip(inkPath(strap, 1850 * 101, INK.amp, INK.drift)); patChevrons(strap.bbox(), { pitch: 22, h: 16, gap: 17, lw: 2.6, seed: 1853 }); ctx.restore();
 }
 
@@ -51,7 +52,9 @@ function tower(x, yb, w, h, lean, seed, cols = 2) {
     const u = (r + .8) / (rows + .6), cx = x + dx * u + (c - (cols - 1) / 2) * (w * .6 / cols + 6), cy = yb - h * u, ww = 5.5, wh = 12;
     win.S([[cx - ww, cy - wh, 1], [cx + ww, cy - wh + 1, 1], [cx + ww - 1, cy + wh, 1], [cx - ww + 1, cy + wh - 1, 1]], true);
   }
-  ctx.fillStyle = GLOW; ctx.fill(inkPath(win, seed + 1, .6, .5));
+  // lit windows, each ringed with the tower's pen
+  ctx.fillStyle = GLOW; ctx.fill(inkPath(win, (seed + 1) * 101, INK.amp, INK.drift));
+  press(win, LF);
 }
 
 function city3() {
@@ -111,3 +114,4 @@ function cast3() {
   people3();
 }
 function late3() {}
+section(3, { seed: 13, cast: cast3, late: late3, solo: solo3 });
