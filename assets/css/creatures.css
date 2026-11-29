@@ -28,6 +28,10 @@
 .voyage { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 1px); overflow: visible; pointer-events: none; z-index: 0; }
 .creatures-voyage .topbar > :not(.voyage) { position: relative; z-index: 1; }
 .creatures-voyage .topbar, .creatures-voyage .topbar.scrolled { border-bottom-color: transparent; }
+/* the bar's ground is drawn in the voyage, above the waves only, so the page runs right up to the sea
+   and the waves are the bar's lower edge, not a flat band under them */
+.creatures-voyage .topbar { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.v-sky { fill: var(--bg); }
 .v-waves { fill: none; stroke: var(--rule); stroke-width: 1.1; opacity: .55; transition: opacity .3s; }
 .topbar.scrolled .v-waves { opacity: 1; }
 .v-wake { fill: none; stroke-width: 1.4; opacity: .75; }   /* stroked with a fade toward the left edge */
@@ -119,11 +123,49 @@
 .i-surf { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; opacity: .85; }
 .i-cloud { fill: #fff; opacity: .55; }
 
+/* ---------- the islands on the way, the haze over the sea ahead, the dashes and links (creatures.js) ---------- */
+/* the fog is white; the theme sets how strongly it shows: a milky bank by day, a grey mist by night */
+:root { --fog-back: .8; --fog-front: .62; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fog-back: .2; --fog-front: .15; } }
+:root[data-theme="dark"] { --fog-back: .2; --fog-front: .15; }
+.fog-back { opacity: var(--fog-back); }
+.fog-front { opacity: var(--fog-front); }
+.i-beach { fill: var(--adam-glow); }
+.i-rock { fill: var(--adam-far); stroke: var(--adam-far-2); stroke-width: .7; stroke-linejoin: round; }
+.i-rock-shade { fill: var(--adam-rock-2); opacity: .5; }
+.i-crack { fill: none; stroke: var(--adam-far-2); stroke-width: .6; stroke-linecap: round; opacity: .8; }
+.i-wall { fill: #ead9b2; stroke: var(--adam-low-2); stroke-width: .5; }
+.i-roof { fill: var(--sun-red-dark); stroke: var(--adam-low-2); stroke-width: .5; stroke-linejoin: round; }
+.i-crater { fill: var(--adam-rock-2); }
+.i-smoke { fill: none; stroke: #c9c6bd; stroke-width: 2.2; stroke-linecap: round; opacity: .8; }
+.i-smoke-2 { stroke-width: 1.4; opacity: .6; }
+.i-snow { fill: #f4f2ec; stroke: #c3cbcb; stroke-width: .5; stroke-linejoin: round; }
+.i-pine { fill: var(--adam-dark); stroke: #34402f; stroke-width: .4; stroke-linejoin: round; }
+.i-hz-near-top, .i-hz-near-bot { stop-color: #fff; }
+.i-hz-near-top { stop-opacity: 1; }
+.i-hz-near-bot { stop-opacity: .82; }
+.i-palm { fill: none; stroke: var(--adam-bark); stroke-width: .9; stroke-linecap: round; }
+.i-frond { fill: none; stroke: var(--adam-leaf); stroke-width: 1.1; stroke-linecap: round; }
+.isle.open.hot .isle-art { opacity: 1 !important; }   /* a hazed island stays hidden under the pointer too */
+
+/* the steps: a short dash on the sea line for each part; the current one is inked */
+.v-mark { stroke: var(--ink-3); stroke-width: 2; stroke-linecap: round; opacity: .5; transition: opacity .2s, stroke .2s; }
+.v-mark.current { stroke: var(--ink-2); opacity: .9; }
+.v-mark.hot { stroke: var(--ink); opacity: 1; }
+
+.creatures-isles .topnav { transition: none; }
+.creatures-voyage .topbar > .isles { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: clip; }   /* links beyond the visible stretch must not widen the page */
+.isle-link { position: absolute; display: block; pointer-events: auto; border-radius: 6px; }
+.isle-link[hidden] { display: none; }
+.isle-link:focus-visible { outline: 2px solid var(--A); outline-offset: -2px; }
+
+/* reduced motion and ?calm: the bar still follows the scroll, without easing or drift */
+.creatures-still .v-mark { transition: none; }
+
 /* ---------- the mural serpent ---------- */
 .creatures-serpent .rings-figure figcaption { margin-top: 22px; }   /* room for the serpent to pass under the rings */
 @media (max-width: 520px) { .creatures-serpent #rings { width: 93%; margin: 0 auto; } }   /* and at the screen's edges */
-.mural-serpent { pointer-events: none; animation: sp-in 1.4s ease-out both; }
-@keyframes sp-in { from { opacity: 0; } }
+.mural-serpent { pointer-events: none; }   /* no entrance of its own: it comes in with the book it circles */
 .mural-serpent .sp-skin { fill: var(--ink-3); }
 .mural-serpent .sp-spines { fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; }
 .mural-serpent .sp-horn { fill: none; stroke: var(--ink-3); stroke-width: 2.4; stroke-linecap: round; }

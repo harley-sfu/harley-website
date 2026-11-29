@@ -79,6 +79,8 @@ b, strong { font-weight: 600; }
   border-bottom: 1px solid transparent; transition: border-color .3s;
 }
 .topbar.scrolled { border-bottom-color: var(--rule); }
+/* the bar is sticky and sits inside the page's scroll-padding, so without this, focusing anything in it scrolled the page up */
+.topbar :is(a, button) { scroll-margin-top: -200px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 600 18px/1 var(--wordmark); letter-spacing: .2em; text-transform: uppercase; }
 .owl { display: block; width: 28px; height: auto; mix-blend-mode: multiply; }
 .owl-pair { position: relative; display: block; width: 28px; }

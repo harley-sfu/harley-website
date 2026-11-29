@@ -1,13 +1,15 @@
-/* HARLEY: a Thousand Sunny that sails the top bar to Treasure Tree Adam as you scroll, and a
-   serpent from the Elbaph mural that swims around the rings. Everything is SVG and every motion
-   is driven by elapsed time, never by frame count. The page picks which ones to use with
-   data-parts on the script tag.
-   ?calm turns it all off; reduced motion keeps the drawings but holds them still. */
+/* HARLEY: a Thousand Sunny that sails the top bar to Treasure Tree Adam as you scroll, past one
+   island for each part of the page, each in haze until its part comes near; and a serpent from the
+   Elbaph mural that swims around the rings. Everything is SVG and every motion is driven by elapsed
+   time, never by frame count; what the voyage shows is set by the scroll position, so it runs in
+   reverse too. The page picks which ones to use with data-parts on the script tag.
+   The islands are the page's section links, so ?calm keeps the voyage but without easing or drift,
+   as reduced motion does, and sends the serpent away. */
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg', TAU = Math.PI * 2;
   var calm = /[?&]calm\b/.test(location.search);
-  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var still = calm || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var uid = 0;
 
   function make(tag, attrs, parent) {
@@ -223,30 +225,224 @@
     return out + '</g>';
   }
 
+  /* ---------------- the islands on the way to Elbaph, one for each part of the page ----------------
+     Plain islands, Elbaph's smaller kin drawn with its pens: a low hill of forest (a dark crown with
+     a sunlit cap), a band of earth over a pale beach, dark rocks at the ends, mist and surf at the
+     foot, and the same fade into the air. Box 60 x 26, sea level at y = 26. They grow a little as
+     the route nears Elbaph, which is the only one with a face of its own. */
+  var ISLE = { w: 60, sea: 34, k: 1.5 };   // drawn a little larger than Elbaph's units, so they still read at bar size
+  var ISLE_SHAPES = [[12, 21, 0, -.15, 1], [13, 23, 1, .2, -1], [12.5, 24, 0, .05, 1], [14, 23, 1, -.2, 1], [13, 26, 0, .25, -1], [14.5, 26, 1, -.1, 1], [15, 29, 0, .15, -1]];   // half-width, height, palm, peak offset, side of the sea stack
+  function spires(rnd, x0, x1, cx, half, tall, low, sea) {    // Elbaph's ridge, for any centre and width
+    var d = 'M' + f(x0) + ' ' + sea, x = x0, w, h;
+    while (x < x1) {
+      w = 3.4 + rnd() * 3.4;
+      h = low + tall * Math.max(0, 1 - Math.abs(x + w / 2 - cx) / half) + rnd() * 1.6;
+      d += 'L' + f(x + w * (.35 + rnd() * .3)) + ' ' + f(sea - h) + 'L' + f(Math.min(x + w, x1 + 2)) + ' ' + f(sea - low * .45 - rnd());
+      x += w;
+    }
+    return d + 'L' + f(Math.min(x, x1 + 2)) + ' ' + sea + 'Z';
+  }
+  function isleMarkup(rnd, shape) {
+    var S = ISLE.sea, cx = 30, half = shape[0], T = shape[1], px = cx + shape[3] * half, side = shape[4], out = '', id = 'isle' + (++uid);
+    out += '<path class="i-spire-far" d="' + spires(rnd, cx - half - 3, cx + half + 3, px, half + 2, T * .22, 3, S) + '"/>';
+    /* a sea stack standing off one end */
+    var sx = cx + side * (half + 3.5);
+    out += '<path class="i-rock" d="M' + f(sx - 3) + ' ' + S + 'L' + f(sx - 2.4) + ' ' + f(S - T * .36) + 'Q' + f(sx - .4) + ' ' + f(S - T * .46) + ' ' + f(sx + 1.8) + ' ' + f(S - T * .38) + 'L' + f(sx + 2.8) + ' ' + S + 'Z"/>';
+    out += '<path class="i-leaf" d="' + crown(sx - .3, S - T * .4, 2.8, 1.6, .6, 3, 2, rnd) + '"/>';
+    /* the island: a steep rock, cliffs on both sides, its peak off centre */
+    var rock = 'M' + f(cx - half) + ' ' + S + 'L' + f(cx - half * .86) + ' ' + f(S - T * .34) + 'C' + f(cx - half * .8) + ' ' + f(S - T * .62) + ' ' + f(px - half * .55) + ' ' + f(S - T * .78) + ' ' + f(px - half * .22) + ' ' + f(S - T * .95) +
+      'Q' + f(px) + ' ' + f(S - T - 1.2) + ' ' + f(px + half * .24) + ' ' + f(S - T * .92) + 'C' + f(px + half * .52) + ' ' + f(S - T * .76) + ' ' + f(cx + half * .76) + ' ' + f(S - T * .56) + ' ' + f(cx + half * .84) + ' ' + f(S - T * .3) + 'L' + f(cx + half) + ' ' + S + 'Z';
+    out += '<path class="i-rock" d="' + rock + '"/>';
+    out += '<path class="i-rock-shade" d="M' + f(px + half * .2) + ' ' + f(S - T * .9) + 'C' + f(px + half * .5) + ' ' + f(S - T * .72) + ' ' + f(cx + half * .7) + ' ' + f(S - T * .52) + ' ' + f(cx + half * .78) + ' ' + f(S - T * .28) +
+      'L' + f(cx + half * .9) + ' ' + S + 'L' + f(cx + half * .4) + ' ' + S + 'C' + f(cx + half * .5) + ' ' + f(S - T * .3) + ' ' + f(px + half * .4) + ' ' + f(S - T * .6) + ' ' + f(px + half * .2) + ' ' + f(S - T * .9) + 'Z"/>';
+    out += '<path class="i-crack" d="M' + f(cx - half * .5) + ' ' + f(S - T * .55) + 'l' + f(half * .08) + ' ' + f(T * .22) + 'l' + f(-half * .06) + ' ' + f(T * .2) +
+      'M' + f(px + half * .05) + ' ' + f(S - T * .6) + 'l' + f(-half * .06) + ' ' + f(T * .2) + 'l' + f(half * .08) + ' ' + f(T * .24) + '"/>';
+    /* forest on the summit and on a ledge */
+    out += '<path class="i-leaf" d="' + crown(px - half * .02, S - T * .8, half * .5, T * .2, T * .07, Math.round(half / 3) + 3, 4, rnd) + '"/>';
+    out += '<path class="i-leaf-lit" d="' + crown(px - half * .12, S - T * .86, half * .3, T * .12, .5, 4, 3, rnd) + '"/>';
+    out += '<path class="i-leaf" d="' + crown(cx - side * half * .62, S - T * .32, half * .3, T * .1, T * .04, 4, 3, rnd) + '"/>';
+    if (shape[2]) {                                          // a palm leaning out over the water
+      var tx = cx - side * half * .55, ty = S - T * .36, hx = tx - side * 2.6, hy = ty - T * .3;
+      out += '<path class="i-palm" d="M' + f(tx) + ' ' + f(ty) + 'Q' + f(tx - side * .4) + ' ' + f((ty + hy) / 2) + ' ' + f(hx) + ' ' + f(hy) + '"/>';
+      out += '<path class="i-frond" d="M' + f(hx) + ' ' + f(hy) + 'q-2.6 -1.4 -5 1M' + f(hx) + ' ' + f(hy) + 'q2.8 -1.6 5.2 .8M' + f(hx) + ' ' + f(hy) + 'q-1 -2.4 -3.6 -2.6M' + f(hx) + ' ' + f(hy) + 'q1.4 -2.4 3.8 -2.2"/>';
+    }
+    /* a beach at the foot, rocks in the surf */
+    var bx = cx - side * half * .45;
+    out += '<path class="i-beach" d="M' + f(bx - half * .7) + ' ' + S + 'Q' + f(bx) + ' ' + f(S - 4.4) + ' ' + f(bx + half * .7) + ' ' + S + 'Z"/>';
+    out += '<path class="i-spire" d="' + spires(rnd, cx + side * half * .2 - 4, cx + side * half * .2 + 6, cx + side * half * .3, 5, 2.4, 2, S) + '"/>';
+    out += '<ellipse class="i-mist" cx="' + cx + '" cy="' + (S - .8) + '" rx="' + f(half + 5) + '" ry="1.2"/>';
+    var d = 'M' + f(cx - half - 7) + ' ' + (S - .7);
+    for (var x = cx - half - 2; x <= cx + half + 7; x += 5) d += 'Q' + f(x - 2.5) + ' ' + (S - 1.8) + ' ' + f(x) + ' ' + (S - .7);
+    out += '<path class="i-surf" d="' + d + '"/>';
+    var l = Math.min(cx - half, sx - 3) - 1, r = Math.max(cx + half, sx + 3) + 1;
+    return { art: horizon(id, ISLE.w, S, out, true), land: [l, r, S - T - 2] };
+  }
+  /* the other islands: each its own kind of place, so the route reads as a voyage and not a row of
+     the same rock. Same box, same pens; each returns its drawing and its land (left, right, top). */
+  function shore(cx, half) {                                   // mist and surf at the foot, as on Elbaph
+    var d = 'M' + f(cx - half - 6) + ' 33.3';
+    for (var x = cx - half - 1; x <= cx + half + 6; x += 5) d += 'Q' + f(x - 2.5) + ' 32.2 ' + f(x) + ' 33.3';
+    return '<ellipse class="i-mist" cx="' + f(cx) + '" cy="33.2" rx="' + f(half + 5) + '" ry="1.2"/><path class="i-surf" d="' + d + '"/>';
+  }
+  function palm(x, y, lean, h) {
+    var hx = x + lean, hy = y - h;
+    return '<path class="i-palm" d="M' + f(x) + ' ' + f(y) + 'Q' + f(x + lean * .2) + ' ' + f(y - h * .55) + ' ' + f(hx) + ' ' + f(hy) + '"/>' +
+      '<path class="i-frond" d="M' + f(hx) + ' ' + f(hy) + 'q-2.8 -1.5 -5.4 1.1M' + f(hx) + ' ' + f(hy) + 'q3 -1.7 5.6 .9M' + f(hx) + ' ' + f(hy) +
+      'q-1.1 -2.6 -3.9 -2.8M' + f(hx) + ' ' + f(hy) + 'q1.5 -2.6 4.1 -2.3"/>';
+  }
+  function house(x, y, w) {                                    // a whitewashed house with a red roof
+    return '<rect class="i-wall" x="' + f(x) + '" y="' + f(y - w * .8) + '" width="' + f(w) + '" height="' + f(w * .8) + '"/>' +
+      '<path class="i-roof" d="M' + f(x - .6) + ' ' + f(y - w * .78) + 'L' + f(x + w / 2) + ' ' + f(y - w * 1.38) + 'L' + f(x + w + .6) + ' ' + f(y - w * .78) + 'Z"/>';
+  }
+  function pine(x, y, h) {
+    return '<path class="i-pine" d="M' + f(x) + ' ' + f(y - h) + 'L' + f(x + h * .34) + ' ' + f(y) + 'H' + f(x - h * .34) + 'Z"/>';
+  }
+  var ISLE_THEMES = {
+    atoll: function (rnd) {                                    // a low sand cay with palms
+      var out = '<path class="i-spire" d="' + spires(rnd, 40, 50, 46, 5, 2, 2, 34) + '"/>';
+      out += '<path class="i-beach" d="M8 34Q14 27.6 30 27.4Q46 27.6 52 34Z"/>';
+      out += '<path class="i-leaf" d="' + crown(29, 29.6, 13, 3.6, .8, 7, 4, rnd) + '"/><path class="i-leaf-lit" d="' + crown(27.4, 28.4, 8, 1.8, .4, 5, 3, rnd) + '"/>';
+      out += palm(23, 29, -3, 12) + palm(31, 28.4, 2.4, 16) + palm(37.4, 29.4, 4, 10);
+      return { art: out + shore(30, 20), land: [8, 52, 10] };
+    },
+    village: function (rnd) {                                  // a green hill with a few houses and a beach
+      var out = '<path class="i-spire-far" d="' + spires(rnd, 12, 48, 32, 18, 5, 3, 34) + '"/>';
+      out += '<path class="i-trunk-low" d="M11 34C14 26 20 17 30 15.6C40 16.4 46 25 49 34Z"/>';
+      out += '<path class="i-leaf" d="' + crown(30, 24, 17, 8.6, 1.6, 9, 6, rnd) + '"/><path class="i-leaf-lit" d="' + crown(27.6, 19.6, 10, 3.6, .8, 6, 4, rnd) + '"/>';
+      out += house(19.6, 26.4, 3.6) + house(25.4, 22.8, 3.8) + house(31.8, 20.6, 3.4) + house(36.6, 25.4, 3.6);
+      out += '<path class="i-beach" d="M9 34Q17 30.2 27 31Q38 30.4 51 34Z"/>';
+      return { art: out + shore(30, 20), land: [9, 51, 12] };
+    },
+    arch: function (rnd) {                                     // a rock with the sea running through it
+      var out = '<path class="i-spire-far" d="' + spires(rnd, 10, 50, 28, 18, 4, 3, 34) + '"/>';
+      out += '<path class="i-rock" fill-rule="evenodd" d="M11 34L13.4 22C14.6 16.4 19 12.4 25 12C31 11.6 37 13 41.4 17.4C45 21 46.6 27 48.6 34Z' +
+        'M27.4 34L27.8 28.6C28.4 24.4 31 22.2 34 22.6C37 23.2 38.6 26 38.8 29.8L39 34Z"/>';
+      out += '<path class="i-rock-shade" d="M39 18C43 21.4 45.4 27 47 34L41.6 34C41 28 40 23.4 36.4 19.6Z"/>';
+      out += '<path class="i-crack" d="M18.6 20l1.2 4l-.8 4M24 15.4l.6 3.6"/>';
+      out += '<path class="i-leaf" d="' + crown(27, 13.6, 12, 3.6, 1.6, 7, 5, rnd) + '"/><path class="i-leaf-lit" d="' + crown(25, 12, 7, 1.6, .6, 5, 3, rnd) + '"/>';
+      out += '<path class="i-leaf" d="' + crown(15, 25, 3.2, 1.6, .6, 3, 2, rnd) + '"/>';
+      return { art: out + shore(30, 19), land: [10, 50, 9] };
+    },
+    volcano: function (rnd) {                                  // a cone with a thread of smoke
+      var out = '<path class="i-spire-far" d="' + spires(rnd, 8, 52, 30, 22, 4, 3, 34) + '"/>';
+      out += '<path class="i-rock" d="M7 34L19.6 16.6Q22 13 24.6 12.6L35.4 12.6Q38 13 40.4 16.6L53 34Z"/>';
+      out += '<path class="i-rock-shade" d="M35.6 13.2Q38 13.6 40.4 16.6L53 34L44 34L37 18Z"/>';
+      out += '<ellipse class="i-crater" cx="30" cy="12.8" rx="5.4" ry="1"/>';
+      out += '<path class="i-crack" d="M24 16.4l-1.4 5l.8 4.4M33 16l1 4.4"/>';
+      out += '<path class="i-smoke" d="M29 11.4C27 8.6 30.6 6.6 28.8 3.2C27.6 1 29.4 -1 31.4 -1.6"/><path class="i-smoke i-smoke-2" d="M31.4 11.2C33 9.2 32.4 7.4 34.6 6"/>';
+      out += '<path class="i-leaf" d="' + crown(14.4, 31, 6, 2.6, .6, 5, 3, rnd) + '"/><path class="i-leaf" d="' + crown(45, 31.4, 6.4, 2.4, .6, 5, 3, rnd) + '"/>';
+      return { art: out + shore(30, 22), land: [7, 53, 2] };
+    },
+    twin: function (rnd) {                                     // one island split in two, a fall in the gap
+      var out = '<path class="i-spire-far" d="' + spires(rnd, 10, 50, 30, 18, 4, 3, 34) + '"/>';
+      out += '<path class="i-rock" d="M11 34L13 22C14 15 17 10 21.4 9.4C25.4 9.6 27.2 13 28 18L28.6 34Z"/>';
+      out += '<path class="i-rock" d="M31.4 34L32 21C32.6 16.4 35 13.6 38.6 13.6C43 14 46 19 47.4 25L49 34Z"/>';
+      out += '<path class="i-rock-shade" d="M24.6 11C26.8 13 27.6 16 28 18L28.6 34L25.4 34Z"/><path class="i-rock-shade" d="M43 15.6C45.6 18 46.8 21.6 47.4 25L49 34L45 34Z"/>';
+      out += '<path class="i-leaf" d="' + crown(20.6, 10.6, 6.6, 2.8, 1, 5, 3, rnd) + '"/><path class="i-leaf" d="' + crown(38.8, 14.8, 7, 2.6, 1, 5, 3, rnd) + '"/>';
+      out += '<g class="i-fall"><path d="M29 16.4h2L31.6 34h-3.2Z"/></g>';
+      return { art: out + shore(30, 19), land: [10, 50, 8] };
+    },
+    snow: function (rnd) {                                     // a winter island: a white peak, pines at its foot
+      var out = '<path class="i-spire-far" d="' + spires(rnd, 9, 51, 30, 20, 5, 3, 34) + '"/>';
+      out += '<path class="i-rock" d="M9 34L16 24L20 22L26.6 8.6Q28.6 5.6 30.6 7L34 11.4L36.4 10.6L43 22L51 34Z"/>';
+      out += '<path class="i-rock-shade" d="M30.6 7L34 11.4L36.4 10.6L43 22L51 34L42 34L35 17Z"/>';
+      out += '<path class="i-snow" d="M23.8 14.2L26.6 8.6Q28.6 5.6 30.6 7L34 11.4L36.4 10.6L39.4 15.8L36.8 14.4L34.6 16.2L31.8 13.4L29 15.8L26.6 13.6Z"/>';
+      out += pine(14, 33.4, 6) + pine(18.4, 33.4, 7.6) + pine(22, 33.6, 5.6) + pine(40.4, 33.6, 6.4) + pine(44.6, 33.4, 7.4);
+      return { art: out + shore(30, 21), land: [9, 51, 5] };
+    }
+  };
+  var ISLE_KINDS = ['atoll', 'village', 'arch', 'volcano', 'twin', 'snow', 'crag'];
+
+  function horizon(id, w, h, body, near) {                     // the fade into the air, as on Elbaph; the nearer islands fade less
+    var c = near ? 'i-hz-near' : 'i-hz';
+    return '<linearGradient id="' + id + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + h + '">' +
+      '<stop offset=".25" class="' + c + '-top"/><stop offset="1" class="' + c + '-bot"/></linearGradient>' +
+      '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="-5" y="-5" width="' + (w + 10) + '" height="' + (h + 10) + '">' +
+      '<rect x="-5" y="-5" width="' + (w + 10) + '" height="' + (h + 10) + '" fill="url(#' + id + 'g)"/></mask>' +
+      '<g mask="url(#' + id + ')">' + body + '</g>';
+  }
+
+  /* ---------------- sea fog ----------------
+     A strip of fog painted once into a canvas: fractal noise, stretched along the water the way sea
+     fog lies, thick and billowing where it sits on the sea and thinning to wisps above. It tiles
+     from side to side, so it can drift. White, so the theme sets how strong it shows. */
+  var fogCache = {};
+  function fogTexture(seed) {
+    if (fogCache[seed] != null) return fogCache[seed];
+    var w = 480, h = 64, c = document.createElement('canvas'), g = c.getContext && c.getContext('2d');
+    if (!g) return (fogCache[seed] = '');
+    c.width = w; c.height = h;
+    var img = g.createImageData(w, h), px = img.data, rnd = mulberry32(seed), oct = [], o, x, y, i;
+    for (o = 0; o < 5; o++) {
+      var nx = 5 << o, ny = 2 << o, v = [];
+      for (i = 0; i < nx * (ny + 1); i++) v.push(rnd());
+      oct.push({ nx: nx, ny: ny, v: v, a: Math.pow(.55, o) });
+    }
+    function sm(t) { return t * t * (3 - 2 * t); }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var n = 0, tot = 0;
+      for (o = 0; o < oct.length; o++) {
+        var q = oct[o], fx = x / w * q.nx, fy = y / h * q.ny, ix = Math.floor(fx), iy = Math.floor(fy), tx = sm(fx - ix), ty = sm(fy - iy);
+        var x0 = ix % q.nx, x1 = (ix + 1) % q.nx, r0 = iy * q.nx, r1 = (iy + 1) * q.nx;   // wraps in x, so the strip tiles
+        var a = q.v[r0 + x0] + (q.v[r0 + x1] - q.v[r0 + x0]) * tx, b = q.v[r1 + x0] + (q.v[r1 + x1] - q.v[r1 + x0]) * tx;
+        n += (a + (b - a) * ty) * q.a; tot += q.a;
+      }
+      n /= tot;
+      var down = y / (h - 1);                                // 0 at the top of the bar, 1 on the water
+      var dens = clamp((n - .64 + down * .56) * 2.3, 0, 1) * sm(clamp(down / .3, 0, 1));
+      var k = (y * w + x) * 4;
+      px[k] = px[k + 1] = px[k + 2] = 255; px[k + 3] = Math.round(Math.pow(dens, 1.25) * 255);
+    }
+    g.putImageData(img, 0, 0);
+    return (fogCache[seed] = c.toDataURL());
+  }
+
   /* ---------------- the voyage: the Sunny sails the top bar's bottom edge ----------------
      The sea is the bar's bottom border: two long swells of different length and speed added
-     together, so it never quite repeats, running the full width of the bar. The ship sails it in
-     the empty stretch between the brand and the nav, so she never covers the page; scroll
-     position sets where she is headed and she eases there over real time, riding the swell.
-     The blue wake behind her is how far down the page you are. Under way the sea runs; at
-     anchor it slows. Where the bar has no room for her, the border still rolls and the wake
-     alone keeps count. */
+     together, so it never quite repeats, running the full width of the bar. At the top of the page
+     the bar carries the section names; as the reader scrolls they give way to the route: the ship,
+     one island for each part of the page and a low haze over the sea ahead. Everything on the route
+     is set by the scroll position alone (eased over real time, never latched), so scrolling back
+     undoes it exactly: the ship sails back, the haze rolls back in over the islands ahead. */
   var SWELL = [[.85, TAU / 97, 1.2, 0], [.4, TAU / 41, -1.6, 1.7]];   // height (px), wavenumber, speed, phase
   function swell(x, t) {
     return SWELL[0][0] * Math.sin(SWELL[0][1] * x - SWELL[0][2] * t + SWELL[0][3]) +
            SWELL[1][0] * Math.sin(SWELL[1][1] * x - SWELL[1][2] * t + SWELL[1][3]);
   }
 
+  /* the parts of the page after the cover, in page order, with the names the cover's eight links
+     give them; the last island is Elbaph itself */
+  var ROUTE = [['intro', 'Introduction'], ['library', 'The Owl Library'], ['sets', 'The verses'], ['pressure', 'The first world · gave in to pressure'],
+    ['split', 'The second world · torn in two: jailbreak and hard negative'], ['behaviours-chapter', 'How models fail'], ['prophecy', 'The third world · foretold by small models'], ['conclusion', 'Conclusion']];
+  var TRIG = .3,    // a part is reached when its top passes 30% down the window
+      HOLD = .2,    // she lies alongside its island for the first fifth of the part, then sails on
+      NEAR = .8,    // an island comes out of the haze over the last 0.8 window heights before its part is reached
+      SWAP = .16;   // the section names give way to the route over the first 0.16 window heights of scroll
+
   function voyage(topbar) {
-    var brand = topbar.querySelector('.brand'), nav = topbar.querySelector('.topnav'), sw = topbar.querySelector('.theme-switch');
+    var brand = topbar.querySelector('.brand'), sw = topbar.querySelector('.theme-switch'), topnav = topbar.querySelector('.topnav');
     if (!brand || !sw) return;
-    var k = 'voy' + (++uid), STEP = 6, IDLE = .3;
+    var k = 'voy' + (++uid), STEP = 6, IDLE = .3, GAP = 3, FEATHER = 64, U = window.HARLEY_UI, root = document.documentElement;
+    root.classList.add('creatures-isles');
     var host = make('svg', { 'class': 'voyage', 'aria-hidden': 'true', focusable: 'false' });
     topbar.insertBefore(host, topbar.firstChild);
     var defs = make('defs', {}, host);
     var wakeClip = make('rect', { x: 0, y: 0, width: 0, height: 200 }, make('clipPath', { id: k + 'w' }, defs));
     var above = make('path', {}, make('clipPath', { id: k + 's' }, defs));   // everything above the sea: hulls sink into it, nothing hangs below the bar
+    /* where the route is longer than the bar, it runs under the bar's ends and fades out there */
+    var laneFade = make('linearGradient', { id: k + 'lf', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+    var fadeStops = [0, 0, 1, 1].map(function (o, i) { return make('stop', { offset: o, 'stop-color': '#fff', 'stop-opacity': i === 1 || i === 2 ? 1 : 0 }, laneFade); });
+    var laneMask = make('mask', { id: k + 'lm', maskUnits: 'userSpaceOnUse', x: 0, y: -20, width: 1, height: 240 }, defs);
+    var laneRect = make('rect', { x: 0, y: -20, width: 1, height: 240, fill: 'url(#' + k + 'lf)' }, laneMask);
+    /* the haze: one low bank over the sea ahead, in the bar's own colour, densest on the water,
+       with a soft leading edge */
+    var hazeEdge = make('linearGradient', { id: k + 'he', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+    make('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0 }, hazeEdge);
+    make('stop', { offset: 1, 'stop-color': '#fff' }, hazeEdge);
+    var hazeMask = make('mask', { id: k + 'hm', maskUnits: 'userSpaceOnUse', x: 0, y: -20, width: 1, height: 240 }, defs);
+    var hazeMaskRect = make('rect', { x: 0, y: -20, width: 1, height: 240, fill: 'url(#' + k + 'he)' }, hazeMask);
 
+    var sky = make('path', { 'class': 'v-sky' }, host);   // the bar's own ground, down to the waves and no further: the sea is its lower edge
     var waves = make('path', { 'class': 'v-waves' }, host);
     var fade = make('linearGradient', { id: k + 'f', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
     make('stop', { offset: 0, 'class': 'v-wake-ink', 'stop-opacity': 0 }, fade);   // the wake trails off toward the left edge
@@ -254,37 +450,160 @@
     make('stop', { offset: 1, 'class': 'v-wake-ink' }, fade);
     var wake = make('path', { 'class': 'v-wake', stroke: 'url(#' + k + 'f)', 'clip-path': 'url(#' + k + 'w)' }, host);
     var afloat = make('g', { 'clip-path': 'url(#' + k + 's)' }, host);
-    var isle = make('g', { 'class': 'v-isle' }, afloat);
-    isle.innerHTML = islandMarkup();
+    var route = make('g', { 'class': 'v-route' }, afloat);
+    var haze = make('g', { 'class': 'v-haze', mask: 'url(#' + k + 'hm)' }, afloat);
+    var TILE = 480, fogs = [[7121, 'fog-back', 5, 0], [3301, 'fog-front', 11, 177]].map(function (l, i) {   // seed, layer, drift (px per second), offset
+      var pat = make('pattern', { id: k + 'fp' + i, patternUnits: 'userSpaceOnUse', x: 0, y: 0, width: TILE, height: 200 }, defs);   // one tile, repeated: no seams
+      var im = make('image', { href: fogTexture(l[0]), x: 0, y: 0, width: TILE, height: 60, preserveAspectRatio: 'none' }, pat);
+      return { rect: make('rect', { 'class': l[1], fill: 'url(#' + k + 'fp' + i + ')', x: 0, y: 0, width: 1, height: 1 }, haze), pat: pat, im: im, speed: l[2], off: l[3] };
+    }), drift = 0;
     var ship = make('g', { 'class': 'v-ship' }, afloat);
     var flip = make('g', { 'class': 'v-flip' }, ship);
     make('rect', { x: SHIP.mid - 400, y: 0, width: 800, height: SHIP.water, fill: 'none' }, flip);   // centres the flip on the hull, not on the foam
     make('g', {}, flip).innerHTML = shipMarkup();
     var foam = make('g', { 'class': 'v-foam' }, flip);
     foam.innerHTML = '<path d="M160 634q-30 -18 -60 0M110 638q-36 -24 -80 -6"/><path class="v-foam-2" d="M50 640q-36 -18 -72 0"/><path d="M540 636q24 -30 60 -24M580 640q18 -18 48 -18"/>';
+    var marks = make('g', { 'class': 'v-marks' }, host);   // one short dash on the sea line for each part, like the steps of a progress bar
 
-    var W = 0, laneX = 0, lane = 0, waterY = 0, s = .45, range = 0, sailing = false;
-    var voy = 0, target = 0, facing = 1, sea = 0, flow = IDLE, idleAt = 0, raf = 0, last = 0, drawn = 0;
+    /* each part has a real link: over its dash always, so any part can be reached from here, and
+       over its island too once the island is out of the haze */
+    var nav = document.createElement('nav');
+    nav.className = 'isles'; nav.setAttribute('aria-label', 'Sections');
+    topbar.insertBefore(nav, sw);
+    var isles = ROUTE.map(function (r, j) {
+      var big = j === ROUTE.length - 1, d;
+      if (big) d = { art: islandMarkup(), land: [6, 146, 4] };
+      else if (ISLE_KINDS[j] === 'crag') d = isleMarkup(mulberry32(2203 + j * 97), ISLE_SHAPES[j]);
+      else { d = ISLE_THEMES[ISLE_KINDS[j]](mulberry32(2203 + j * 97)); d.art = horizon('isle' + (++uid), ISLE.w, ISLE.sea, d.art, true); }
+      var g = make('g', { 'class': 'isle' + (big ? ' isle-end' : '') }, route);
+      var art = make('g', { 'class': 'isle-art', opacity: 0 }, g);
+      art.innerHTML = d.art;
+      var dash = make('line', { 'class': 'v-mark' }, marks);
+      var a = document.createElement('a');
+      a.className = 'isle-link'; a.href = '#' + r[0]; a.setAttribute('aria-label', r[1]);
+      nav.appendChild(a);
+      function tip() {
+        g.classList.add('hot'); dash.classList.add('hot');
+        if (!U || !U.showTip) return;
+        var b = a.getBoundingClientRect(), t = document.querySelector('.tooltip');
+        var dot = r[1].indexOf(' · ');                       // a world's long name: the world in bold, its meaning under it
+        U.showTip(dot < 0 ? '<b>' + r[1] + '</b>' : '<b>' + r[1].slice(0, dot) + '</b><br>' + r[1].slice(dot + 3), b.left + b.width / 2, b.bottom);
+        if (t) t.style.top = f(Math.max(b.bottom, topbar.getBoundingClientRect().bottom) + 8) + 'px';   // under the bar, never over the route
+      }
+      function untip() { g.classList.remove('hot'); dash.classList.remove('hot'); if (U && U.hideTip) U.hideTip(); }
+      a.addEventListener('mouseenter', tip); a.addEventListener('focus', tip);
+      a.addEventListener('mouseleave', untip); a.addEventListener('blur', untip);
+      return { el: document.getElementById(r[0]), g: g, art: art, dash: dash, a: a, h: big ? 100 : ISLE.sea, k: big ? 1 : ISLE.k, land: d.land,
+        L: 0, top: Infinity, clear: 0, shown: -1, open: null, cur: null };
+    });
+    var N = isles.length;
+
+    /* the route, in px from the start of the lane: stop 0 is the harbour, stop j + 1 lies just short
+       of island j, so she comes alongside it with her bow to its shore; legs are of equal length.
+       Where the bar is too short for every island, they are drawn smaller, and failing that the
+       route runs longer than the bar and slides under it, keeping her and the island ahead in view. */
+    var W = 0, Hp = 0, laneX = 0, lane = 0, waterY = 0, s = .45, si = .5, Ws = 0, D = 0, routeLen = 0, windowed = false, sailing = false, cam = 0, headers = false;
+    var dirty = true, pend = 0, yAim = 0, yNow = 0, voy = 0, facing = 1, sea = 0, flow = IDLE, idleAt = 0, raf = 0, last = 0, drawn = 0, cur = -2, swap = -1, hazeU = 0, placed = '';
 
     function layout() {
-      var tb = topbar.getBoundingClientRect(), b = brand.getBoundingClientRect();
-      var end = nav && getComputedStyle(nav).display !== 'none' ? nav : sw;
-      var Hp = topbar.clientHeight;                          // the padding box; the border row sits just below it
+      var tb = topbar.getBoundingClientRect(), b = brand.getBoundingClientRect(), i, j, need = 0;
+      Hp = topbar.clientHeight;                              // the padding box; the border row sits just below it
       W = Math.round(tb.width);
-      var pad = W < 560 ? 8 : 18;                              // on a phone the lane is short, so she keeps closer to the owl and the switch
+      headers = !!topnav && getComputedStyle(topnav).display !== 'none';
+      var pad = W < 560 ? 8 : 18;                            // on a phone the lane is short, so she keeps closer to the owl and the switch
       laneX = b.right - tb.left + pad;
-      lane = Math.floor(end.getBoundingClientRect().left - tb.left - pad - laneX);
+      lane = Math.floor(sw.getBoundingClientRect().left - tb.left - pad - laneX);
       sailing = lane >= 72;
-      ship.style.display = isle.style.display = sailing ? '' : 'none';
+      ship.style.display = route.style.display = haze.style.display = marks.style.display = sailing ? '' : 'none';
+      nav.hidden = !sailing;
       host.setAttribute('viewBox', '0 0 ' + W + ' ' + (Hp + 1));
       waterY = Hp - .4;
+      placed = ''; swap = -1;
+      [hazeMask, hazeMaskRect].forEach(function (n) { n.setAttribute('width', W + 20); });
+      fogs.forEach(function (l, li) {                        // the fog fills the lane and runs on under the switch
+        var top = li ? 2 : -1, ht = Math.round(waterY + 1 - top);
+        l.rect.setAttribute('x', f(laneX)); l.rect.setAttribute('y', top); l.rect.setAttribute('width', f(W - laneX)); l.rect.setAttribute('height', ht);
+        l.pat.setAttribute('y', top); l.pat.setAttribute('height', ht); l.im.setAttribute('height', ht);
+      });
       if (sailing) {
-        s = Hp * (lane < 150 ? .5 : .6) / SHIP.water;
-        var si = Hp * .88 / 100 * (lane < 150 ? .72 : lane < 260 ? .85 : 1), isleX = laneX + lane - 150 * si;
-        isle.setAttribute('transform', 'translate(' + f(isleX) + ' ' + f(waterY - 100 * si) + ') scale(' + si.toFixed(3) + ')');
-        range = Math.max(0, isleX + 6 * si - laneX - SHIP.w * s);
+        s = Hp * (lane < 150 ? .5 : .6) / SHIP.water; Ws = SHIP.w * s;
+        var base = Hp * .88 / 100, sizes = W < 560 ? [.8, .7] : [1, .86, .74];
+        for (i = 0; i < sizes.length; i++) {
+          si = base * sizes[i]; need = 0;
+          for (j = 0; j < N - 1; j++) need = Math.max(need, Ws + GAP + (isles[j].land[1] - isles[j].land[0]) * si * isles[j].k + GAP + 12);
+          D = (lane - Ws - GAP - (150 - isles[N - 1].land[0]) * si) / N;
+          if (D >= need) break;
+        }
+        windowed = D < need;
+        if (windowed) D = need;
+        for (j = 0; j < N; j++) isles[j].L = (j + 1) * D + Ws + GAP - isles[j].land[0] * si * isles[j].k;
+        routeLen = isles[N - 1].L + 150 * si;
+        if (windowed) {
+          var e = Math.min(.3, 22 / lane);
+          laneFade.setAttribute('x1', laneX); laneFade.setAttribute('x2', laneX + lane);
+          fadeStops[1].setAttribute('offset', f(e * 100) / 100); fadeStops[2].setAttribute('offset', f((1 - e) * 100) / 100);
+          [laneMask, laneRect].forEach(function (n) { n.setAttribute('x', laneX); n.setAttribute('width', lane); });
+          route.setAttribute('mask', 'url(#' + k + 'lm)');
+        } else route.removeAttribute('mask');
       }
-      draw();
+      measure();
+      settle();
+    }
+    function right(o) { return o.L + o.land[1] * si * o.k; }   // the far shore of an island, along the route
+
+    /* where the reader is: the tops of the parts, in page coordinates, read on every scroll */
+    function measure() {
+      for (var j = 0; j < N; j++) isles[j].top = isles[j].el ? isles[j].el.getBoundingClientRect().top + scrollY : Infinity;
+      var max = document.documentElement.scrollHeight - innerHeight;
+      yAim = scrollY + innerHeight * TRIG;
+      if (max > 0 && scrollY >= max - 2) yAim = Math.max(yAim, isles[N - 1].top);   // the foot of the page counts as the conclusion
+    }
+    /* everything the bar shows follows from one number, y (the reading line in page px): */
+    function apply(y) {
+      var ih = innerHeight, c = -1, j, o;
+      for (j = 0; j < N; j++) if (isles[j].top <= y) c = j;
+      var from = c < 0 ? ih * TRIG : isles[c].top, to = c + 1 < N ? isles[c + 1].top : from;
+      var q = to > from ? clamp((y - from) / (to - from), 0, 1) : 0;
+      voy = c + 1 + (c + 1 < N ? clamp((q - HOLD) / (1 - HOLD), 0, 1) : 0);
+      for (j = 0; j < N; j++) isles[j].clear = clamp(1 - (isles[j].top - y) / (NEAR * ih), 0, 1);
+      /* the haze's edge: just past the last island that is clear, rolling over the next as it comes out */
+      for (j = 0; j < N && isles[j].clear >= 1; j++);
+      var back = j === 0 ? Ws + 26 : right(isles[j - 1]) + 4;
+      if (j === N) hazeU = routeLen + lane + FEATHER;
+      else {                                                 // while she sails the leg the fog gives way slowly ahead of her, then rolls off the island as its part nears
+        var shore0 = isles[j].L + isles[j].land[0] * si * isles[j].k - 4;
+        var creep = back + .8 * Math.max(0, shore0 - back) * clamp(voy - j, 0, 1);
+        hazeU = Math.max(creep, back + isles[j].clear * (right(isles[j]) + 4 - back));
+      }
+      for (j = 0; j < N; j++) {                              // an island ahead is in the haze; the one the reader is in is at full strength;
+        o = isles[j];                                        // those behind are quieter, and the current one quietens as the next comes out
+        var op = o.clear * (j === N - 1 ? 1 : 1 - .25 * isles[j + 1].clear);
+        if (Math.abs(op - o.shown) > .004 || (op === 0) !== (o.shown === 0)) { o.art.setAttribute('opacity', op.toFixed(3)); o.shown = op; }
+        var open = o.clear >= .5;
+        if (open !== o.open) { o.open = open; o.g.classList.toggle('open', open); placed = ''; }
+      }
+      if (c !== cur) {
+        cur = c;
+        isles.forEach(function (o, j) {
+          var on = j === c;
+          if (on === o.cur) return;
+          o.cur = on; o.dash.classList.toggle('current', on);
+          if (on) o.a.setAttribute('aria-current', 'location'); else o.a.removeAttribute('aria-current');
+        });
+      }
+      /* at the top of the page the bar keeps its section names; they give way to the route as the
+         reader scrolls, and come back on the way up */
+      var m = headers ? clamp((y - ih * TRIG) / (ih * SWAP), 0, 1) : 1;
+      if (Math.abs(m - swap) > .002 || (m === 1) !== (swap === 1) || (m === 0) !== (swap === 0)) {
+        swap = m;
+        route.style.opacity = haze.style.opacity = marks.style.opacity = f(m * 1000) / 1000;
+        nav.style.visibility = m > .5 ? '' : 'hidden';
+        if (topnav) {
+          topnav.style.opacity = headers ? f((1 - m) * 1000) / 1000 : '';
+          topnav.style.transform = headers && m ? 'translateY(' + f(-6 * m) + 'px)' : '';
+          topnav.style.visibility = headers && m > .5 ? 'hidden' : '';
+        }
+      }
     }
     function draw() {
       var x, y, px = -STEP, py = waterY + swell(px, sea), d = 'M' + f(px) + ' ' + f(py);
@@ -294,39 +613,70 @@
         px = x; py = y;
       }
       waves.setAttribute('d', d); wake.setAttribute('d', d);
-      above.setAttribute('d', d + 'L' + f(px) + ' -9L' + f(-STEP) + ' -9Z');
-      if (!sailing) { wakeTo(voy * W); return; }
-      var x0 = laneX + voy * range, xc = x0 + SHIP.mid * s, half = SHIP.w * s * .3;
+      d += 'L' + f(px) + ' -9L' + f(-STEP) + ' -9Z';
+      above.setAttribute('d', d); sky.setAttribute('d', d);
+      if (!sailing) { wakeTo(voy / N * W); return; }
+      var u = voy * D;                                       // her stern, along the route
+      cam = windowed ? clamp(u + Ws * .5 - lane * .36, 0, Math.max(0, routeLen - lane)) : 0;
+      var x0 = laneX + u - cam, xc = x0 + SHIP.mid * s, half = SHIP.w * s * .3;
       var tilt = clamp(Math.atan2(swell(xc + half, sea) - swell(xc - half, sea), 2 * half) * 180 / Math.PI * 1.5, -3.5, 3.5);
       ship.setAttribute('transform', 'translate(' + f(x0) + ' ' + f(waterY - SHIP.water * s + .8 * swell(xc, sea)) + ') rotate(' + f(tilt) +
         ' ' + f(SHIP.mid * s) + ' ' + f(SHIP.water * s) + ') scale(' + s.toFixed(4) + ')');
+      var hx = laneX + hazeU - cam;
+      hazeEdge.setAttribute('x1', f(hx)); hazeEdge.setAttribute('x2', f(hx + FEATHER));
+      fogs.forEach(function (l) { l.pat.setAttribute('x', f(-((drift * l.speed + l.off) % TILE))); });
+      var key = f(cam) + '|' + W + '|' + Hp;
+      if (key !== placed) { placed = key; isles.forEach(place); }
+      isles.forEach(function (o) {                           // the dashes ride the swell
+        var cx = laneX + o.L + (o.land[0] + o.land[1]) / 2 * si * o.k - cam, yy = f(waterY + swell(cx, sea) + .4);
+        o.dash.setAttribute('x1', f(cx - 4.5)); o.dash.setAttribute('x2', f(cx + 4.5)); o.dash.setAttribute('y1', yy); o.dash.setAttribute('y2', yy);
+      });
       wakeTo(x0 + 60 * s);
+    }
+    /* the drawing, and its link: a band the full height of the bar standing on the part's dash, so
+       the name comes up as soon as the pointer crosses into it, wide enough to find and never into
+       the next one's */
+    function place(o) {
+      var sc = si * o.k, x = laneX + o.L - cam, top = waterY - o.h * sc;
+      o.g.setAttribute('transform', 'translate(' + f(x) + ' ' + f(top) + ') scale(' + sc.toFixed(4) + ')');
+      var l = x + o.land[0] * sc, r = x + o.land[1] * sc, cx = (l + r) / 2;
+      var wd = Math.min(D - 6, Math.max(32, D * .45, o.open ? r - l + 6 : 0));
+      var out = windowed && (cx < laneX + 8 || cx > laneX + lane - 8);
+      var a0 = Math.max(laneX - 6, cx - wd / 2), a1 = Math.min(laneX + lane + 6, cx + wd / 2);   // never over the owl or the switch
+      o.a.style.left = f(a0) + 'px'; o.a.style.top = '0px';
+      o.a.style.width = f(Math.max(0, a1 - a0)) + 'px'; o.a.style.height = f(waterY + 2) + 'px';
+      o.a.style.visibility = out ? 'hidden' : '';
     }
     function wakeTo(x) {                                     // from the left edge to the stern, fading out behind her
       wakeClip.setAttribute('width', f(Math.max(0, x)));
       fade.setAttribute('x2', f(Math.max(1, x)));
     }
+    function settle() { yNow = yAim; apply(yNow); draw(); }
     function frame(now) {
-      var dt = Math.min(.1, (now - last) / 1000), d = target - voy, moving = Math.abs(d) > .003;
+      var fresh = dirty;
+      if (dirty) { dirty = false; measure(); }
+      var real = Math.min(1, (now - last) / 1000), dt = Math.min(.1, real), d = yAim - yNow, moving = Math.abs(d) > 1.5;
       last = now;
-      voy = Math.abs(d) < .0005 ? target : voy + d * (1 - Math.exp(-dt / .3));
+      if (d) yNow = Math.abs(d) < .5 ? yAim : yNow + d * (1 - Math.exp(-real / .3));   // eased over real time, however slow the frames
+      if (d || fresh) apply(yNow);
       if (moving) {
         var dir = d > 0 ? 1 : -1;
         if (dir !== facing) { facing = dir; flip.classList.toggle('astern', dir < 0); }
         idleAt = now + 700; ship.classList.add('under-way');
       } else if (idleAt && now > idleAt) {
         idleAt = 0; ship.classList.remove('under-way');
-        if (voy < .01 && facing < 0) { facing = 1; flip.classList.remove('astern'); }   // back in port, she turns about
+        if (voy < .05 && facing < 0) { facing = 1; flip.classList.remove('astern'); }   // back in port, she turns about
       }
       flow += ((idleAt ? 1 : IDLE) - flow) * (1 - Math.exp(-dt / .8));
-      sea += dt * flow;
-      if (moving || now - drawn > 32) { draw(); drawn = now; }   // at anchor the sea is fine at 30 fps
+      sea += dt * flow; drift += dt;                         // the fog drifts in place; where it lies is the scroll's business
+      if (d || now - drawn > 32) { draw(); drawn = now; }   // at anchor the sea is fine at 30 fps
       raf = requestAnimationFrame(frame);
     }
+    /* the tops are read in the frame after a scroll, once the page's own scroll handlers have laid
+       the cover out, and again whenever the page changes height (the book, the figures) */
     function aim() {
-      var max = document.documentElement.scrollHeight - innerHeight;
-      target = max > 0 ? clamp(scrollY / max, 0, 1) : 0;
-      if (still) { voy = target; draw(); return; }
+      dirty = true;
+      if (still) { if (!pend) pend = requestAnimationFrame(function () { pend = 0; dirty = false; measure(); settle(); }); return; }
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     }
 
@@ -334,6 +684,7 @@
     addEventListener('scroll', aim, { passive: true });
     addEventListener('resize', function () { layout(); aim(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layout(); aim(); });
+    if ('ResizeObserver' in window) new ResizeObserver(aim).observe(document.querySelector('main') || document.body);
   }
 
   /* ---------------- the serpent from the Elbaph mural, swimming around the rings ----------------
@@ -467,8 +818,9 @@
   window.HarleyCreatures = { shipMarkup: shipMarkup, islandMarkup: islandMarkup, serpent: serpent, voyage: voyage };
   /* <script src="creatures.js" data-parts="voyage"> picks which to bring to life; both by default */
   var parts = ((document.currentScript && document.currentScript.getAttribute('data-parts')) || 'voyage serpent').split(/\s+/);
-  if (calm) return;
   var bar = document.querySelector('.topbar'), rings = document.getElementById('rings'), root = document.documentElement;
+  if (still) root.classList.add('creatures-still');
   if (bar && parts.indexOf('voyage') >= 0) { root.classList.add('creatures-voyage'); voyage(bar); }
+  if (calm) return;
   if (rings && parts.indexOf('serpent') >= 0) { root.classList.add('creatures-serpent'); serpent(rings); }
 })();
