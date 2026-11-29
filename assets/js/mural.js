@@ -49,6 +49,8 @@
   /* ---------- the five sections of the wall ---------- */
   // the pictures are 1320 x 1350 (and 2376 x 2430): wall x 1080..2400, the section's own study frame from x 1380, y 10
   var WALLS = { sun: 'world-1', rift: 'world-2', dawn: 'world-3', beasts: 'serpent', tree: 'tree' };
+  // a picture repainted under the same name gets a version here, so browsers that kept the old one fetch it again
+  var VER = { beasts: 2 };
   var SEC = { x0: -300, w: 1320, y0: -10, h: 1350 };
   // where Biblo sleeps on the tree's picture, in its study frame (tools/mural/tree.js, TREE_OWL): beside the roots,
   // on the ground line
@@ -60,8 +62,8 @@
     var top = name === 'beasts' || name === 'tree';            // on a phone these two stand above the words, whole
     if (top) node.classList.add('top');
     if (name === 'tree') node.classList.add('still');
-    var src = IMG + WALLS[name];
-    node.innerHTML = '<div class="m-wall"><div class="m-sec"><img src="' + src + '-s.webp" srcset="' + src + '-s.webp 1320w, ' + src + '.webp 2376w" sizes="' +
+    var src = IMG + WALLS[name], v = VER[name] ? '?v=' + VER[name] : '';
+    node.innerHTML = '<div class="m-wall"><div class="m-sec"><img src="' + src + '-s.webp' + v + '" srcset="' + src + '-s.webp' + v + ' 1320w, ' + src + '.webp' + v + ' 2376w" sizes="' +
       (top ? '(max-width: 700px) 100vw, ' : '') + '(min-aspect-ratio: 25/14) 56vw, 100vh" alt="" width="1320" height="1350" decoding="async"></div></div>';
   }
   // the tree: Biblo's slot on the picture's ground line, measured off the picture where it hangs now
