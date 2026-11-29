@@ -145,7 +145,7 @@
       rows.forEach(function (l, k) {
         var x = g.left(k) - 7, w = l.gold * g.p + 14, foot = g.foot(k), top = foot - g.bh - g.head;
         ink.bookcase(ctx, x, top, w, g.bh + g.head, g.board);
-        ctx.fillStyle = PIG.wood; ctx.fillRect(x - 5, top - 6, 5, g.bh + g.head + g.board + 6); ctx.fillRect(x + w, top - 6, 5, g.bh + g.head + g.board + 6);
+        ink.post(ctx, x - 5, top - 6, 5, g.bh + g.head + g.board + 6); ink.post(ctx, x + w, top - 6, 5, g.bh + g.head + g.board + 6);
         ctx.globalAlpha = s.cases * (1 - 0.8 * s.pick);
         ctx.font = '400 ' + (g.small ? 13 : 15) + 'px ' + RUBRIC; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f1e7d0';
         ctx.textAlign = 'left'; ctx.fillText(l.language, x + 8, foot + g.board / 2 + 1);
@@ -229,6 +229,7 @@
     if (gloss) { var edge = gloss.getBoundingClientRect().right; new ResizeObserver(function () { var e = gloss.getBoundingClientRect().right; if (!narrow.matches && Math.abs(e - edge) > 1) { edge = e; relayout(); } }).observe(gloss); }
   } else window.addEventListener('resize', relayout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(); });
+  if (ink.onReady) ink.onReady(function () { draw(); });          // the drawn books and cases have loaded
   if (narrow.addEventListener) narrow.addEventListener('change', relayout);
 
   U.api.library = set;

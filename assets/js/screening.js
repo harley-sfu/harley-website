@@ -274,6 +274,7 @@
   function relayout() { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { if (wrap.clientWidth) place(false); }); }
   if (window.ResizeObserver) new ResizeObserver(relayout).observe(wrap); else window.addEventListener('resize', relayout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+  if (K.onReady) K.onReady(relayout);          // the drawn books and cases have loaded
 
   // the story beside the figure sets it; the last step hands the controls to the reader
   U.api = U.api || {};

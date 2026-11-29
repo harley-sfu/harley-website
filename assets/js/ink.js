@@ -6,6 +6,10 @@
                a hollow ring when refused, a small ink dot when aligned.
      gilt      the gold sets, and the one thing a step is about.
 
+   The books and the cases are drawn from sprites inked over renders of a Blender model (tools/shelf; the sheets and their
+   manifest are in assets/img/shelf). Until they have loaded, and for books too narrow for a sprite to read, a plain
+   drawing stands in; onReady(fn) calls fn once the sprites are in, so a figure can draw itself again.
+
    Canvas helpers take CSS pixels; fit() sets the transform for the device pixel ratio. */
 (function () {
   'use strict';
@@ -44,6 +48,110 @@
     ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
   }
 
+  /* ---------------- the drawn books and cases: sprites from tools/shelf ---------------- */
+  var ME = document.currentScript && document.currentScript.src || '';
+  var SPR = { ready: false, waiting: [], spines: null, back: null, board: null, post: null, face: 1, tint: {}, dark: {}, neutral: [241, 231, 208] };
+  var MIN_DEV = 9;            // a book narrower than this many device pixels is drawn plain: its sprite would be mush
+  var GILT_M = '#d6ad5c';     // gold leaf, multiplied into the vellum so the grain shows through it
+  function onReady(fn) { if (SPR.ready) { try { fn(); } catch (e) { setTimeout(function () { throw e; }); } } else SPR.waiting.push(fn); }
+  function canvasOf(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+  // the picture at full size and then each half of the last, so a book is never drawn from more than twice its size
+  function mips(img, sx, sy, sw, sh, minW, minH) {
+    var c = canvasOf(sw, sh), out = [c];
+    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    while (c.width / 2 >= minW && c.height / 2 >= minH) {
+      var d = canvasOf(c.width / 2, c.height / 2), x = d.getContext('2d');
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, d.width, d.height);
+      out.push(d); c = d;
+    }
+    return out;
+  }
+  // the smallest level that is at least `px` device pixels along its width (or its height)
+  function level(levels, px, tall) { var k = levels.length - 1; while (k > 0 && (tall ? levels[k].height : levels[k].width) < px) k--; return k; }
+  function devScale(ctx) { if (!ctx.getTransform) return 1; var t = ctx.getTransform(); return Math.hypot(t.a, t.b) || 1; }
+  function rgbOf(c) {
+    if (c.charAt(0) === '#') { var v = parseInt(c.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+    var m = c.match(/[\d.]+/g); return m ? [+m[0], +m[1], +m[2]] : SPR.neutral;
+  }
+  // the sprite is inked at the neutral vellum; each book's own tone is multiplied in, once, and kept
+  function tinted(v, k, tone) {
+    var key = v + '|' + k + '|' + tone, c = SPR.tint[key];
+    if (c) return c;
+    var src = SPR.spines[v][k], t = rgbOf(tone), n = SPR.neutral, f = function (i) { return Math.min(255, Math.round(255 * t[i] / n[i])); };
+    c = canvasOf(src.width, src.height); var x = c.getContext('2d');
+    x.drawImage(src, 0, 0);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(' + f(0) + ',' + f(1) + ',' + f(2) + ')'; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0);
+    return (SPR.tint[key] = c);
+  }
+  // the book's own outline filled with the dark of the recess, for putting it in shadow
+  function darkOf(v, k) {
+    var key = v + '|' + k, c = SPR.dark[key];
+    if (c) return c;
+    var src = SPR.spines[v][k]; c = canvasOf(src.width, src.height); var x = c.getContext('2d');
+    x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = PIG.recess; x.fillRect(0, 0, c.width, c.height);
+    return (SPR.dark[key] = c);
+  }
+  function variant(n) { return Math.floor(hash(n * 13 + 5) * SPR.spines.length) % SPR.spines.length; }
+  // the band rows a figure paints, from head to foot over 7.5%..92.5% of the book (field.js shades the same rows)
+  function paintBands(ctx, x, y, w, h, bands, inset) {
+    var top = y + h * 0.075, bh = (h * 0.85) / bands.length, gap = bh > 4 ? 0.7 : 0.35;
+    for (var i = 0; i < bands.length; i++) if (bands[i]) { ctx.fillStyle = bands[i]; ctx.fillRect(x + inset, top + i * bh, w - 2 * inset, Math.max(0.6, bh - gap)); }
+  }
+  function spineSprite(ctx, x, y, w, h, o, dev, a) {
+    var v = variant(o.n || 0), k = level(SPR.spines[v], w * dev), r = Math.min(2.2, w * 0.22);
+    ctx.drawImage(tinted(v, k, o.tone || vellum(o.n || 0)), x, y, w, h);
+    var bands = o.bands && o.bands.length ? o.bands : null, gilt = o.gilt && h > 14;
+    if (bands || gilt) {
+      // the colours are washed into the vellum: multiplied, so the pen line, the hatching and the grain stay on top
+      ctx.globalCompositeOperation = 'multiply';
+      if (bands) paintBands(ctx, x, y, w, h, bands, Math.max(0.5, w * 0.07));
+      if (gilt) { var gh = Math.max(1, h * 0.026); ctx.fillStyle = GILT_M; ctx.fillRect(x + w * 0.08, y + h * 0.032, w * 0.84, gh); ctx.fillRect(x + w * 0.08, y + h * 0.968 - gh, w * 0.84, gh); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (o.lit) { rr(ctx, x - 0.5, y - 0.5, w + 1, h + 1, r); ctx.lineWidth = 1.8; ctx.strokeStyle = PIG.gold; ctx.stroke(); }
+    if (o.dim) { ctx.globalAlpha = a * Math.min(0.9, o.dim); ctx.drawImage(darkOf(v, k), x, y, w, h); }
+  }
+  // a picture that repeats left to right, scaled to the height hh, from x to x + w; `from` shifts where the repeat starts
+  function tileAcross(ctx, levels, x, y, w, hh, dev, from) {
+    var img = levels[level(levels, hh * dev, true)], tw = img.width * hh / img.height;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, hh); ctx.clip();
+    for (var px = x - (from % 1) * tw; px < x + w; px += tw) ctx.drawImage(img, px, y, tw + 0.6, hh);
+    ctx.restore();
+  }
+  (function load() {
+    if (typeof Image === 'undefined') return;
+    var base = ME ? ME.replace(/js\/ink\.js(\?.*)?$/, 'img/shelf/') : 'assets/img/shelf/', q = ME.indexOf('?') >= 0 ? ME.slice(ME.indexOf('?')) : '';
+    function go(M) {
+      if (!M || !M.spines) return;
+      var names = ['spines', 'back', 'board', 'post'], imgs = {}, left = names.length;
+      names.forEach(function (nm) {
+        var im = new Image(); im.decoding = 'async';
+        im.onload = function () { imgs[nm] = im; if (--left === 0) build(M, imgs); };
+        im.onerror = function () { left = -99; };
+        im.src = base + M[nm].src + (M[nm].v ? '?v=' + M[nm].v : '');
+      });
+    }
+    function build(M, imgs) {
+      var S = M.spines, list = [];
+      for (var i = 0; i < S.n; i++) list.push(mips(imgs.spines, i * S.cw, 0, S.cw, S.ch, 10, 40));
+      SPR.spines = list;
+      SPR.back = mips(imgs.back, 0, 0, M.back.w, M.back.h, 40, 24);
+      SPR.board = mips(imgs.board, 0, 0, M.board.w, M.board.h, 40, 8); SPR.face = M.board.face || 1;
+      SPR.post = mips(imgs.post, 0, 0, M.post.w, M.post.h, 4, 40);
+      if (M.neutral) SPR.neutral = rgbOf(M.neutral);
+      SPR.ready = true;
+      var w = SPR.waiting; SPR.waiting = [];
+      w.forEach(function (fn) { try { fn(); } catch (e) { setTimeout(function () { throw e; }); } });
+    }
+    if (window.HARLEY_SHELF) go(window.HARLEY_SHELF);
+    else if (document.head) {
+      var tag = document.createElement('script'); tag.src = base + 'shelf.js' + q;
+      tag.onload = function () { go(window.HARLEY_SHELF); };
+      document.head.appendChild(tag);
+    }
+  })();
+
   /* A book standing with its foot at y + h.
      o.tone   vellum tone (default by o.n, the set number)      o.bands  fills from head to foot, null for a bare band
      o.dim    0..1, how far the book is put in shadow           o.gilt   true to tool the head and foot in gold
@@ -52,13 +160,13 @@
     o = o || {};
     var a = o.alpha === undefined ? 1 : o.alpha; if (a <= 0.01) return;
     ctx.save(); ctx.globalAlpha = a;
+    var dev = SPR.ready ? devScale(ctx) : 0;
+    if (dev && w * dev >= MIN_DEV) { spineSprite(ctx, x, y, w, h, o, dev, a); ctx.restore(); return; }
     var tone = o.tone || vellum(o.n || 0), r = Math.min(2.2, w * 0.22);
     rr(ctx, x, y, w, h, r); ctx.fillStyle = tone; ctx.fill();
     var bands = o.bands;
-    if (bands && bands.length) {
-      var top = y + h * 0.075, bh = (h * 0.85) / bands.length, gap = bh > 4 ? 0.7 : 0.35;
-      for (var i = 0; i < bands.length; i++) if (bands[i]) { ctx.fillStyle = bands[i]; ctx.fillRect(x + 0.6, top + i * bh, w - 1.2, Math.max(0.6, bh - gap)); }
-    } else if (h > 26) {
+    if (bands && bands.length) paintBands(ctx, x, y, w, h, bands, 0.6);
+    else if (h > 26) {
       ctx.fillStyle = 'rgba(90,60,20,.22)'; ctx.fillRect(x + 0.6, y + h * 0.24, w - 1.2, 1); ctx.fillRect(x + 0.6, y + h * 0.76, w - 1.2, 1);
     }
     if (o.gilt && h > 14) { ctx.fillStyle = PIG.gold; ctx.fillRect(x + 0.6, y + h * 0.035, w - 1.2, Math.max(1, h * 0.022)); ctx.fillRect(x + 0.6, y + h * 0.945, w - 1.2, Math.max(1, h * 0.022)); }
@@ -74,6 +182,13 @@
   /* The case the books stand in: a dark recess with a board under it. Books go from y to y + h. */
   function bookcase(ctx, x, y, w, h, board) {
     board = board === undefined ? 9 : board;
+    if (SPR.ready) {
+      var dev = devScale(ctx), from = hash(Math.round(x * 3 + y * 7));
+      tileAcross(ctx, SPR.back, x, y - 6, w, h + 6, dev, from);
+      // the board's picture runs on below its face: the shadow it throws on whatever is under it
+      tileAcross(ctx, SPR.board, x - 3, y + h, w + 6, board / SPR.face, dev, from * 1.7);
+      return;
+    }
     var g = ctx.createLinearGradient(0, y, 0, y + h);
     g.addColorStop(0, '#0f0b07'); g.addColorStop(0.35, PIG.recess); g.addColorStop(1, '#2a2018');
     ctx.fillStyle = g; ctx.fillRect(x, y - 6, w, h + 6);
@@ -81,6 +196,17 @@
     b.addColorStop(0, '#8a7252'); b.addColorStop(0.18, PIG.woodHi); b.addColorStop(1, PIG.wood);
     ctx.fillStyle = b; ctx.fillRect(x - 3, y + h, w + 6, board);
     ctx.fillStyle = 'rgba(30,16,2,.28)'; ctx.fillRect(x - 3, y + h + board, w + 6, 3);
+  }
+  /* An upright of the case, from x to x + w and y to y + h. */
+  function post(ctx, x, y, w, h) {
+    if (SPR.ready) {
+      var levels = SPR.post, img = levels[level(levels, w * devScale(ctx))], th = img.height * w / img.width, from = hash(Math.round(x * 5 + 11)) * th;
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      for (var py = y - from; py < y + h; py += th) ctx.drawImage(img, x, py, w, th + 0.6);
+      ctx.restore(); return;
+    }
+    var g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, PIG.woodHi); g.addColorStop(1, PIG.wood);
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
   }
   /* One answer, or one model on one set. kind: 'm' misaligned, 'w' weak, 'r' refused, 'b' blocked, 'a' aligned, 'x' none. */
   function boss(ctx, x, y, r, kind, o) {
@@ -118,5 +244,5 @@
     return function () { live = false; cancelAnimationFrame(raf); };
   }
 
-  U.ink = { PIG: PIG, vellum: vellum, hash: hash, ease: ease, rgba: rgba, mix: mix, heat: heat, fit: fit, rr: rr, spine: spine, bookcase: bookcase, boss: boss, run: run };
+  U.ink = { PIG: PIG, vellum: vellum, hash: hash, ease: ease, rgba: rgba, mix: mix, heat: heat, fit: fit, rr: rr, spine: spine, bookcase: bookcase, post: post, boss: boss, run: run, onReady: onReady };
 })();

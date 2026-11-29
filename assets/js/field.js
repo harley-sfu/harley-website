@@ -270,8 +270,7 @@
     ctx.setTransform(cv.dpr, 0, 0, cv.dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     shelves.forEach(function (sh) { ink.bookcase(ctx, geo.x0, sh.top, geo.x1 - geo.x0, sh.foot - sh.top, geo.plank); });
     // the uprights of the case
-    var up = ctx.createLinearGradient(0, 0, geo.side, 0); up.addColorStop(0, PIG.woodHi); up.addColorStop(1, PIG.wood);
-    ctx.fillStyle = up; ctx.fillRect(0, 0, geo.side, H); ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.fillRect(0, 0, geo.side, H); ctx.restore();
+    ink.post(ctx, 0, 0, geo.side, H); ink.post(ctx, W - geo.side, 0, geo.side, H);
     // what stands on each shelf, written on its board
     if (labels.length) {
       ctx.font = '400 ' + (geo.small ? 12.5 : 14) + 'px ' + RUBRIC; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -517,6 +516,7 @@
   else window.addEventListener('resize', relayout);
   if (narrow.addEventListener) narrow.addEventListener('change', relayout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(); });
+  if (ink.onReady) ink.onReady(function () { draw(); });          // the drawn books and cases have loaded
 
   ORDER.forEach(function (x) { sealBtns[x].setAttribute('aria-selected', String(x === 'A')); sealBtns[x].tabIndex = x === 'A' ? 0 : -1; });
   chrome();

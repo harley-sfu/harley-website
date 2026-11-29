@@ -1,0 +1,2 @@
+/* written by tools/shelf/paint.py: the inked spines and shelf that ink.js draws the books and cases from */
+window.HARLEY_SHELF = {"neutral":"#f1e7d0","spines":{"src":"spines.webp","n":12,"cw":120,"ch":720,"band":[0.075,0.925],"v":"b33a02da"},"back":{"src":"back.webp","w":480,"h":524,"v":"45d8216f"},"board":{"src":"board.webp","w":480,"h":113,"face":0.5769,"v":"6e2f3a4a"},"post":{"src":"post.webp","w":65,"h":480,"v":"78984e64"}};

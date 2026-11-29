@@ -21,6 +21,7 @@
     var raf = 0, go = function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(fn); };
     if (window.ResizeObserver) new ResizeObserver(go).observe(node); else window.addEventListener('resize', go);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
+    if (K.onReady) K.onReady(go);          // the drawn books and cases have loaded
   }
   U.api = U.api || {};
 
