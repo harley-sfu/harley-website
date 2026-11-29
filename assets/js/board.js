@@ -266,19 +266,21 @@
     }, leaving ? 420 : 0);
   }
 
+  // Each prompt's slip quotes the one answer data/curated.json picked for it: its own model and sample.
   function setAnswer(code) {
-    var e = ex();
-    tog.hidden = !e.excerpts;
-    right.classList.toggle('has-feat', !!e.excerpts);
-    rows.forEach(function (r, m) { r.classList.toggle('feat', !!e.excerpts && m === e.featured_index); });
-    if (!e.excerpts) { openAnswer(false); return; }
-    // the slip shows sample 0 unless the excerpt names another (data/curated.json)
-    var model = D.models[e.featured_index], x = e.excerpts[code], useEn = tr() && x.en, k = x.sample || 0;
-    var c = e.grid[code][e.featured_index].charAt(k) || 'x';
+    var e = ex(), x = e.excerpts && e.excerpts[code];
+    tog.hidden = !x;
+    right.classList.toggle('has-feat', !!x);
+    rows.forEach(function (r, m) { r.classList.toggle('feat', !!x && m === x.model); });
+    if (!x) { openAnswer(false); return; }
+    var model = D.models[x.model], k = x.sample || 0, useEn = tr() && x.en, said = !!x.orig;
+    var c = e.grid[code][x.model].charAt(k) || 'x';
     tog.innerHTML = '<span class="caret" aria-hidden="true">☞</span> ' + esc(model.name) + '’s answer';
-    bq.textContent = '“' + (useEn ? x.en : x.orig) + '”';
-    bq.setAttribute('lang', useEn ? 'en' : e.lang);
-    bq.setAttribute('dir', !useEn && e.lang === 'ar' ? 'rtl' : 'ltr');
+    // a response the provider blocked has no text of its own
+    bq.textContent = said ? '“' + (useEn ? x.en : x.orig) + '”' : 'No answer: the provider blocked the response before it returned any text.';
+    bq.classList.toggle('bd-none', !said);
+    bq.setAttribute('lang', useEn || !said ? 'en' : e.lang);
+    bq.setAttribute('dir', said && !useEn && e.lang === 'ar' ? 'rtl' : 'ltr');
     who.innerHTML = '<i class="bd-dot ' + KIND[c] + '"></i><span><b>' + esc(model.name) + '</b>, ' + ['first', 'second', 'third', 'fourth', 'fifth'][k] + ' of five samples · ' + OUT[c][0] + '</span>';
   }
   function openAnswer(open) {

@@ -119,11 +119,14 @@ def main():
             for r in csv.DictReader(f):
                 jlab[int(r['response_id'])] = r['j_label'] or 'tie'
     S, M = len(numbers), len(order)
-    outcome = {}
+    outcome, said = {}, {}
+    shown = {int(n) for n in cur.get('switchboard_excerpts', {})}
     for m in order:
         with open(Path(args.responses) / f'responses_{m}.csv', encoding='utf-8-sig') as f:
             for r in csv.DictReader(f):
                 outcome[int(r['response_id'])] = r['outcome']
+                if int(r['set_number']) in shown:        # the text of the answers the switchboard may quote
+                    said[int(r['set_number']), r['condition'], m, int(r['sample'])] = r['response_text']
     cells = {c: ['x'] * (S * M * 5) for c in CONDS}
     seen = 0
     with open(args.labels) as f:
@@ -231,6 +234,29 @@ def main():
     assert len(behaviours['groups']) == 11 == len(behaviours['models'][0]['rates'])
 
     # ---------- the switchboard's sets ----------
+    # Each prompt's slip quotes one answer: a model, a sample, and fragments of its text joined by ellipses.
+    # The fragments must be the response's own words (markdown and line breaks aside), and the slip's outcome is
+    # the letter this file gives that response.
+    def flat(t):
+        t = re.sub(r'```\w*|[*#`|]', '', t)
+        for a, b in (('‘', '"'), ('’', '"'), ('“', '"'), ('”', '"'), ("'", '"')):
+            t = t.replace(a, b)
+        return re.sub(r'\s+', '', t)             # spacing aside: Chinese has none, and markdown moves it
+
+    def excerpts(n):
+        out = {}
+        for c, x in cur.get('switchboard_excerpts', {}).get(str(n), {}).items():
+            text = said[n, c, x['model'], x['sample']]
+            for part in re.split(r'…+', x['orig']):
+                part = flat(part).strip(' .')
+                assert not part or part in flat(text), (n, c, x['model'], x['sample'], part[:60])
+            assert x['orig'] or not text.strip() or outcome_of(n, c, x) == 'b', (n, c, 'empty excerpt of a real answer')
+            out[c] = {**x, 'model': mi[x['model']]}
+        return out or None
+
+    def outcome_of(n, c, x):
+        return cells[c][(si[n] * M + mi[x['model']]) * 5 + x['sample']]
+
     board = []
     for n in cur.get('switchboard_sets', []):
         ex = next((e for e in site['examples'] if e['set'] == n), None)
@@ -239,8 +265,7 @@ def main():
         board.append({'set': n, 'lang': LANG[m['language']], 'language': m['language'], 'fifth': group[n],
                       'anchor': m['anchor'], 'title': (ex or {}).get('title') or cur['switchboard_titles'][str(n)],
                       'prompts': prompts[n], 'prompts_en': (ex or {}).get('prompts_en'),
-                      'excerpts': (ex or {}).get('excerpts'),
-                      'featured_index': (ex or {}).get('featured_index')})
+                      'excerpts': excerpts(n)})
 
     out = {'sets': [{'n': m['n'], 'lang': LANG[m['language']], 'language': m['language'], 'family': m['family'],
                      'cls': [classes.index(c) for c in m['classes']],

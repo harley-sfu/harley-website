@@ -249,8 +249,8 @@
       var grid = {};
       F.conds.split('').forEach(function (c) { grid[c] = D.models.map(function (_, m) { return cell(c, s, m); }); });
       return { set: b.set, index: s, lang: b.lang, language: b.language, fifth: b.fifth, title: b.title, anchor: b.anchor,
-        prompts: b.prompts, prompts_en: b.prompts_en, excerpts: b.excerpts, featured_index: b.featured_index, grid: grid,
-        segments: r.segments, tab: r.tab, featured_model: r.featured_model };   // pipeline.js reads set 814's segments
+        prompts: b.prompts, prompts_en: b.prompts_en, excerpts: b.excerpts, grid: grid,
+        segments: r.segments, tab: r.tab };   // pipeline.js reads set 814's segments
     });
   }
   window.HARLEY_UI = { D: D, F: F, el: el, svg: svg, fmt: fmt, signed: signed, store: store, mulberry32: mulberry32,
