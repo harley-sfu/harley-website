@@ -140,21 +140,26 @@
      B is the clear part of the page: x0..x1, y0..y1, its centre cx, cy and size w, h; W, H the whole opener;
      u the unit of line; tall true on a phone. Each returns its layers, far to near: { d: drift in px, o: opacity, html }. */
   var SCENES = {
-    /* The verses: the owl dozing over the open Harley, at a lectern before one tall case of books. */
+    /* The verses: Biblo, the owl who keeps the library, seated large behind his desk with the Harley open on it,
+       before one tall case of books. The desk is drawn here; he is drawn live by biblo.js into the slot left for him
+       (rect.m-biblo), behind the desk's edge, his body hidden below it. */
     library: function (B, id) {
       var rnd = rng(11), u = B.u, cw = Math.min(B.w * (B.tall ? 0.62 : 0.8), 400 * u), x = B.cx - cw / 2;
       var top = B.tall ? B.y0 : -80, foot = B.tall ? B.y1 : B.H + 80;
       var kase = bookcase(rnd, x, top, foot, cw, cw / 3.05, id, 3 * u);
-      var s = cw / 330, by = B.tall ? B.y1 - 60 * s : B.H * 0.61, cx = B.cx, front = '';
-      var col = 'M' + f(cx - 28 * s) + ' ' + f(by + 28 * s) + 'L' + f(cx - 46 * s) + ' ' + f(foot) + 'H' + f(cx + 46 * s) + 'L' + f(cx + 28 * s) + ' ' + f(by + 28 * s) + 'Z';
-      front += path(col, fill(K) + ' stroke="' + P + '" stroke-width="' + f(3 * u) + '" stroke-linejoin="round"');
-      front += path('M' + f(cx - 150 * s) + ' ' + f(by + 8 * s) + 'h' + f(300 * s) + 'l' + f(-14 * s) + ' ' + f(22 * s) + 'h' + f(-272 * s) + 'Z', fill(P));
-      var bk = 'M' + f(cx) + ' ' + f(by) + 'C' + f(cx - 40 * s) + ' ' + f(by - 26 * s) + ' ' + f(cx - 96 * s) + ' ' + f(by - 24 * s) + ' ' + f(cx - 132 * s) + ' ' + f(by - 8 * s) + 'L' + f(cx - 132 * s) + ' ' + f(by + 6 * s) + 'C' + f(cx - 96 * s) + ' ' + f(by - 8 * s) + ' ' + f(cx - 40 * s) + ' ' + f(by - 8 * s) + ' ' + f(cx) + ' ' + f(by + 8 * s) +
-        'C' + f(cx + 40 * s) + ' ' + f(by - 8 * s) + ' ' + f(cx + 96 * s) + ' ' + f(by - 8 * s) + ' ' + f(cx + 132 * s) + ' ' + f(by + 6 * s) + 'L' + f(cx + 132 * s) + ' ' + f(by - 8 * s) + 'C' + f(cx + 96 * s) + ' ' + f(by - 24 * s) + ' ' + f(cx + 40 * s) + ' ' + f(by - 26 * s) + ' ' + f(cx) + ' ' + f(by) + 'Z';
-      front += path(bk, fill(G));
-      var ow = 262 * s, oh = ow * 836 / 1034;
-      var owl = '<image class="m-owl" href="assets/img/owl.png" x="' + f(cx - ow / 2) + '" y="' + f(by - oh * 0.93) + '" width="' + f(ow) + '" height="' + f(oh) + '"/>';
-      return [{ d: 22, o: 0.46, html: kase }, { d: -12, o: 1, html: owl + front }];
+      // his box is 1200 x 1370 owl units, the desk's edge 1350 units down it; as big as the clear part of the page allows
+      var w = Math.min(B.w * (B.tall ? 0.9 : 1.1), (B.tall ? B.h : Math.min(B.H - 96 * u, B.H * 0.8) - B.y0 - 34 * u) * 1200 / 1370), h = w * 1370 / 1200;
+      var deskY = B.tall ? B.y1 - h * 20 / 1370 : Math.min(B.H - 96 * u, Math.max(B.y0 + h * 0.985, B.H * 0.8)), y = deskY - h * 1350 / 1370, ox = B.cx - w / 2;
+      var slot = '<rect class="m-biblo" data-pose="seated" x="' + f(ox) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '" fill="none"/>';
+      // the desk: a dark slab with a pale edge, running off the right of the page (on a phone, the width of the picture)
+      var dx0 = B.tall ? B.x0 : Math.max(B.x0 + 4 * u, B.cx - w * 0.58), dx1 = B.tall ? B.x1 : B.W + 20, dyB = B.tall ? B.y1 + 4 : B.H + 20, lip = 14 * u;
+      var desk = path('M' + f(dx0) + ' ' + f(deskY) + 'H' + f(dx1) + 'V' + f(deskY + lip) + 'H' + f(dx0 + 6 * u) + 'Z', fill(K) + ' stroke="' + P + '" stroke-width="' + f(2.6 * u) + '" stroke-linejoin="round"') +
+        path('M' + f(dx0 + 6 * u) + ' ' + f(deskY + lip) + 'V' + f(dyB) + 'H' + f(dx1) + 'V' + f(deskY + lip) + 'Z', fill(K)) +
+        path('M' + f(dx0 + 6 * u) + ' ' + f(deskY + lip) + 'V' + f(dyB), line(2.6 * u));
+      var grain = '';
+      for (var g = 0, gy = deskY + lip + 14 * u; gy < dyB - 10 * u && g < 3; g++, gy += 19 * u) { var gx = dx0 + (30 + rnd() * 90) * u, gl = (dx1 - dx0) * (0.3 + rnd() * 0.4); grain += 'M' + f(gx) + ' ' + f(gy) + 'q' + f(gl / 2) + ' ' + f((rnd() - 0.5) * 7 * u) + ' ' + f(gl) + ' ' + f((rnd() - 0.5) * 4 * u); }
+      desk += path(grain, line(1.3 * u) + ' opacity=".4"');
+      return [{ d: 22, o: 0.4, html: kase }, { d: -12, o: 1, html: desk + slot }];
     },
 
     /* How models fail: one great beast, knotted. */
@@ -169,12 +174,16 @@
       return [{ d: -10, o: 1, html: serpent(pts, Math.min(62 * B.u, ax * 0.62), 10 * B.u, id) }];
     },
 
-    /* The conclusion: the tree Adam, and one ship come in under it. */
+    /* The conclusion: the tree Adam, one ship come in under it, and Biblo asleep beside it, the Harley shut on the
+       ground by him (drawn by biblo.js into the slot rect.m-biblo). The tree steps a little to the left to make room. */
     tree: function (B, id) {
-      var s = Math.min(B.w / 720, (B.h - 30 * B.u) / 745, 1.15 * B.u), base = B.tall ? B.y1 - 34 * s : Math.min(B.y1 - 30 * s, B.cy + 372 * s), cx = B.cx + (B.tall ? 0 : 20 * s);
-      var t = tree(cx, base, s, id) + path('M' + f(cx - 345 * s) + ' ' + f(base) + 'H' + f(cx + 345 * s), line(Math.max(2.6, 3.6 * s)));
+      var s = Math.min(B.w / 840, (B.h - 30 * B.u) / 745, 1.1 * B.u), base = B.tall ? B.y1 - 34 * s : Math.min(B.y1 - 30 * s, B.cy + 372 * s), cx = B.cx - 75 * s;
+      // he is about a third of the lowest tier's width, sitting on the ground line past the tree's right rim
+      var oh = 205 * s, ow = oh * 1700 / 1670, ox = cx + 345 * s - ow * 0.1;
+      var t = tree(cx, base, s, id) + path('M' + f(cx - 345 * s) + ' ' + f(base) + 'H' + f(ox + ow * 0.97), line(Math.max(2.6, 3.6 * s)));
       var k = Math.max(0.55, 1.9 * s);
-      return [{ d: 12, o: 0.95, html: t }, { d: -14, o: 1, html: ship(Math.min(cx - 292 * s, cx - 210 * s - 40 * k), base - 1, k, 1, id, true) }];
+      var slot = '<rect class="m-biblo" data-pose="asleep" x="' + f(ox) + '" y="' + f(base - oh * 0.977) + '" width="' + f(ow) + '" height="' + f(oh) + '" fill="none"/>';
+      return [{ d: 12, o: 0.95, html: t }, { d: -14, o: 1, html: ship(Math.min(cx - 292 * s, cx - 210 * s - 40 * k), base - 1, k, 1, id, true) + slot }];
     }
   };
 
