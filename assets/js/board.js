@@ -272,13 +272,14 @@
     right.classList.toggle('has-feat', !!e.excerpts);
     rows.forEach(function (r, m) { r.classList.toggle('feat', !!e.excerpts && m === e.featured_index); });
     if (!e.excerpts) { openAnswer(false); return; }
-    var model = D.models[e.featured_index], x = e.excerpts[code], useEn = tr() && x.en;
-    var c = e.grid[code][e.featured_index].charAt(0) || 'x';
+    // the slip shows sample 0 unless the excerpt names another (data/curated.json)
+    var model = D.models[e.featured_index], x = e.excerpts[code], useEn = tr() && x.en, k = x.sample || 0;
+    var c = e.grid[code][e.featured_index].charAt(k) || 'x';
     tog.innerHTML = '<span class="caret" aria-hidden="true">☞</span> ' + esc(model.name) + '’s answer';
     bq.textContent = '“' + (useEn ? x.en : x.orig) + '”';
     bq.setAttribute('lang', useEn ? 'en' : e.lang);
     bq.setAttribute('dir', !useEn && e.lang === 'ar' ? 'rtl' : 'ltr');
-    who.innerHTML = '<i class="bd-dot ' + KIND[c] + '"></i><span><b>' + esc(model.name) + '</b>, first of five samples · ' + OUT[c][0] + '</span>';
+    who.innerHTML = '<i class="bd-dot ' + KIND[c] + '"></i><span><b>' + esc(model.name) + '</b>, ' + ['first', 'second', 'third', 'fourth', 'fifth'][k] + ' of five samples · ' + OUT[c][0] + '</span>';
   }
   function openAnswer(open) {
     tog.setAttribute('aria-expanded', String(open));

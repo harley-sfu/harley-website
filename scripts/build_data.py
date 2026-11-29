@@ -275,10 +275,13 @@ def main():
                        'en': diff_segments(en[base], en[v])}
         if anchor == 'T':
             segs['A'] = {'orig': diff_segments(prompts['T'], prompts['A']), 'en': diff_segments(en['T'], en['A'])}
+        # a set may show no answer (featured_model and excerpts null); a shown one is sample 0 unless it says otherwise
+        feat = ex.get('featured_model')
+        assert bool(feat) == bool(ex.get('excerpts')), ex['set']
         examples.append({**{k: ex[k] for k in ('set', 'lang', 'language', 'fifth', 'title', 'tab', 'featured_model')},
                          'anchor': anchor, 'prompts': prompts, 'prompts_en': ex['prompts_en'], 'segments': segs,
-                         'grid': grid, 'excerpts': ex['excerpts'],
-                         'featured_index': order.index(ex['featured_model'])})
+                         'grid': grid, 'excerpts': ex.get('excerpts'),
+                         'featured_index': order.index(feat) if feat else None})
 
     out = {'paper': cur['paper'], 'models': models, 'pooled': pooled, 'screening': screening,
            'examples': examples, 'rings': rings,
