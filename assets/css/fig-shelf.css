@@ -85,13 +85,25 @@
 .fd-seg button:hover { box-shadow: inset 0 0 0 2px rgba(250, 244, 228, .92), inset 0 0 0 2.8px rgba(154, 106, 0, .7), 0 3px 5px -3px rgba(50, 28, 4, .5); }
 .fd-seg button[aria-pressed="true"] { background: var(--btn-on-bg); border-color: #241a11; box-shadow: var(--btn-on-sh); color: var(--btn-on-ink); }
 .fd-seg button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* in a short window the side page gets a little wider and closes up, so the last controls stay on the plate */
+@media (min-width: 961px) and (max-height: 820px) {
+  .field { grid-template-columns: minmax(282px, 21%) minmax(0, 1fr) minmax(228px, 18%); }
+  .fd-side { gap: clamp(6px, 1.1vh, 18px); }
+  .fd-now-num { margin-top: 2px; font-size: clamp(40px, min(4.5vw, 7.4vh), 78px); }
+  .fd-seals { padding-top: 7px; }
+  .fd-controls { gap: 6px; }
+  .fd-seg-label { flex: 0 0 auto; align-self: center; margin-right: 4px; }
+  .fd-seg button { padding-block: 4px; }
+}
 
 /* the 17 models, in the order of the bands */
 .fd-index-head { margin: 0 0 4px; padding-bottom: 5px; border-bottom: 1px solid var(--rule); font: 500 14.5px/1.2 var(--rubric); color: var(--ink-3); }
-.fd-m { display: grid; grid-template-columns: minmax(0, 1fr) clamp(18px, 1.7vw, 36px) 2.3em; align-items: center; gap: 6px; padding: 0 5px; text-decoration: none; color: var(--ink); border-left: 2px solid transparent; transition: opacity .3s, background .2s; }
+.fd-m { display: grid; grid-template-columns: minmax(0, 1fr) clamp(18px, 1.55vw, 36px) 2.3em; align-items: center; gap: 6px; padding: 0 5px; text-decoration: none; color: var(--ink); border-left: 2px solid transparent; transition: opacity .3s, background .2s; }
 .fd-m-name { font: 400 clamp(14px, 1.02vw, 15.5px)/1.1 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fd-m-bar { height: 6px; background: rgba(28, 25, 21, .1); }
-.fd-m-bar i { display: block; height: 100%; width: 0; transition: width .6s; }
+/* a rate is a wash of the wall's pigment in a ruled groove, grained like the page */
+.fd-m-bar { position: relative; height: 8px; border-radius: 1px; background: var(--grain), rgba(28, 25, 21, .06); box-shadow: inset 0 0 0 .8px rgba(46, 28, 6, .26), inset 0 1.5px 1.5px -1px rgba(46, 28, 6, .22); }
+.fd-m-bar i { position: relative; display: block; height: 100%; width: 0; border-radius: 1px; box-shadow: inset 0 0 0 .8px rgba(70, 18, 8, .5); transition: width .6s; }
+.fd-m-bar i::after, .fd-ramp i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--grain), linear-gradient(180deg, rgba(255, 244, 226, .3), transparent 42%, rgba(50, 14, 4, .2)); }
 .fd-m b { font: 500 14px/1 var(--sans); font-feature-settings: "lnum", "tnum"; text-align: right; color: var(--ink-2); }
 .fd-m.dim { opacity: .34; }
 .fd-m.lit { border-left-color: var(--gold); } .fd-m.lit .fd-m-name { font-weight: 600; }
@@ -99,7 +111,7 @@
 
 .fd-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; font: 400 14px/1.35 var(--sans); color: var(--ink-2); }
 .fd-ramp { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-.fd-ramp i { width: 17px; height: 11px; box-shadow: inset 0 0 0 1px rgba(46, 28, 6, .45); }
+.fd-ramp i { position: relative; width: 16px; height: 12px; border-radius: 1.5px; box-shadow: inset 0 0 0 .8px rgba(46, 28, 6, .5), 0 1px 0 rgba(255, 250, 236, .5); }
 .fd-ramp i:first-of-type { margin-left: 5px; } .fd-ramp i:last-of-type { margin-right: 5px; }
 
 /* one book taken down from the wall */
@@ -188,6 +200,7 @@
   .fd-index { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; gap: 5px 14px; }
   .fd-index-head { grid-column: 1 / -1; }
   .fd-m { grid-template-columns: minmax(0, 1fr) 2.6em; } .fd-m-bar { display: none; }
+  .fd-m-name { white-space: normal; text-overflow: clip; padding-block: 1px; }   /* a long name takes a second line rather than being cut */
   .fd-detail { left: 8px; right: 8px; bottom: 8px; padding: 10px; }
   .fd-set-row { grid-template-columns: minmax(0, 1fr); gap: 3px; } .fd-set-n { display: none; }
   .fd-set-strip i { width: 12px; height: 12px; } .fd-set-strip { gap: 3px; }
@@ -198,3 +211,5 @@
   .db-row.grouped .db-label { white-space: normal; line-height: 1.05; }
   .db-dot { width: 13px; height: 13px; } .db-axis .ticks .odd { display: none; }
 }
+/* on a phone the index is one column, so every name stands whole on one line */
+@media (max-width: 520px) { .fd-index { grid-template-columns: minmax(0, 1fr); } }

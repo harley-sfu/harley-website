@@ -21,24 +21,28 @@
 .bd-marks-wrap { flex: 1; min-width: 0; }
 .bd-marks { display: flex; gap: 6px; }
 .bd-mark {
-  flex: 1 1 auto; min-width: 0; max-width: 210px; height: 50px; padding: 6px 11px 11px; border: 0; cursor: pointer; text-align: left;
+  flex: 1 1 auto; min-width: 0; max-width: 210px; height: 50px; padding: 5px 11px 10px; border: 0; cursor: pointer; text-align: left;
   /* the script and the title run on as one title of up to two lines, so a title is never cut short */
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-box-pack: center; -webkit-line-clamp: 2; overflow: hidden;
-  background: linear-gradient(180deg, transparent 3px, rgba(226, 179, 65, .55) 3px 4px, transparent 4px), var(--grain), linear-gradient(90deg, rgba(255, 230, 180, .1), transparent 18%, transparent 82%, rgba(0, 0, 0, .22)), linear-gradient(180deg, #2c2218, #3b2f22 30%, #4a3a29);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-box-pack: center; -webkit-line-clamp: 2; overflow: clip; overflow-clip-margin: content-box;
+  background: var(--ring, none), linear-gradient(180deg, transparent 3px, rgba(226, 179, 65, .55) 3px 4px, transparent 4px), var(--grain), linear-gradient(90deg, rgba(255, 230, 180, .1), transparent 18%, transparent 82%, rgba(0, 0, 0, .22)), linear-gradient(180deg, #2c2218, #3b2f22 30%, #4a3a29);
   color: #f3e8cf; font: 400 clamp(14.5px, 1.02vw, 16px)/1.08 var(--rubric); letter-spacing: 0;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%); transition: transform .2s, background .2s, opacity .35s;
 }
 .bd-mark:hover { transform: translateY(2px); }
-.bd-mark:focus-visible { outline: 2px solid var(--A); outline-offset: -3px; }
+/* the keyboard's ring follows the notch of the mark rather than boxing it */
+.bd-mark:focus-visible { outline: none; --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M1.4 2H98.6V97.6L50 83.6L1.4 97.6Z' fill='none' stroke='%238fb0ff' stroke-width='2.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 /* the set in hand: the same leather, tooled, with a gilt head and a gilt fillet that follows the notch, and gilt letters */
 .bd-mark[aria-selected="true"] {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M2.4 7H97.6V92.5L50 78.5L2.4 92.5Z' fill='none' stroke='%23e2b341' stroke-opacity='.78' stroke-width='1.1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
+  background: var(--ring, none), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M2.4 7H97.6V92.5L50 78.5L2.4 92.5Z' fill='none' stroke='%23e2b341' stroke-opacity='.78' stroke-width='1.1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
     var(--gilt) 0 0 / 100% 3px no-repeat, var(--grain), radial-gradient(130% 160% at 28% 12%, #6a4f34, #3f3022 62%, #2a2017);
   color: #f3dc94;
 }
 .bd-mark-title { display: inline; }
 .bd-mark-script { display: inline; margin-right: .35em; font: 400 .9em/1 var(--sans); opacity: .8; unicode-bidi: isolate; }
 .bd-mark-script[lang="zh"] { font-family: var(--zh); } .bd-mark-script[lang="ar"] { font-family: var(--ar); }
+/* on a short shelf the marks give up some of their margins before any title is cut */
+@media (min-width: 961px) and (max-width: 1300px) { .bd-marks { gap: 4px; } .bd-mark { padding-inline: 8px; } }
+@media (min-width: 961px) and (max-width: 1200px) { .bd-marks { gap: 3px; } .bd-mark { padding-inline: 6px; } }
 /* While the story walks through one set, the page holds only the request, the five seals and the answers.
    The other sets, the translation, the link, the featured answer and the shares come with the last step. */
 .board.locked .bd-shelf, .board.locked .bd-link, .board.locked .bd-foot, .board.locked .bd-share, .board.locked .bd-seal-n { visibility: hidden; }
@@ -151,6 +155,20 @@
 .bd-legend { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--rule); display: grid; gap: 7px; font: 400 clamp(15px, 1.05vw, 18px)/1 var(--sans); color: var(--ink-2); }
 .bd-legend li { display: flex; align-items: center; gap: 10px; }
 .bd-legend .bd-dot { --d: 14px; }
+/* a share's words hang beside its number when they wrap, not under it */
+.bd-share > span:not(.bd-share-of) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+@media (min-width: 961px) and (max-width: 1199px) {
+  .bd-share > span:not(.bd-share-of) { display: block; }
+  .bd-right { gap: 16px; } .bd-legend li { gap: 8px; }
+}
+/* in a short window the count, the shares and the legend close up so the legend stays on the page */
+@media (min-width: 961px) and (max-height: 820px) {
+  .bd-read { gap: clamp(5px, 1.1vh, 12px); }
+  .bd-num b { font-size: clamp(54px, min(8vw, 9.5vh), 150px); }
+  .bd-num small { margin-top: 3px; }
+  .bd-share { gap: 1px; line-height: 1.22; }
+  .bd-legend { padding-top: 8px; gap: 5px; }
+}
 
 /* the featured model's first answer: a slip laid over the facing page */
 .bd-slip {
@@ -190,7 +208,8 @@
 .bh-scroll { flex: 1; min-height: 0; min-width: 0; }
 .bh-table { --row: 26px; --dmax: 22px; --dfocus: 24px; }
 .bh-grid { display: grid; grid-template-columns: var(--tpl); align-items: center; }
-.bh-head { height: clamp(136px, 20.5vh, 196px); align-items: end; transition: grid-template-columns .45s ease; }
+/* tall enough that the longest slanted name ends below the caption and its size scale */
+.bh-head { height: clamp(156px, 22vh, 220px); align-items: end; transition: grid-template-columns .45s ease; }
 .bh-col { position: relative; height: 100%; min-width: 0; border: 0; background: none; padding: 0; cursor: pointer; display: grid; align-items: end; justify-items: center; }
 /* a foot mark under each name; the one in hand is gilt */
 .bh-col-n { width: 5px; height: 5px; margin-bottom: 12px; border-radius: 50%; background: var(--ink-3); opacity: .55; transition: all .25s; }
@@ -199,7 +218,7 @@
 .bh-col:focus-visible { outline: none; } .bh-col:focus-visible .bh-col-n { outline: 2px solid var(--A); outline-offset: 3px; }
 .bh-col-name {
   position: absolute; left: 50%; bottom: 30px; white-space: nowrap; transform-origin: 0 100%; transform: rotate(-38deg); text-align: left;
-  font: 400 clamp(15px, 1.06vw, 18px)/1.04 var(--sans); color: var(--ink-2); pointer-events: none; transition: color .25s, opacity .3s;
+  font: 400 clamp(15.5px, 1.1vw, 19px)/1.04 var(--sans); color: var(--ink-2); pointer-events: none; transition: color .25s, opacity .3s;
 }
 .bh-col.on .bh-col-name, .bh-col.focus .bh-col-name { color: var(--ink); font-weight: 600; }
 /* with one group in hand the other names step back; they return under the pointer */

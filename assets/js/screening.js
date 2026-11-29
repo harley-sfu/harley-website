@@ -216,7 +216,8 @@
   function positionReadout() {
     if (!readout || !G) return;
     readout.classList.toggle('off', !(state.ranked && state.cut));
-    if (aucBox) { aucBox.style.right = (G.padR + 18) + 'px'; aucBox.style.top = (G.plotB - 16) + 'px'; }
+    // the AUC stands under the curve's plateau: on a short plot it is set smaller rather than across the line (fig-pretext.css)
+    if (aucBox) { aucBox.style.right = (G.padR + 18) + 'px'; aucBox.style.top = (G.plotB - 16) + 'px'; aucBox.style.setProperty('--room', Math.max(0, G.plotB - G.plotT - 30) + 'px'); }
     if (G.narrow) { readout.style.left = ''; readout.style.right = ''; return; }
     var xk = G.px(state.k), w = readout.offsetWidth;
     if (xk + 16 + w <= G.W - 4) { readout.style.left = (xk + 16) + 'px'; readout.style.right = 'auto'; readout.classList.remove('flip'); }

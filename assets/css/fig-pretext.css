@@ -104,7 +104,7 @@ figure.sc { display: flex; flex-direction: column; gap: clamp(4px, 1vh, 10px); m
 /* the area under the curve, written in the empty corner beneath it */
 .sc-auc { position: absolute; display: flex; align-items: baseline; gap: 12px; transform: translateY(-100%); pointer-events: none; transition: opacity .6s ease; }
 .sc.unranked .sc-auc, .sc.noauc .sc-auc { opacity: 0; }
-.sc-auc b { font: 600 clamp(40px, 4.2vw, 68px)/.9 var(--num, "Cinzel", serif); font-feature-settings: "lnum"; }
+.sc-auc b { font: 600 min(clamp(40px, 4.2vw, 68px), max(28px, calc(var(--room, 999px) / .9)))/.9 var(--num, "Cinzel", serif); font-feature-settings: "lnum"; }
 .sc-auc span { font: 400 clamp(18px, 1.5vw, 23px)/1 var(--sans); color: var(--ink-2); }
 /* the count, hung on the ribbon */
 .sc .readout {

@@ -99,7 +99,7 @@
   function layout() {
     var small = narrow.matches, W = scroller.clientWidth, fk = focusCol();
     if (!W) return;
-    var nameW = small ? Math.min(128, Math.round(W * 0.36)) : Math.max(172, Math.min(240, Math.round(W * 0.27)));
+    var nameW = small ? Math.min(168, Math.round(W * 0.5)) : Math.max(172, Math.min(240, Math.round(W * 0.27)));
     var lastW = small || state.mode !== 'model' ? 0 : Math.max(66, Math.min(104, Math.round(W * 0.11))), protGap = small ? 6 : 28;
     var free = W - nameW - lastW - protGap, wide = fk >= 0 ? (small ? Math.max(64, Math.round(free * 0.3)) : Math.max(80, Math.min(120, Math.round(free * 0.19)))) : 0;
     var colW = fk >= 0 ? (free - wide) / (K - 1) : free / K;
