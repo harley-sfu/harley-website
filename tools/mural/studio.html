@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>HARLEY mural studio</title>
+<!-- Paints one section of the wall painting to a canvas. studio.html?world=1|2|3 (add &test=... for the bench).
+     render.mjs opens this page in Chrome and saves the canvas as assets/img/mural/world-N.webp.
+     The page itself never loads any of this: it ships the images only. -->
+<style>
+  html, body { margin: 0; background: #14110d; }
+  canvas { display: block; width: 100vw; height: auto; }
+</style>
+<canvas id="c" width="2400" height="1350"></canvas>
+<script src="hand/base.js"></script>
+<script src="hand/op_ink.js"></script>
+<script src="hand/op_mural.js"></script>
+<script src="wall.js"></script>
+<script src="world-1.js"></script>
+<script src="world-2.js"></script>
+<script src="world-3.js"></script>
+<script>
+  "use strict";
+  const q = new URLSearchParams(location.search), which = q.get('world') || '1';
+  const canvas = document.getElementById('c');
+  ctx = canvas.getContext('2d');
+  try {
+    ({ 1: world1, 2: world2, 3: world3 })[which]();
+    window.READY = true;
+  } catch (e) { window.FAILED = String(e && e.stack || e); console.error(e); }
+</script>

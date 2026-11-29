@@ -1,12 +1,15 @@
-/* HARLEY: the murals on the chapter openers, drawn in code in the manner of the Elbaph mural: flat silhouettes,
-   the inside of a shape filled with pattern, small things repeated in ordered rows, and every edge a band of
-   flame or wave. Two inks (parchment on the dark page) and gold for one thing in each scene.
+/* HARLEY: the pictures on the chapter openers.
 
-   Each scene is ONE image with empty dark page round it: the owl at its lectern, the sun, the torn world, the
-   serpent, the dawn, the tree. mural.js measures where the chapter's words are set and draws only in the clear
-   part of the page (to the right of them on a wide screen, above them on a phone), so nothing runs under the text.
-   A scene is two or three layers; story.js sets --par on the opener as it crosses the window and mural.css
-   drifts the layers against each other. */
+   The three worlds (I, II, III) are three sections of one wall painting, in brown ink and marker washes on
+   plaster: the left, the middle and the right of the mural. They are painted in tools/mural/ (the hand of the
+   release video) and shipped as images, assets/img/mural/world-N.webp. Here they are hung: the wall fills the
+   opener, lit at the right and falling into the dark at the left where the chapter's words are set, and it pans a
+   little as the opener crosses the window (--par, set by story.js).
+
+   The other three (the owl's library, the serpent, the tree) are still drawn here in code, ONE image each with
+   empty dark page round it. mural.js measures where the chapter's words are set and draws only in the clear part
+   of the page (to the right of them on a wide screen, above them on a phone). A scene is two or three layers
+   that drift against each other on --par. */
 (function () {
   'use strict';
   var P = 'var(--mural)', G = 'var(--m-gold)', K = 'var(--m-ground)';
@@ -35,12 +38,6 @@
   }
 
   /* ---------- the stock of the mural ---------- */
-  // a run of scallops: the sea
-  function scallops(x0, x1, y, r) {
-    var d = '';
-    for (var x = x0; x < x1 - r; x += 2 * r) d += 'M' + f(x) + ' ' + f(y) + 'a' + f(r) + ' ' + f(r) + ' 0 0 1 ' + f(2 * r) + ' 0';
-    return d;
-  }
   // a long ship with a striped sail and a row of shields; (x, y) is the middle of the waterline, dir 1 sails right
   function ship(x, y, s, dir, id, gold) {
     var c = gold ? G : P;
@@ -51,30 +48,6 @@
     g += path('M-33 -4C-38 -12 -40 -19 -35 -24C-33 -17 -29 -10 -23 -6L23 -6C29 -10 34 -18 35 -26C41 -22 39 -11 33 -4C22 7 -22 7 -33 -4Z', fill(c));
     for (var i = -2; i <= 2; i++) g += circle(i * 9.5, -3.6, 3.4, ' fill="' + K + '" stroke="' + c + '" stroke-width="1.6"');
     return g + '</g>';
-  }
-  // a crescent
-  function moon(x, y, r, c) {
-    var px = x + r * 0.56, py = r * 0.83;
-    return path('M' + f(px) + ' ' + f(y - py) + 'A' + f(r) + ' ' + f(r) + ' 0 1 0 ' + f(px) + ' ' + f(y + py) + 'A' + f(r * 0.86) + ' ' + f(r * 0.86) + ' 0 1 1 ' + f(px) + ' ' + f(y - py) + 'Z', fill(c));
-  }
-  // the rays of a sun, two orders of them
-  function sunRays(cx, cy, r, n) {
-    var d = '';
-    for (var i = 0; i < n; i++) {
-      var a = i * TAU / n - Math.PI / 2, long = i % 2 === 0, r0 = r * 1.08, r1 = r * (long ? 1.66 : 1.36), w = TAU / n * (long ? 0.34 : 0.24);
-      d += 'M' + f(cx + r0 * Math.cos(a - w)) + ' ' + f(cy + r0 * Math.sin(a - w)) + 'L' + f(cx + r1 * Math.cos(a)) + ' ' + f(cy + r1 * Math.sin(a)) + 'L' + f(cx + r0 * Math.cos(a + w)) + ' ' + f(cy + r0 * Math.sin(a + w)) + 'Z';
-    }
-    return path(d, fill(P));
-  }
-  // its face: one band of arcs, a ring of beads, and a gold core with a spiral cut into it
-  function sunFace(cx, cy, r, id) {
-    var g = circle(cx, cy, r, ' fill="url(#' + id + 'arcs)" stroke="' + P + '" stroke-width="' + f(Math.max(3, r * 0.03)) + '"');
-    g += circle(cx, cy, r * 0.66, fill(K) + ' stroke="' + P + '" stroke-width="' + f(Math.max(2.4, r * 0.022)) + '"');
-    for (var i = 0; i < 16; i++) { var a = i * TAU / 16; g += circle(cx + r * 0.55 * Math.cos(a), cy + r * 0.55 * Math.sin(a), r * 0.045, fill(P)); }
-    g += circle(cx, cy, r * 0.42, fill(G));
-    var sp = 'M' + f(cx) + ' ' + f(cy);
-    for (i = 1; i <= 70; i++) { var t = i * 0.2, rr = r * 0.33 * i / 70; sp += 'L' + f(cx + rr * Math.cos(t)) + ' ' + f(cy + rr * Math.sin(t)); }
-    return g + path(sp, line(Math.max(2.2, r * 0.03), K));
   }
   // one tall case of books: shelves of plain and striped spines
   function bookcase(rnd, x, y0, y1, w, gap, id, sw) {
@@ -161,15 +134,8 @@
       '</g>';
     return g;
   }
-  // a zig-zag from (x0,y0) to (x1,y1) as a list of points
-  function jag(rnd, x0, y0, x1, y1, n, amp) {
-    var pts = [[x0, y0]];
-    for (var i = 1; i < n; i++) { var t = i / n; pts.push([lerp(x0, x1, t) + (i % 2 ? 1 : -1) * amp * lerp(0.6, 1, rnd()), lerp(y0, y1, t)]); }
-    pts.push([x1, y1]); return pts;
-  }
-  function poly(pts) { return pts.map(function (p, i) { return (i ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); }).join(''); }
 
-  /* ---------- the six scenes ----------
+  /* ---------- the three drawn scenes ----------
      B is the clear part of the page: x0..x1, y0..y1, its centre cx, cy and size w, h; W, H the whole opener;
      u the unit of line; tall true on a phone. Each returns its layers, far to near: { d: drift in px, o: opacity, html }. */
   var SCENES = {
@@ -190,40 +156,6 @@
       return [{ d: 22, o: 0.46, html: kase }, { d: -12, o: 1, html: owl + front }];
     },
 
-    /* The first world: the sun. */
-    sun: function (B, id) {
-      var r = Math.min(B.w / 3.5, B.h / 3.6, 200 * B.u), cy = B.tall ? B.cy : Math.min(B.cy, B.H * 0.46);
-      return [{ d: 20, o: 0.9, html: sunRays(B.cx, cy, r, 24) }, { d: -10, o: 1, html: sunFace(B.cx, cy, r, id) }];
-    },
-
-    /* The second world: one disc of sky, land and sea, torn in two, under a gold moon. */
-    rift: function (B, id) {
-      var rnd = rng(37), u = B.u, R = Math.min(B.w * 0.4, B.h * 0.36, 290 * u), cx = B.cx + R * 0.04, cy = Math.max(B.tall ? B.cy : Math.min(B.cy, B.H * 0.47), B.y0 + R * 1.32), hz = cy + R * 0.16;
-      var cut = jag(rnd, cx + R * 0.1, cy - R * 1.3, cx - R * 0.12, cy + R * 1.3, 7, R * 0.13);
-      // the world: a dotted sky with a small sun, a hill with its houses, and the sea under it
-      var w = circle(cx, cy, R, fill(K));
-      w += '<rect x="' + f(cx - R) + '" y="' + f(cy - R) + '" width="' + f(2 * R) + '" height="' + f(R * 0.5) + '" fill="url(#' + id + 'dots)"/>';
-      w += circle(cx - R * 0.42, cy - R * 0.2, R * 0.13, fill(P));
-      var hill = 'M' + f(cx - R) + ' ' + f(hz) + 'C' + f(cx - R * 0.5) + ' ' + f(hz - R * 0.36) + ' ' + f(cx + R * 0.1) + ' ' + f(hz - R * 0.12) + ' ' + f(cx + R * 0.4) + ' ' + f(hz - R * 0.22) + 'C' + f(cx + R * 0.7) + ' ' + f(hz - R * 0.3) + ' ' + f(cx + R * 0.9) + ' ' + f(hz - R * 0.06) + ' ' + f(cx + R) + ' ' + f(hz) + 'Z';
-      [[-0.56, 0.3, 1], [-0.32, 0.31, 1.3], [0.44, 0.28, 1.2], [0.68, 0.24, 0.95]].forEach(function (h) {
-        var hx = cx + R * h[0], hy = hz - R * h[1], k = R * 0.05 * h[2];
-        hill += 'M' + f(hx - k) + ' ' + f(hy + k * 2) + 'v' + f(-k * 3.4) + 'l' + f(k) + ' ' + f(-k * 1.2) + 'l' + f(k) + ' ' + f(k * 1.2) + 'v' + f(k * 3.4) + 'Z';
-      });
-      w += path(hill, fill(P));
-      var waves = '';
-      for (var y = hz + R * 0.2, row = 0; y < cy + R + 20; y += R * 0.15, row++) waves += scallops(cx - R - (row % 2 ? R * 0.09 : 0), cx + R + R * 0.2, y, R * 0.09);
-      w += path(waves, line(Math.max(2.2, R * 0.011)));
-      var rim = circle(cx, cy, R, ' fill="none" stroke="' + P + '" stroke-width="' + f(Math.max(4, R * 0.02)) + '"') + circle(cx, cy, R * 1.08, ' fill="none" stroke="' + P + '" stroke-width="' + f(Math.max(2, R * 0.008)) + '"');
-      var L = poly(cut) + 'L' + f(cx - R * 3) + ' ' + f(cy + R * 1.3) + 'L' + f(cx - R * 3) + ' ' + f(cy - R * 1.3) + 'Z', Rr = poly(cut) + 'L' + f(cx + R * 3) + ' ' + f(cy + R * 1.3) + 'L' + f(cx + R * 3) + ' ' + f(cy - R * 1.3) + 'Z';
-      var clips = '<defs><clipPath id="' + id + 'disc"><circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + f(R * 1.09) + '"/></clipPath><clipPath id="' + id + 'L"><path d="' + L + '"/></clipPath><clipPath id="' + id + 'R"><path d="' + Rr + '"/></clipPath><clipPath id="' + id + 'in"><circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + f(R) + '"/></clipPath></defs>';
-      function half(clip, tx, ty, rot) {
-        return '<g transform="translate(' + f(tx) + ' ' + f(ty) + ') rotate(' + rot + ' ' + f(cx) + ' ' + f(cy) + ')"><g clip-path="url(#' + id + clip + ')"><g clip-path="url(#' + id + 'in)">' + w + '</g>' + rim +
-          '<g clip-path="url(#' + id + 'disc)">' + path(poly(cut), line(Math.max(4, R * 0.02))) + '</g></g></g>';
-      }
-      var m = moon(cx - R * 0.98, cy - R * 1.02, R * 0.14, G);
-      return [{ d: 20, o: 0.95, html: clips + half('L', -R * 0.07, -R * 0.05, -3) }, { d: -4, o: 0.95, html: half('R', R * 0.09, R * 0.09, 4) }, { d: -22, o: 1, html: m }];
-    },
-
     /* How models fail: one great beast, knotted. */
     beasts: function (B, id) {
       var ax = Math.min(B.w * 0.8 / 5.6, B.h * 0.74 / 6.2 * 1.25), ay = Math.min(B.h * 0.74 / 6.2, ax * 1.25), pts = [], t;
@@ -236,20 +168,6 @@
       return [{ d: -10, o: 1, html: serpent(pts, Math.min(62 * B.u, ax * 0.62), 10 * B.u, id) }];
     },
 
-    /* The third world, still being foretold: the sun half risen on one horizon, and three ships. */
-    dawn: function (B, id) {
-      var u = B.u, hz = B.tall ? B.y1 - 46 * u : Math.min(B.cy + B.h * 0.08, B.H * 0.56), r = Math.min(B.w / 3.7, (hz - B.y0) / 1.8, 180 * u), cx = B.cx;
-      var clip = '<defs><clipPath id="' + id + 'sky"><rect x="-200" y="-400" width="' + f(B.W + 400) + '" height="' + f(hz + 400) + '"/></clipPath></defs>';
-      var sunG = clip + '<g clip-path="url(#' + id + 'sky)">' + sunRays(cx, hz, r, 24) + sunFace(cx, hz, r, id) + '</g>';
-      var fore = path('M' + f(B.x0) + ' ' + f(hz) + 'H' + f(B.W + 20), line(3.4 * u));
-      var fleet = B.tall ? [[-1.25, 22, 0.62], [1.2, 26, 0.7]] : [[-1.3, 62, 0.95], [-0.1, 112, 1.5], [1.25, 78, 1.15]];
-      fleet.forEach(function (s) {
-        var sx = cx + s[0] * r, sy = hz + s[1] * u, k = s[2] * u;
-        fore += ship(sx, sy, k, 1, id, false) + path(scallops(sx - 54 * k, sx + 66 * k, sy + 12 * k, 10 * k), line(2.2 * u));
-      });
-      return [{ d: 20, o: 1, html: sunG }, { d: -10, o: 0.95, html: fore }];
-    },
-
     /* The conclusion: the tree Adam, and one ship come in under it. */
     tree: function (B, id) {
       var s = Math.min(B.w / 720, (B.h - 30 * B.u) / 745, 1.15 * B.u), base = B.tall ? B.y1 - 34 * s : Math.min(B.y1 - 30 * s, B.cy + 372 * s), cx = B.cx + (B.tall ? 0 : 20 * s);
@@ -259,10 +177,20 @@
     }
   };
 
+  /* ---------- the three worlds: one wall, three sections ---------- */
+  var WALLS = { sun: 'world-1', rift: 'world-2', dawn: 'world-3' };
+  function hang(node, name) {
+    if (node._hung) return;
+    node._hung = true;
+    node.classList.add('wall');
+    node.innerHTML = '<div class="m-wall"><img src="assets/img/mural/' + WALLS[name] + '.webp" alt="" width="2400" height="1350" decoding="async"></div>';
+  }
+
   /* ---------- putting a scene on its page ---------- */
   var uid = 0;
   function paint(node) {
     var W = node.clientWidth, H = node.clientHeight, name = node.getAttribute('data-scene'), scene = SCENES[name];
+    if (WALLS[name]) { hang(node, name); return; }
     if (!scene || !W || !H) return;
     // where the words are: the scene is drawn clear of them, to their right on a wide page and above them on a tall one
     var op = node.parentNode, inner = op.querySelector('.opener-inner'), nr = node.getBoundingClientRect(), ir = inner ? inner.getBoundingClientRect() : null;

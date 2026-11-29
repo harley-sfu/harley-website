@@ -1,10 +1,50 @@
-/* HARLEY: the murals on the chapter openers (drawn by mural.js): one image to a page, with empty dark page round
-   it. Two inks, parchment on the dark page, and gold for one thing in each scene. story.js sets --par on the opener from -1 to 1 as it crosses the window; each layer
-   drifts by its own --d, so the near things pass the far ones. */
+/* HARLEY: the pictures on the chapter openers (hung or drawn by mural.js).
+
+   The three worlds are three sections of one wall painting, shipped as images: brown ink and marker washes on
+   plaster. The wall fills the opener. A lamp lights it at the right; at the left, where the chapter's words are
+   set, it falls into the dark of the page. story.js sets --par on the opener from -1 to 1 as it crosses the
+   window, and the wall pans a little with it.
+
+   The other three scenes are drawn in SVG, parchment on the dark page with gold for one thing in each; their
+   layers drift by their own --d, so the near things pass the far ones. */
 .opener { --m-gold: #e2b341; --m-ground: #15110d; }
 .mural { overflow: hidden; }
 .mural svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: block; }
 .m-layer { transform: translate3d(0, calc(var(--par, 0) * var(--d, 0) * 1px), 0); will-change: transform; }
 /* the owl is the site's own drawing, black on clear; its white is toned down to the parchment of the mural */
 .m-owl { filter: sepia(.5) saturate(.8) brightness(.88); }
-@media (prefers-reduced-motion: reduce) { .m-layer { transform: none; } }
+
+/* ---------- the wall ---------- */
+.m-wall { position: absolute; inset: 0; overflow: hidden; background: #14110d; }
+.m-wall img {
+  position: absolute; top: -1.5%; right: -1.6%; width: 103.2%; height: 103%; max-width: none; display: block;
+  object-fit: cover; object-position: 100% 50%;
+  transform: translate3d(calc(var(--par, 0) * -1.4%), 0, 0); will-change: transform;
+}
+/* the lamp: full light on the cast, the plaster dimming toward the corners */
+.m-wall::before {
+  content: ''; position: absolute; inset: 0; z-index: 1;
+  background:
+    radial-gradient(64% 86% at 76% 50%, rgba(255, 196, 120, .10) 0, rgba(60, 36, 12, .16) 46%, rgba(20, 15, 9, .62) 82%, rgba(13, 11, 8, .9) 100%);
+}
+/* the dark the words are set in: all of the left, and further across at the foot where the words stand */
+.m-wall::after {
+  content: ''; position: absolute; inset: 0; z-index: 2;
+  background:
+    radial-gradient(74% 62% at 16% 84%, #14110d 0, #14110d 44%, rgba(20, 17, 13, .82) 62%, rgba(20, 17, 13, 0) 100%),
+    linear-gradient(90deg, #14110d 0, #14110d 24%, rgba(20, 17, 13, .95) 38%, rgba(20, 17, 13, .74) 50%, rgba(20, 17, 13, .34) 59%, rgba(20, 17, 13, 0) 69%);
+}
+
+/* a narrow screen: the wall hangs above the words */
+@media (max-width: 700px) {
+  .opener .mural.wall ~ .opener-inner { margin-top: min(44svh, 96vw); }
+  .m-wall { bottom: auto; height: calc(min(44svh, 96vw) + 92px); }
+  .m-wall img { top: 0; right: 0; width: 100%; height: 100%; object-position: 100% 40%; transform: none; }
+  .m-wall::before { background: radial-gradient(90% 80% at 62% 46%, rgba(255, 196, 120, .08) 0, rgba(60, 36, 12, .14) 50%, rgba(20, 15, 9, .6) 90%, rgba(13, 11, 8, .85) 100%); }
+  .m-wall::after {
+    background:
+      radial-gradient(60% 46% at 0% 0%, #14110d 0, rgba(20, 17, 13, .86) 46%, rgba(20, 17, 13, 0) 100%),
+      linear-gradient(180deg, rgba(20, 17, 13, .55) 0, rgba(20, 17, 13, 0) 20%, rgba(20, 17, 13, 0) 66%, #14110d 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) { .m-layer, .m-wall img { transform: none; } }
