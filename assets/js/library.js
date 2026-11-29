@@ -146,10 +146,14 @@
         var x = g.left(k) - 7, w = l.gold * g.p + 14, foot = g.foot(k), top = foot - g.bh - g.head;
         ink.bookcase(ctx, x, top, w, g.bh + g.head, g.board);
         ink.post(ctx, x - 5, top - 6, 5, g.bh + g.head + g.board + 6); ink.post(ctx, x + w, top - 6, 5, g.bh + g.head + g.board + 6);
-        ctx.globalAlpha = s.cases * (1 - 0.8 * s.pick);
-        ctx.font = '400 ' + (g.small ? 13 : 15) + 'px ' + RUBRIC; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f1e7d0';
-        ctx.textAlign = 'left'; ctx.fillText(l.language, x + 8, foot + g.board / 2 + 1);
-        ctx.textAlign = 'right'; ctx.fillStyle = PIG.giltHi; ctx.fillText(String(l.gold), x + w - 8, foot + g.board / 2 + 1);
+        // the name of each case, lettered in paint on the front of its board: large enough to read at a glance, and
+        // only stepped back (not put out) while one book is taken down
+        ctx.globalAlpha = s.cases * (1 - 0.4 * s.pick);
+        ctx.font = '500 ' + (g.small ? 15 : 17.5) + 'px ' + RUBRIC; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(18, 9, 2, .85)'; ctx.shadowBlur = 2.5; ctx.shadowOffsetY = 1;
+        ctx.fillStyle = '#f6ecd4'; ctx.textAlign = 'left'; ctx.fillText(l.language, x + 9, foot + g.board / 2 + 1);
+        ctx.textAlign = 'right'; ctx.fillStyle = PIG.giltHi; ctx.fillText(String(l.gold), x + w - 9, foot + g.board / 2 + 1);
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
         ctx.globalAlpha = s.cases;
       });
       ctx.restore();
@@ -200,9 +204,42 @@
     }
   }
 
+  // Part-way between two steps, as the scroll has it (story.js): the same staggered move as set() runs in time,
+  // read at f instead, so it goes back when the reader scrolls back and holds where they stop.
+  var at = null, pairKey = '', gen = 0;
+  // the cases come in once the rings have mostly gone, and go before the rings come back: never both half-seen
+  function casesIn(ms, d) { return d > 0 ? ink.ease((ms - 420) / 680) : ink.ease(ms / 520); }
+  function blend(a, b, f) {
+    at = [a, b, f];
+    if (!G) layout();
+    if (!G) return;
+    stop();
+    var s = f < 0.5 ? a : b;
+    if (s !== step || fig.getAttribute('data-step') !== String(s)) {
+      step = s; fig.setAttribute('data-step', s);
+      if (s <= 2) { var c = CENTER[s]; center.sub.textContent = c[0]; center.num.textContent = c[1]; center.lab.textContent = c[2]; }
+      listNums.forEach(function (x) { x.node.textContent = nameCount(x.lang); x.node.parentNode.style.display = nameAlpha(x.lang) ? '' : 'none'; });
+    }
+    var key = a + '|' + b + '|' + gen;
+    if (key !== pairKey) { pairKey = key; marks.forEach(function (m) { m.ta = target(m, a); m.tb = target(m, b); m.bl = m.bl || [0, 0, 0, 0, 0, 0, 0, 0]; }); }
+    var ms = f * 1500, e = ink.ease(Math.min(1, ms / 800)), sa = scene(a), sb = scene(b), cur = {};
+    Object.keys(sa).forEach(function (k) { cur[k] = sa[k] + (sb[k] - sa[k]) * (k === 'cases' ? casesIn(ms, sb[k] - sa[k]) : e); });
+    sc.cur = sc.from = sc.to = cur;
+    for (var i = 0; i < marks.length; i++) {
+      var m = marks[i], p = ink.ease((ms - m.delay) / 1050), o = m.bl;
+      for (var q = 0; q < 8; q++) o[q] = m.ta[q] + (m.tb[q] - m.ta[q]) * p;
+      m.cur = o;
+    }
+    // the count in the middle and the slip are drawn by the scroll too, with no transition of their own
+    center.box.style.transition = 'none'; center.box.style.opacity = ((a <= 2 ? 1 : 0) * (1 - e) + (b <= 2 ? 1 : 0) * e).toFixed(3);
+    if (slip) { slip.style.transition = 'none'; slip.style.opacity = cur.pick.toFixed(3); slip.style.transform = 'translateY(-50%) translateX(' + (26 * (1 - cur.pick)).toFixed(1) + 'px) rotate(-.8deg)'; }
+    draw();
+  }
   function set(s) {
+    if (at) { at = null; center.box.style.transition = center.box.style.opacity = ''; if (slip) slip.style.transition = slip.style.opacity = slip.style.transform = ''; }
     step = s; fig.setAttribute('data-step', s);
-    var c = CENTER[Math.min(s, 2)]; center.sub.textContent = c[0]; center.num.textContent = c[1]; center.lab.textContent = c[2];
+    // once the books are on their shelves the count fades out as it stands, rather than turning to another count first
+    if (s <= 2) { var c = CENTER[s]; center.sub.textContent = c[0]; center.num.textContent = c[1]; center.lab.textContent = c[2]; }
     listNums.forEach(function (x) { x.node.textContent = nameCount(x.lang); x.node.parentNode.style.display = nameAlpha(x.lang) ? '' : 'none'; });
     if (!G) layout();
     if (!G) return;
@@ -211,7 +248,7 @@
     stop();
     stop = ink.run(1500, function (t) {
       var ms = t * 1500, keys = ['rings', 'names', 'cases', 'pick'], cur = {}, e = ink.ease(Math.min(1, ms / 800));
-      keys.forEach(function (k) { cur[k] = sc.from[k] + (sc.to[k] - sc.from[k]) * e; }); sc.cur = cur;
+      keys.forEach(function (k) { cur[k] = sc.from[k] + (sc.to[k] - sc.from[k]) * (k === 'cases' ? casesIn(ms, sc.to[k] - sc.from[k]) : e); }); sc.cur = cur;
       for (var i = 0; i < marks.length; i++) {
         var m = marks[i], p = ink.ease((ms - m.delay) / 1050), a = m.from, b = m.to, o = m.cur === m.from || m.cur === m.to ? (m.cur = a.slice()) : m.cur;
         for (var q = 0; q < 8; q++) o[q] = a[q] + (b[q] - a[q]) * p;
@@ -220,7 +257,7 @@
     }, function () { marks.forEach(function (m) { m.cur = m.to; }); sc.cur = sc.to; draw(); });
   }
 
-  function relayout() { layout(); if (!G) return; stop(); settle(); draw(); }
+  function relayout() { layout(); gen++; if (!G) return; stop(); if (at) { blend(at[0], at[1], at[2]); return; } settle(); draw(); }
   layout();
   if (G) { settle(); draw(); } else marks.forEach(function (m) { m.cur = [0, 0, 0, 0, 0, 0, 0, 0]; m.from = m.cur; m.to = m.cur; });
   if ('ResizeObserver' in window) {
@@ -233,4 +270,5 @@
   if (narrow.addEventListener) narrow.addEventListener('change', relayout);
 
   U.api.library = set;
+  U.api.libraryAt = blend;
 })();

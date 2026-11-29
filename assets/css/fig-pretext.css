@@ -4,7 +4,8 @@
    Each step shows one thing. Words are in upper and lower case; only figures are set in Cinzel. */
 
 /* ---------- the three leaves of the facing page ---------- */
-#pretext-stage { overflow: hidden; }
+/* the panes slide in from the right: clipped to the plate, but not its frame, which stands out round it */
+#pretext-stage { clip-path: inset(calc(-1 * var(--leaf-out, 0px))); }
 #pretext-stage .pane {
   position: absolute; inset: clamp(22px, 2.8vw, 48px); display: flex; flex-direction: column; min-height: 0;
   opacity: 0; visibility: hidden; transform: translateX(34px);
@@ -46,7 +47,7 @@
 .ld-row.short .ld-rule::after { display: none; }
 .ld-m {
   position: absolute; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); transition: left .7s cubic-bezier(.2, .7, .2, 1);
-  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--k) 52%, #fff), var(--k) 58%, color-mix(in srgb, var(--k) 62%, #000));
+  background: var(--boss) center / 100% 100% no-repeat, radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--k) 52%, #fff), var(--k) 58%, color-mix(in srgb, var(--k) 62%, #000));
   box-shadow: 0 0 0 1.5px var(--page-2), 0 1px 3px rgba(40, 20, 0, .45);
 }
 .ld-a { width: 11px; height: 11px; --k: var(--ka); z-index: 1; }
@@ -78,14 +79,23 @@
 figure.sc { display: flex; flex-direction: column; gap: clamp(4px, 1vh, 10px); min-height: 0; padding: clamp(4px, 1vw, 18px) clamp(4px, 1.2vw, 22px); }
 .sc #screeners { display: flex; flex-wrap: wrap; gap: 6px 28px; }
 .sc.locked #screeners { display: none; }
+/* on a wide screen the controls keep their room while the story tells it, so the curve and the shelf do not jump
+   when the last step hands them over; they fade in */
+@media (min-width: 961px) {
+  .sc #screeners { transition: opacity .45s ease .12s, visibility 0s; }
+  .sc.locked #screeners { display: flex; visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility 0s linear .2s; }
+}
 .sc-ctl { display: flex; flex-wrap: wrap; gap: 8px 28px; }
 .sc-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 7px; }
-.sc-label { margin-right: 4px; font: 400 16px/1 var(--sans); color: var(--ink-3); }
-.sc-seal { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px 6px 8px; border: 1px solid var(--rule); border-radius: 999px; background: transparent; color: var(--ink-2); font: 400 15.5px/1 var(--sans); cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+.sc-label { margin-right: 4px; font: 400 16px/1 var(--sans); color: var(--ink-2); }
+.sc-seal {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px 6px 8px; border: 1px solid var(--btn-line); border-radius: 999px; background: var(--btn-bg); box-shadow: var(--btn-sh);
+  color: var(--ink); font: 400 15.5px/1 var(--sans); cursor: pointer; transition: background .2s, color .2s, box-shadow .2s;
+}
 .sc-seal i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
-.sc-seal:hover { border-color: var(--ink-3); color: var(--ink); }
-.sc-seal[aria-pressed="true"] { border-color: #9a6a00; background: rgba(154, 106, 0, .09); color: var(--ink); }
-.sc-seal[aria-pressed="true"] i { background: radial-gradient(circle at 34% 30%, #f1d67a, #9a6a00 62%, #5d3f00); box-shadow: 0 0 0 1px #6b4a00; }
+.sc-seal:hover { box-shadow: inset 0 0 0 2px rgba(250, 244, 228, .92), inset 0 0 0 2.8px rgba(154, 106, 0, .7), 0 3px 5px -3px rgba(50, 28, 4, .5); }
+.sc-seal[aria-pressed="true"] { border-color: #241a11; background: var(--btn-on-bg); box-shadow: var(--btn-on-sh); color: var(--btn-on-ink); }
+.sc-seal[aria-pressed="true"] i { background: var(--boss) center / 100% 100% no-repeat, radial-gradient(circle at 34% 30%, #f1d67a, #c9982a 62%, #7a5200); box-shadow: 0 0 0 1px #f1d67a; }
 .sc-seal:focus-visible { outline: 2px solid var(--A); outline-offset: 2px; }
 .sc .barcode-wrap { position: relative; flex: 1; min-height: 0; touch-action: pan-y; }
 .sc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -111,7 +121,7 @@ figure.sc { display: flex; flex-direction: column; gap: clamp(4px, 1vh, 10px); m
 
 /* ---------- a narrow page: each figure under its gloss, at its own height ---------- */
 @media (max-width: 960px) {
-  #pretext-stage { overflow: visible; }
+  #pretext-stage { clip-path: none; }
   #pretext-stage .pane { position: static; display: none; padding: 8px 4px; opacity: 1; visibility: visible; transform: none; transition: none; }
   #pretext-stage .pane.on { display: flex; animation: pane-in .45s ease both; }
   .split { flex: none; height: 440px; }
@@ -136,6 +146,8 @@ figure.sc { display: flex; flex-direction: column; gap: clamp(4px, 1vh, 10px); m
   .sc .axis-labels { display: none; }
 }
 @keyframes pane-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* pretext.js sets a hidden leaf straight to its new rows (no sliding while it comes back into view) */
+.ladder.ld-snap .ld-m, .ladder.ld-snap .ld-rule, .ladder.ld-snap .ld-v { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   #pretext-stage .pane, #pretext-stage .pane.on, .ld-m, .ld-rule, .ld-v { transition: none; animation: none; }
 }

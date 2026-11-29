@@ -153,8 +153,10 @@
     }
     // the shelf: one long board under the curve once the books are ranked, two tall cases before that
     var u = g.big ? show : 1, bwNow = g.big ? g.big.bw + (g.bw - g.big.bw) * u : g.bw, bhNow = g.big ? g.big.bookH + (g.bookH - g.big.bookH) * u : g.bookH;
-    if (u > 0.01) { ctx.save(); ctx.globalAlpha = u; for (var r = 0; r < g.rows; r++) K.bookcase(ctx, g.sx0 - 5, g.rowY(r), g.per * g.pitch + 10, g.bookH, 9); ctx.restore(); }
-    if (g.big && u < 0.99) { ctx.save(); ctx.globalAlpha = 1 - u; for (var r2 = 0; r2 < 2; r2++) K.bookcase(ctx, g.padL - 5, g.big.rowY(r2), g.big.per * g.big.pitch + 10, g.big.bookH, 10); ctx.restore(); }
+    // one set of cases goes before the other comes, so the two are never laid over each other half-seen
+    var uIn = g.big ? K.ease(2 * u - 1) : u, uOut = K.ease(2 * u);
+    if (uIn > 0.01) { ctx.save(); ctx.globalAlpha = uIn; for (var r = 0; r < g.rows; r++) K.bookcase(ctx, g.sx0 - 5, g.rowY(r), g.per * g.pitch + 10, g.bookH, 9); ctx.restore(); }
+    if (g.big && uOut < 0.99) { ctx.save(); ctx.globalAlpha = 1 - uOut; for (var r2 = 0; r2 < 2; r2++) K.bookcase(ctx, g.padL - 5, g.big.rowY(r2), g.big.per * g.big.pitch + 10, g.big.bookH, 10); ctx.restore(); }
     var cutLive = live > 0.01;
     for (var pass = 0; pass < 2; pass++) for (var s = 0; s < N; s++) {
       var bk = books[s], pos = !!broke[s]; if ((pass === 1) !== (bk.hop > 0.5 || pos)) continue;      // books on the move, and the red ones, are drawn last
@@ -195,12 +197,16 @@
       mix = 1; cumFrom = null; rankShow = showTo; live = liveTo; draw(); positionReadout(); return;
     }
     var liveFrom = live; rankFrom = rankShow;
-    books.forEach(function (bk, s) { bk.fx = bk.x; bk.fy = bk.y; bk.far = Math.min(1, Math.abs(bk.tx - bk.x) / (G.W * 0.5) + Math.abs(bk.ty - bk.y) / 200); bk.lag = 0.25 * K.hash(s * 31 + 7); });
+    books.forEach(function (bk, s) {
+      bk.fx = bk.x; bk.fy = bk.y; bk.far = Math.min(1, Math.abs(bk.tx - bk.x) / (G.W * 0.5) + Math.abs(bk.ty - bk.y) / 200); bk.lag = 0.25 * K.hash(s * 31 + 7);
+      bk.moves = Math.abs(bk.tx - bk.x) + Math.abs(bk.ty - bk.y) > 0.5; bk.fhop = bk.hop || 0;      // a book already in the air comes down from where it is
+    });
     stop = K.run(1250, function (t) {
       books.forEach(function (bk) {
         var q = K.ease((t - bk.lag) / (1 - 0.25));
         bk.x = bk.fx + (bk.tx - bk.fx) * q; bk.y = bk.fy + (bk.ty - bk.fy) * q;
-        bk.hop = Math.sin(Math.PI * q) * (6 + 26 * bk.far);          // a book is lifted off the shelf to be moved
+        // a book is lifted off the shelf only if it is to be moved
+        bk.hop = bk.fhop * (1 - q) + (bk.moves ? Math.sin(Math.PI * q) * (6 + 26 * bk.far) : 0);
       });
       mix = K.ease(t); rankShow = rankFrom + (showTo - rankFrom) * K.ease(t * 1.4); live = liveFrom + (liveTo - liveFrom) * K.ease(t * 1.4);
       draw();
@@ -271,14 +277,47 @@
 
   render(true);
   var raf = 0;
-  function relayout() { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { if (wrap.clientWidth) place(false); }); }
+  function relayout() { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { if (!wrap.clientWidth) return; if (scrubF !== null) U.api.screenAt(scrubF); else place(false); }); }
   if (window.ResizeObserver) new ResizeObserver(relayout).observe(wrap); else window.addEventListener('resize', relayout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
   if (K.onReady) K.onReady(relayout);          // the drawn books and cases have loaded
 
   // the story beside the figure sets it; the last step hands the controls to the reader
   U.api = U.api || {};
+  // Part-way between the gold set's order (f = 0) and the order the two open models give (f = 1), as the scroll has
+  // it (story.js): the books move along the same staggered paths place() animates, read at f, so the move goes back
+  // when the reader scrolls back and holds where they stop.
+  var axisLabels = fig.querySelector('.axis-labels');
+  var scrubF = null;
+  function unscrub() { scrubF = null; [readout, axisLabels].forEach(function (n) { if (n) n.style.transition = n.style.opacity = ''; }); }
+  U.api.screenAt = function (f) {
+    if (!wrap.clientWidth) return;
+    scrubF = f;
+    if (stop) { stop(); stop = null; }
+    var ranked = f >= 0.5, keep;
+    state.ranked = state.cut = ranked;
+    fig.classList.toggle('unranked', !ranked); fig.classList.toggle('nocut', !ranked);
+    keep = state.ranked; state.ranked = false; var R0 = ranking(); state.ranked = true; var R1 = ranking(); state.ranked = keep;
+    R = ranked ? R1 : R0;
+    cum = [0]; R1.P.forEach(function (p, i) { cum.push(cum[i] + p.pos); }); cumFrom = null; mix = 1;
+    G = geometry();
+    var from = [], to = [];
+    R0.P.forEach(function (p, i) { from[p.s] = G.big ? G.big.slot(i) : G.slot(i); });
+    R1.P.forEach(function (p, i) { to[p.s] = G.slot(i); rankOf[p.s] = i; });
+    books.forEach(function (bk, s) {
+      var a = from[s], b = to[s], far = Math.min(1, Math.abs(b[0] - a[0]) / (G.W * 0.5) + Math.abs(b[1] - a[1]) / 200);
+      var q = K.ease((f - 0.25 * K.hash(s * 31 + 7)) / 0.75), moves = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]) > 0.5;
+      bk.tx = ranked ? b[0] : a[0]; bk.ty = ranked ? b[1] : a[1];
+      bk.x = a[0] + (b[0] - a[0]) * q; bk.y = a[1] + (b[1] - a[1]) * q;
+      bk.hop = moves ? Math.sin(Math.PI * q) * (6 + 26 * far) : 0;
+    });
+    rankShow = live = K.ease(Math.min(1, f * 1.4));
+    numbers(); draw(); positionReadout();
+    if (readout) { readout.style.transition = 'none'; readout.style.opacity = live.toFixed(3); }
+    if (axisLabels) { axisLabels.style.transition = 'none'; axisLabels.style.opacity = rankShow.toFixed(3); }
+  };
   U.api.screen = function (o) {
+    unscrub();
     if (o.unlock !== undefined) { fig.classList.toggle('locked', !o.unlock); input.disabled = !o.unlock; }
     if (o.unlock && state.touched) return;
     state.touched = false;

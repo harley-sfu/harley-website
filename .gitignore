@@ -4,3 +4,4 @@ __pycache__/
 .venv
 tools/book/out*/
 tools/shelf/out/
+tools/page/out/

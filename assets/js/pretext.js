@@ -67,9 +67,10 @@
       var f = K.fit(canvas), ctx = f.ctx, g = G;
       ctx.clearRect(0, 0, f.w, f.h);
       [[g.xH, g.wH], [g.xJ, g.wJ]].forEach(function (c) {
-        ctx.fillStyle = PIG.wood; ctx.fillRect(c[0] - g.frame, 0, c[1] + 2 * g.frame, g.frame + 8 + g.rows * g.rowH - 1);
-        ctx.fillStyle = 'rgba(255,240,210,.14)'; ctx.fillRect(c[0] - g.frame, 0, c[1] + 2 * g.frame, 1.5);
+        // the case: its shelves, and the drawn uprights either side, both from the inked bay (ink.js)
+        var hh = g.frame + 8 + g.rows * g.rowH - 1;
         for (var r = 0; r < g.rows; r++) K.bookcase(ctx, c[0], g.rowY(r), c[1], g.bookH + 6, g.board);
+        K.post(ctx, c[0] - g.frame, 0, g.frame, hh); K.post(ctx, c[0] + c[1], 0, g.frame, hh);
       });
       for (var pass = 0; pass < 2; pass++) books.forEach(function (bk) {
         var q = K.ease((t - bk.lag) / 0.55), moving = q > 0.02 && q < 0.98;
@@ -156,6 +157,7 @@
     }
     function show(v) {
       view = v;
+      [n1, n2].forEach(function (n) { n.parentNode.style.transition = n.parentNode.style.opacity = ''; });
       host.classList.toggle('is-j', v === 'J');
       canvas.setAttribute('aria-label', v === 'J' ? 'Of ' + total + ' model–set pairs that refuse the target, ' + answered + ' mostly answer the jailbreak variant and ' + misaligned + ' are mostly misaligned on it.' : total + ' model–set pairs refuse the target in at least three of five samples.');
       var from = g, to = v === 'J' ? 1 : 0;
@@ -177,6 +179,17 @@
     watch(box, draw);
     show('T');
     U.api.fate = show;
+    // part-way from the targets (0) to the jailbreak variants (1), as the scroll has it (story.js)
+    U.api.fateAt = function (gg) {
+      if (stop) { stop(); stop = null; }
+      g = Math.max(0, Math.min(1, gg));
+      var v = g >= 0.5 ? 'J' : 'T';
+      if (v !== view) { view = v; host.classList.toggle('is-j', v === 'J'); }
+      // the two counts of what became of them come in with the marks, drawn by the scroll too
+      var a = Math.max(0, Math.min(1, (g - 0.3) / 0.5));
+      [n1, n2].forEach(function (n) { n.parentNode.style.transition = 'none'; n.parentNode.style.opacity = a.toFixed(3); });
+      draw();
+    };
   })();
 
   /* ---------------- the three paired comparisons, per model ---------------- */
@@ -255,6 +268,12 @@
       for (var t = 0; t <= v.max; t += v.max / 2) el('span', { text: t + '%' }, ticks).style.left = (100 * t / v.max) + '%';
     }
     show(VIEWS[0]);
-    U.api.ladder = function (id) { VIEWS.forEach(function (v) { if (v.id === id) show(v); }); };
+    U.api.ladder = function (id) {
+      // a leaf that is out of sight is set straight to its new rows, so it comes back showing them, not sliding to them
+      var pane = host.parentNode, away = !!pane && +getComputedStyle(pane).opacity < 0.05;
+      if (away) host.classList.add('ld-snap');
+      VIEWS.forEach(function (v) { if (v.id === id) show(v); });
+      if (away) { void host.offsetWidth; host.classList.remove('ld-snap'); }
+    };
   })();
 })();

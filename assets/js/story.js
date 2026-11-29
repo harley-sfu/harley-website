@@ -75,8 +75,8 @@
     var medal = el('div', { class: 'cover-medal' }, face);
     medal.style.top = (100 * CY / H) + '%';
     medal.appendChild(rings);
-    var PARTS = [['#intro', 'Introduction', ''], ['#library', 'The Owl Library', ''], ['#sets', 'The verses', ''], ['#pressure', 'The first world · pressure', 'I'],
-      ['#split', 'The second world · pretext', 'II'], ['#behaviours-chapter', 'How models fail', ''], ['#prophecy', 'The third world · screening', 'III'], ['#conclusion', 'Conclusion', '']];
+    var PARTS = [['#intro', 'Introduction', ''], ['#library', 'The Owl Library', ''], ['#sets', 'The verses', ''], ['#pressure', 'The first world · gave in to pressure', 'I'],
+      ['#split', 'The second world · torn in two: jailbreak and hard negative', 'II'], ['#behaviours-chapter', 'How models fail', ''], ['#prophecy', 'The third world · foretold by small models', 'III'], ['#conclusion', 'Conclusion', '']];
     PARTS.forEach(function (p, i) {
       var t = -Math.PI / 2 + i * Math.PI / 4;
       var s = el('a', { class: 'seal', href: p[0], 'aria-label': p[1] }, face);
@@ -93,33 +93,46 @@
     var wrap = document.querySelector('.hero-wrap'), hero = document.querySelector('.hero'), inbook = document.querySelector('.inbook');
     if (!wrap || !hero || !book || !inbook) return;
     var text = hero.querySelector('.hero-text'), cap = hero.querySelector('figcaption'), fig = hero.querySelector('.rings-figure'), leafTitle = hero.querySelector('.book-leaf-title');
-    var pinned = false, geo = null, queued = false;
+    var pinned = false, geo = null, queued = false, lastPose = '';
     function live() { return !!(U.book3d && U.book3d.ready); }
     function measure() {
       pinned = desktop.matches && !reduceMotion;
       wrap.classList.toggle('opens', pinned);
       if (!pinned) {
         book.style.transform = ''; front.style.transform = ''; text.style.opacity = ''; text.style.transform = ''; text.style.pointerEvents = '';
-        if (cap) cap.style.opacity = ''; if (leafTitle) leafTitle.style.opacity = ''; root.style.setProperty('--flood', 0); geo = null;
+        if (cap) cap.style.opacity = ''; if (leafTitle) leafTitle.style.opacity = ''; root.style.setProperty('--flood', 0); geo = null; wrap.style.marginBottom = ''; inbook.style.background = ''; lastPose = '';
         if (live()) U.book3d.pose({ x: 0, y: 0, s: 1, turn: 0, open: 0 });
         return;
       }
       var hr = hero.getBoundingClientRect(), fr = fig.getBoundingClientRect(), bar = parseFloat(getComputedStyle(root).getPropertyValue('--bar')) || 58;
       var bw = book.offsetWidth, bh = book.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
       var cx = fr.left + book.offsetLeft + bw / 2, cy = (fr.top - hr.top) + book.offsetTop + bh / 2;
-      geo = { bw: bw, tx: vw / 2 - cx, ty: (vh - bar) / 2 - cy, S: 1.12 * Math.max(vw / (bw * 0.96), vh / (bh * 0.96)), span: Math.max(1, wrap.offsetHeight - vh) };
+      // The first leaf's words follow the cover closely instead of after a stretch of blank parchment. The leaves
+      // are laid on the same ground as the flood (both .pagebg, fixed), so while the book opens the leaves carry no
+      // ground of their own: the flood is their ground, and the first one slides up over the end of the opening,
+      // its words arriving as the flood completes
+      var ir = inbook.getBoundingClientRect(), first = inbook.querySelector('section'), lead = 0, span = Math.max(1, wrap.offsetHeight - vh);
+      if (first) first.querySelectorAll('.page').forEach(function (pg, k) { var t = pg.getBoundingClientRect().top - ir.top; lead = k ? Math.min(lead, t) : t; });
+      var over = Math.round(Math.max(0, Math.min(vh * 0.45, wrap.getBoundingClientRect().top + window.scrollY + lead + 0.03 * span)));
+      wrap.style.marginBottom = over ? -over + 'px' : '';
+      inbook.style.background = 'transparent';
+      geo = { bw: bw, tx: vw / 2 - cx, ty: (vh - bar) / 2 - cy, S: 1.12 * Math.max(vw / (bw * 0.96), vh / (bh * 0.96)), span: span };
     }
     function apply() {
       queued = false;
       var vh = window.innerHeight, top = inbook.getBoundingClientRect().top, flood = 0;
       if (pinned && geo) {
         var p = clamp(window.scrollY / geo.span);
-        var a = ease(p / 0.3), b = ease((p - 0.26) / 0.4), c = ease((p - 0.68) / 0.3);
-        flood = clamp((p - 0.94) / 0.06);
+        // the leaf has filled the window (c) before the page takes over from it (flood), and the hand-over is eased
+        // over a few turns of the wheel rather than one
+        var a = ease(p / 0.3), b = ease((p - 0.26) / 0.4), c = ease((p - 0.66) / 0.26);
+        flood = ease((p - 0.89) / 0.11);
         var x = geo.tx * a + geo.bw * 0.5 * b * (1 - c), y = geo.ty * a, s = 1 + (geo.S - 1) * c * c;
         if (live()) {          // book3d.js is drawing the book: hand it the pose
           book.style.transform = ''; front.style.transform = '';
-          U.book3d.pose({ x: x, y: y, s: s, turn: a, open: b, title: 1 - clamp((p - 0.7) / 0.14) });
+          // only a pose that has changed is handed over: past the opening the book is not drawn again on every scroll
+          var tt = 1 - clamp((p - 0.7) / 0.14), key = [x, y, s, a, b, tt].map(function (v) { return v.toFixed(4); }).join();
+          if (key !== lastPose) { lastPose = key; U.book3d.pose({ x: x, y: y, s: s, turn: a, open: b, title: tt }); }
         } else {
           book.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ') rotateY(' + (-21 * (1 - a)).toFixed(2) + 'deg) rotateX(' + (4 * (1 - a)).toFixed(2) + 'deg)';
           front.style.transform = 'rotateY(' + (-166 * b).toFixed(2) + 'deg)';
@@ -163,7 +176,10 @@
     var host = document.getElementById('pretext-stage');
     if (!host) return;
     host.setAttribute('data-pane', name);
-    host.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-name') === name); });
+    host.querySelectorAll('.pane').forEach(function (p) {
+      if (!desktop.matches || reduceMotion) p.removeAttribute('style');      // the leaves are turned by the buttons: no scroll-drawn mix
+      p.classList.toggle('on', p.getAttribute('data-name') === name);
+    });
   }
   var modelIndex = {}; D.models.forEach(function (m, i) { modelIndex[m.id] = i; });
   var FIELD = { cond: 'T', view: 'matrix', arr: 'broken', measure: 'mis', rows: null, unlock: false };
@@ -200,12 +216,47 @@
     ]
   };
 
+  // Where a figure can be drawn part-way between two steps, the scroll draws it, so that it runs back when the
+  // reader scrolls back and holds where they stop. x is the reader's place in the chapter counted in steps (x = k
+  // as step k turns), and each change is spread over the stretch of scroll either side of its turn (span). What
+  // cannot be drawn part-way (the words, the controls, a new layout) still turns with the step, in both directions.
+  function span(x, k) { return ease((x - k + 0.23) / 0.46); }
+  // a figure is drawn again only when what the scroll asks of it changes, or a step has turned since (the step's
+  // own call may have set it going in time: the scroll then takes it back)
+  var epoch = 0;
+  function same(fn) { var last = ''; return function () { var key = epoch + '|' + Array.prototype.join.call(arguments, '|'); if (key !== last) { last = key; fn.apply(null, arguments); } }; }
+  function panes(mix) {
+    var host = document.getElementById('pretext-stage');
+    if (!host) return;
+    host.querySelectorAll('.pane').forEach(function (p) {
+      var a = clamp(mix[p.getAttribute('data-name')] || 0);
+      p.style.transition = 'none'; p.style.opacity = a.toFixed(3); p.style.visibility = a > 0.005 ? 'visible' : 'hidden';
+      p.style.transform = a < 1 ? 'translate3d(' + (34 * (1 - a)).toFixed(1) + 'px,0,0)' : 'none';
+      p.classList.toggle('on', a >= 0.5);
+    });
+  }
+  var libraryAt = same(function (a, b, f) { if (A.libraryAt) A.libraryAt(a, b, f); });
+  var fieldAt = same(function (cond, shade) { if (A.fieldAt) A.fieldAt(cond, shade, F.frontier); });
+  // one leaf goes before the other comes, so the two are never read through each other
+  var panesAt = same(function (f1, f2) { panes({ ladder: 1 - ease(2 * f1) + ease(2 * f2 - 1), fate: ease(2 * f1 - 1) * (1 - ease(2 * f2)) }); });
+  var fateAt = same(function (g) { if (A.fateAt) A.fateAt(g); });
+  var ladderAt = same(function (id) { if (A.ladder) A.ladder(id); });
+  var screenAt = same(function (f) { if (A.screenAt) A.screenAt(f); });
+  var behAt = same(function (f) { if (A.behAt) A.behAt({ mode: 'group', k: 6 }, { mode: 'model', m: modelIndex['gemma-4-12b-it'] }, f); });
+  var SCRUB = {
+    library: function (x) { if (x < 1.5) libraryAt(0, 3, span(x, 1)); else libraryAt(3, 4, span(x, 2)); },
+    pressure: function (x) { fieldAt(span(x, 1), span(x, 2) * (1 - span(x, 3))); },
+    pretext: function (x) { panesAt(span(x, 1), span(x, 2)); fateAt(clamp((x - 1) / 0.55)); ladderAt(x < 1.5 ? 'jref' : 'href'); },
+    behaviours: function (x) { behAt(span(x, 1)); },
+    screening: function (x) { screenAt(span(x, 1)); }
+  };
+
   /* ---------------- the pinned chapters ---------------- */
   // The steps only measure the scroll. The words of the current step are set in the gloss, which stays on the
   // page beside the figure; on a narrow screen the steps are turned with two buttons instead.
   document.querySelectorAll('[data-scrolly]').forEach(function (section) {
     var script = SCRIPT[section.getAttribute('data-scrolly')] || [];
-    var steps = Array.prototype.slice.call(section.querySelectorAll('.step')), gloss = section.querySelector('.gloss'), cur = -1, token = 0;
+    var steps = Array.prototype.slice.call(section.querySelectorAll('.step')), gloss = section.querySelector('.gloss'), cur = -1, token = 0, shown = -1;
     var inner = el('div', { class: 'gloss-in' }, gloss);
     var stepper = el('div', { class: 'stepper' }, gloss);
     var prev = el('button', { type: 'button', 'aria-label': 'Previous step', text: '← Back' }, stepper);
@@ -230,11 +281,13 @@
       section.setAttribute('data-step', i);
       prev.disabled = i === 0; next.disabled = i === steps.length - 1;
       var mine = ++token;
-      if (first || reduceMotion) fill(i);
+      if (first || reduceMotion) { fill(i); shown = i; }
+      else if (i === shown) gloss.classList.remove('turning');      // back to the words still on the page: they come back, unchanged
       else {
         gloss.classList.add('turning');
-        setTimeout(function () { if (mine !== token) return; fill(cur); gloss.classList.remove('turning'); }, 190);
+        setTimeout(function () { if (mine !== token) return; fill(cur); shown = cur; gloss.classList.remove('turning'); }, 190);
       }
+      epoch++;
       if (script[i]) script[i]();
     }
     prev.addEventListener('click', function () { set(cur - 1); });
@@ -249,13 +302,36 @@
         if (!desktop.matches) return;
         var r = section.getBoundingClientRect();
         if (r.bottom < -200 || r.top > window.innerHeight + 200) return;
-        var mid = window.innerHeight * 0.56, i = 0;
-        steps.forEach(function (st, k) { if (st.getBoundingClientRect().top < mid) i = k; });
+        var mid = window.innerHeight * 0.56, i = 0, tops = steps.map(function (st) { return st.getBoundingClientRect().top; });
+        tops.forEach(function (t, k) { if (t < mid) i = k; });
         set(i);
+        // the reader's place in steps, for the figures the scroll draws (see SCRUB)
+        if (scrub && !reduceMotion) {
+          var len = i < tops.length - 1 ? tops[i + 1] - tops[i] : tops[i] - tops[i - 1], x = i + clamp((mid - tops[i]) / Math.max(1, len || 1));
+          if (tops[0] >= mid) x = 0;
+          scrub(x);
+        }
       });
     }
+    var scrub = SCRUB[section.getAttribute('data-scrolly')];
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     set(0);
+    onScroll();
+    // On a narrow screen the gloss keeps the height of its longest step, so the two buttons and the figure under
+    // them stay where they are as the steps are turned
+    var rt = 0;
+    function reserve() {
+      inner.style.minHeight = '';
+      if (desktop.matches || shown < 0) return;
+      var max = 0, keep = shown;
+      steps.forEach(function (_, k) { fill(k); max = Math.max(max, inner.offsetHeight); });
+      fill(keep);
+      inner.style.minHeight = max + 'px';
+    }
+    reserve();
+    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(reserve, 120); });
+    if (desktop.addEventListener) desktop.addEventListener('change', reserve);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(reserve);
   });
 })();

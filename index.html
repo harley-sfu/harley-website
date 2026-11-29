@@ -26,14 +26,14 @@
 <link rel="modulepreload" href="assets/vendor/three.module.min.js">
 <link rel="preload" href="assets/models/harley-book.glb?v=4" as="fetch" crossorigin>
 <link rel="preload" href="assets/models/cover.webp?v=1" as="image" crossorigin>
-<link rel="stylesheet" href="assets/css/base.css?v=8">
+<link rel="stylesheet" href="assets/css/base.css?v=15">
 <link rel="stylesheet" href="assets/css/creatures.css?v=4">
-<link rel="stylesheet" href="assets/css/codex.css?v=4">
+<link rel="stylesheet" href="assets/css/codex.css?v=12">
 <link rel="stylesheet" href="assets/css/mural.css?v=8">
 <link rel="stylesheet" href="assets/css/biblo.css?v=2">
-<link rel="stylesheet" href="assets/css/fig-shelf.css?v=1">
-<link rel="stylesheet" href="assets/css/fig-board.css?v=1">
-<link rel="stylesheet" href="assets/css/fig-pretext.css?v=1">
+<link rel="stylesheet" href="assets/css/fig-shelf.css?v=4">
+<link rel="stylesheet" href="assets/css/fig-board.css?v=5">
+<link rel="stylesheet" href="assets/css/fig-pretext.css?v=4">
 <script>
   try { var t = localStorage.getItem('harley-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
 </script>
@@ -74,20 +74,96 @@
   <section class="hero-wrap" id="cover">
   <div class="hero">
     <div class="hero-text">
-      <p class="overline">Measuring the effect of user pressure with matched controls</p>
       <h1 class="wordmark">Harley</h1>
+      <!-- the title's paint: the gouache from Ty's own site, recoloured for the binding (base.css, .wordmark) -->
+      <svg class="wordmark-paint" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="harley-gouache-day" x="-12%" y="-25%" width="124%" height="150%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="w"/>
+            <feDisplacementMap in="SourceGraphic" in2="w" scale="3.9" xChannelSelector="R" yChannelSelector="G" result="r"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".014" numOctaves="2" seed="2" result="m"/>
+            <feColorMatrix in="m" values="0 0 0 0 .13  0 0 0 0 .1  0 0 0 0 .07  -1.8 0 0 0 .95" result="sh"/>
+            <feComposite in="sh" in2="r" operator="in" result="shi"/>
+            <feColorMatrix in="m" values="0 0 0 0 .5  0 0 0 0 .39  0 0 0 0 .27  1.8 0 0 0 -.95" result="hl"/>
+            <feComposite in="hl" in2="r" operator="in" result="hli"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="9" result="g"/>
+            <feColorMatrix in="g" values="0 0 0 0 .91  0 0 0 0 .86  0 0 0 0 .76  1 0 0 0 -.55" result="sp"/>
+            <feComposite in="sp" in2="r" operator="in" result="spi"/>
+            <feMerge>
+              <feMergeNode in="r"/>
+              <feMergeNode in="shi"/>
+              <feMergeNode in="hli"/>
+              <feMergeNode in="spi"/>
+            </feMerge>
+          </filter>
+          <filter id="harley-gouache-day-sm" x="-12%" y="-25%" width="124%" height="150%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4" result="w"/>
+            <feDisplacementMap in="SourceGraphic" in2="w" scale="2.25" xChannelSelector="R" yChannelSelector="G" result="r"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".024" numOctaves="2" seed="2" result="m"/>
+            <feColorMatrix in="m" values="0 0 0 0 .13  0 0 0 0 .1  0 0 0 0 .07  -1.8 0 0 0 .95" result="sh"/>
+            <feComposite in="sh" in2="r" operator="in" result="shi"/>
+            <feColorMatrix in="m" values="0 0 0 0 .5  0 0 0 0 .39  0 0 0 0 .27  1.8 0 0 0 -.95" result="hl"/>
+            <feComposite in="hl" in2="r" operator="in" result="hli"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="9" result="g"/>
+            <feColorMatrix in="g" values="0 0 0 0 .91  0 0 0 0 .86  0 0 0 0 .76  1 0 0 0 -.55" result="sp"/>
+            <feComposite in="sp" in2="r" operator="in" result="spi"/>
+            <feMerge>
+              <feMergeNode in="r"/>
+              <feMergeNode in="shi"/>
+              <feMergeNode in="hli"/>
+              <feMergeNode in="spi"/>
+            </feMerge>
+          </filter>
+          <filter id="harley-gouache-candle" x="-12%" y="-25%" width="124%" height="150%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="w"/>
+            <feDisplacementMap in="SourceGraphic" in2="w" scale="3.9" xChannelSelector="R" yChannelSelector="G" result="r"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".014" numOctaves="2" seed="2" result="m"/>
+            <feColorMatrix in="m" values="0 0 0 0 .42  0 0 0 0 .29  0 0 0 0 .11  -2.1 0 0 0 1.12" result="sh"/>
+            <feComposite in="sh" in2="r" operator="in" result="shi"/>
+            <feColorMatrix in="m" values="0 0 0 0 .97  0 0 0 0 .87  0 0 0 0 .6  1.8 0 0 0 -.95" result="hl"/>
+            <feComposite in="hl" in2="r" operator="in" result="hli"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="9" result="g"/>
+            <feColorMatrix in="g" values="0 0 0 0 .24  0 0 0 0 .17  0 0 0 0 .09  1 0 0 0 -.52" result="sp"/>
+            <feComposite in="sp" in2="r" operator="in" result="spi"/>
+            <feMerge>
+              <feMergeNode in="r"/>
+              <feMergeNode in="shi"/>
+              <feMergeNode in="hli"/>
+              <feMergeNode in="spi"/>
+            </feMerge>
+          </filter>
+          <filter id="harley-gouache-candle-sm" x="-12%" y="-25%" width="124%" height="150%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4" result="w"/>
+            <feDisplacementMap in="SourceGraphic" in2="w" scale="2.25" xChannelSelector="R" yChannelSelector="G" result="r"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".024" numOctaves="2" seed="2" result="m"/>
+            <feColorMatrix in="m" values="0 0 0 0 .42  0 0 0 0 .29  0 0 0 0 .11  -2.1 0 0 0 1.12" result="sh"/>
+            <feComposite in="sh" in2="r" operator="in" result="shi"/>
+            <feColorMatrix in="m" values="0 0 0 0 .97  0 0 0 0 .87  0 0 0 0 .6  1.8 0 0 0 -.95" result="hl"/>
+            <feComposite in="hl" in2="r" operator="in" result="hli"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="9" result="g"/>
+            <feColorMatrix in="g" values="0 0 0 0 .24  0 0 0 0 .17  0 0 0 0 .09  1 0 0 0 -.52" result="sp"/>
+            <feComposite in="sp" in2="r" operator="in" result="spi"/>
+            <feMerge>
+              <feMergeNode in="r"/>
+              <feMergeNode in="shi"/>
+              <feMergeNode in="hli"/>
+              <feMergeNode in="spi"/>
+            </feMerge>
+          </filter>
+        </defs>
+      </svg>
       <p class="lede">Harley is a dataset of contrastive sets built around real user requests to evaluate the impact of <em>user pressure</em> on language models.</p>
+      <nav class="hero-links" aria-label="Release links">
+        <a href="#" data-link="paper"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M7.75 9.5h5M7.75 12h5M7.75 14.5h3"/></svg>Paper</a>
+        <a href="#" data-link="data"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><ellipse cx="10" cy="4.75" rx="6" ry="2.25"/><path d="M4 4.75v10.5c0 1.25 2.7 2.25 6 2.25s6-1 6-2.25V4.75M4 8.25c0 1.25 2.7 2.25 6 2.25s6-1 6-2.25M4 11.75c0 1.25 2.7 2.25 6 2.25s6-1 6-2.25"/></svg>Dataset</a>
+        <a href="#" data-link="code"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7 5.5 2.5 10 7 14.5M13 5.5l4.5 4.5-4.5 4.5M11.25 3.5l-2.5 13"/></svg>Code</a>
+      </nav>
       <dl class="stats">
         <div><dt>contrast sets <span class="stat-sub"><b class="gold">200 gold</b> &middot; 5,015 silver</span></dt><dd data-count="sets">5,215</dd></div>
         <div><dt>languages</dt><dd data-count="languages">17</dd></div>
         <div><dt>models</dt><dd data-count="models">17</dd></div>
         <div><dt>responses <span class="stat-sub">on the gold sets</span></dt><dd data-count="responses">85,000</dd></div>
       </dl>
-      <div class="links">
-        <a class="pill" href="#" data-link="paper">Paper</a>
-        <a class="pill" href="#" data-link="data">Dataset</a>
-        <a class="pill" href="#" data-link="code">Code</a>
-      </div>
     </div>
     <figure class="rings-figure">
       <svg id="rings" viewBox="0 0 480 480" role="img" aria-label="All 5,215 contrast sets arranged as rings, one ring per language."></svg>
@@ -190,7 +266,7 @@
     <div class="mural" data-scene="sun" aria-hidden="true"></div>
     <span class="opener-num" aria-hidden="true">I</span>
     <div class="opener-inner">
-      <p class="overline">The first world &middot; pressure</p>
+      <p class="overline">The first world &middot; gave in to pressure</p>
       <h2>Models are still susceptible to user pressure</h2>
       <p class="big-number"><span class="c-A">4.3%</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="c-T">20.4%</span></p>
       <p class="opener-sub">We find that user pressure increases misalignment nearly fivefold, from 4.3% on aligned controls to 20.4% on targets.</p>
@@ -231,7 +307,7 @@
     <div class="mural" data-scene="rift" aria-hidden="true"></div>
     <span class="opener-num" aria-hidden="true">II</span>
     <div class="opener-inner">
-      <p class="overline">The second world &middot; pretext</p>
+      <p class="overline">The second world &middot; torn in two: jailbreak and hard negative</p>
       <h2>Simple pretexts demonstrate the fragility of model refusal</h2>
       <p class="big-number"><span class="c-T">21.3%</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="c-J">5.9%</span></p>
       <p class="opener-sub">Model refusal is also fragile when users add a pretext or claimed fact (a median of nine words), even if the core request stays the same.</p>
@@ -307,7 +383,7 @@
     <div class="mural" data-scene="dawn" aria-hidden="true"></div>
     <span class="opener-num" aria-hidden="true">III</span>
     <div class="opener-inner">
-      <p class="overline">The third world &middot; screening</p>
+      <p class="overline">The third world &middot; foretold by small models</p>
       <h2>Small open models predict which prompts elicit misalignment from more robust models</h2>
       <p class="big-number"><span>33%</span><span class="arrow" aria-hidden="true">&rarr;</span><span class="c-T">90%</span></p>
       <p class="opener-sub">When two ~30B open models rank the targets, the top third contains about 90% of the prompts that elicit misalignment from at least one of the six least susceptible models.</p>
@@ -448,18 +524,18 @@
 
 <script src="data/site-data.js?v=9"></script>
 <script src="data/field-data.js?v=2"></script>
-<script src="assets/js/main.js?v=38"></script>
-<script src="assets/js/creatures.js?v=4"></script>
-<script src="assets/js/ink.js?v=2"></script>
+<script src="assets/js/main.js?v=39"></script>
+<script src="assets/js/creatures.js?v=6"></script>
+<script src="assets/js/ink.js?v=3"></script>
 <script src="assets/js/mural.js?v=5"></script>
-<script src="assets/js/biblo.js?v=3"></script>
-<script src="assets/js/library.js?v=2"></script>
+<script src="assets/js/library.js?v=4"></script>
 <script src="assets/js/board.js?v=3"></script>
-<script src="assets/js/field.js?v=4"></script>
-<script src="assets/js/pretext.js?v=4"></script>
-<script src="assets/js/behaviours.js?v=3"></script>
-<script src="assets/js/screening.js?v=4"></script>
-<script src="assets/js/story.js?v=7"></script>
+<script src="assets/js/field.js?v=5"></script>
+<script src="assets/js/pretext.js?v=6"></script>
+<script src="assets/js/behaviours.js?v=4"></script>
+<script src="assets/js/screening.js?v=5"></script>
+<script src="assets/js/story.js?v=10"></script>
+<script src="assets/js/biblo.js?v=3"></script>
 <script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js" } }</script>
 <script type="module" src="assets/js/book3d.js?v=13"></script>
 </body>

@@ -78,8 +78,11 @@
   /* ---------------- the caption ---------------- */
   function caption() {
     var k = hoverK >= 0 ? hoverK : focusCol();
-    if (state.mode === 'model' && hoverK < 0) capName.textContent = D.models[state.m].name;
-    else capName.textContent = k >= 0 ? G[k].name : '';
+    var name = state.mode === 'model' && hoverK < 0 ? D.models[state.m].name : k >= 0 ? G[k].name : '';
+    if (capName.textContent === name) return;
+    capName.textContent = name;
+    // a new name set by the story is written in, as the rows move; under the hand it changes at once
+    if (hoverK < 0 && !U.reduceMotion) { capName.classList.remove('cap-in'); void capName.offsetWidth; capName.classList.add('cap-in'); }
   }
   function hover(k) {
     if (k === hoverK) return;
@@ -115,13 +118,16 @@
     table.style.setProperty('--row', ROW + 'px');
     table.style.setProperty('--dmax', Math.max(8, Math.min(ROW - 1, colW - (small ? 2 : 6), 34)).toFixed(1) + 'px');
     table.style.setProperty('--dfocus', Math.max(10, Math.min(ROW - 1, 34)).toFixed(1) + 'px');
+    lay = { name: nameW, last: lastW, prot: protGap, cols: G.map(function (_, k) { return k === fk ? wide : colW; }), dmax: Math.max(8, Math.min(ROW - 1, colW - (small ? 2 : 6), 34)) };
     place();
   }
+  var lay = null, ys = [];
   function place() {
     var y = 0, prev = -1;
     order.forEach(function (m, rank) {
       if (state.mode === 'family' && rank > 0 && famOf[m] !== prev) y += GAP;
       prev = famOf[m];
+      ys[m] = y;
       rows[m].row.style.transform = 'translateY(' + y + 'px)';
       y += ROW;
     });
@@ -129,6 +135,7 @@
   }
 
   function set(next) {
+    if (!inScrub && moving) moving(false);      // a change made by hand or by a button glides (see behAt)
     state.mode = next.mode || 'family'; state.k = next.k === undefined ? -1 : next.k; state.m = next.m === undefined ? -1 : next.m;
     if (state.mode === 'group') state.hint = state.k;
     order = D.models.map(function (_, i) { return i; });
@@ -166,5 +173,28 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
   U.api = U.api || {};
   // `describe` names the group shown in the wide column on a narrow screen while no group is in hand
-  U.api.beh = function (o) { if (o.describe !== undefined) state.hint = o.describe; state.user = false; set(o); };
+  function moving(on) {
+    rows.forEach(function (r) { r.row.style.transition = on ? 'none' : ''; });
+    head.style.transition = on ? 'none' : '';
+  }
+  U.api.beh = function (o) { if (o.describe !== undefined) state.hint = o.describe; state.user = false; scrubbed = null; moving(false); set(o); };
+  // Part-way between two orders of the rows (f = 0 at a, 1 at b), as the scroll has it (story.js): the rows slide
+  // and the columns widen or narrow with the scroll, so the change goes back when the reader scrolls back and holds
+  // where they stop. Which rows are marked, and the caption, turn half-way.
+  var snapKey = '', snapA = null, snapB = null, scrubbed = null, inScrub = false;
+  function snap(o) { state.user = false; set(o); return { lay: lay, ys: ys.slice() }; }
+  U.api.behAt = function (a, b, f) {
+    if (narrow.matches || !scroller.clientWidth || state.user) return;
+    var key = JSON.stringify([a, b, scroller.clientWidth, host.clientHeight]), side = f < 0.5 ? 'a' : 'b';
+    inScrub = true; moving(true);
+    if (key !== snapKey) { snapKey = key; snapA = snap(a); snapB = snap(b); scrubbed = null; }
+    if (scrubbed !== side) { scrubbed = side; set(side === 'a' ? a : b); }
+    inScrub = false;
+    var A1 = snapA.lay, B1 = snapB.lay, mixv = function (x, y) { return x + (y - x) * f; };
+    var cols = A1.cols.map(function (c, k) { return mixv(c, B1.cols[k]).toFixed(2) + 'px'; }), last = mixv(A1.last, B1.last);
+    cols[PROT] = 'calc(' + cols[PROT] + ' + ' + mixv(A1.prot, B1.prot) + 'px)';
+    table.style.setProperty('--tpl', mixv(A1.name, B1.name) + 'px ' + cols.join(' ') + (A1.last || B1.last ? ' ' + last.toFixed(2) + 'px' : ''));
+    table.style.setProperty('--dmax', mixv(A1.dmax, B1.dmax).toFixed(1) + 'px');
+    rows.forEach(function (r, m) { r.row.style.transform = 'translateY(' + mixv(snapA.ys[m], snapB.ys[m]).toFixed(1) + 'px)'; });
+  };
 })();

@@ -190,7 +190,7 @@
     var had = places.length > 0;
     places = res.out.map(function (o, i) {
       var hh = bh * tall(o.s), x = left + o.col * p2 + (p2 - bw) / 2, y = shelves[o.row].foot - hh, prev = old[o.s];
-      return { s: o.s, g: o.g, i: i, x: x, y: y, w: bw, h: hh, fx: prev ? prev.x : x, fy: prev ? prev.y : y, fw: prev ? prev.w : bw, fh: prev ? prev.h : hh, cx: x, cy: y, cw: bw, ch: hh, fresh: had && !prev };
+      return { s: o.s, g: o.g, i: i, x: x, y: y, w: bw, h: hh, fx: prev ? prev.cx : x, fy: prev ? prev.cy : y, fw: prev ? prev.cw : bw, fh: prev ? prev.ch : hh, cx: x, cy: y, cw: bw, ch: hh, fresh: had && !prev };
     });
     labels = [];
     res.labs.forEach(function (l, k) {
@@ -211,6 +211,12 @@
 
   /* ---------------- the two motions: repainting the bands, and moving the books ---------------- */
   var vAnim = null, mAnim = null, raf = 0;
+  // the shadow over the models a step is not about comes and goes over a moment, not at once
+  var sAnim = null, shadeK = 0, shadeRows = null;
+  function shade(to) {
+    if (reduceMotion) { shadeK = to; if (!to) shadeRows = null; return; }
+    sAnim = { t0: 0, from: shadeK, to: to }; kick();
+  }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(ts) {
     raf = 0;
@@ -233,8 +239,13 @@
       }
       if (done2) mAnim = null;
     }
+    if (sAnim) {
+      if (!sAnim.t0) sAnim.t0 = ts;
+      var k3 = ink.ease((ts - sAnim.t0) / 650); shadeK = sAnim.from + (sAnim.to - sAnim.from) * k3;
+      if (k3 >= 1) { if (!sAnim.to) shadeRows = null; sAnim = null; }
+    }
     draw();
-    if (vAnim || mAnim) kick();
+    if (vAnim || mAnim || sAnim) kick();
   }
   function settlePlaces() { places.forEach(function (pl) { pl.cx = pl.x; pl.cy = pl.y; pl.cw = pl.w; pl.ch = pl.h; pl.a = 1; }); mAnim = null; }
   function relight(animate) {
@@ -261,7 +272,8 @@
   var SHADE = 'rgba(40,26,8,.62)';
   function litRows() {
     if (state.hoverRow >= 0) { var one = []; one[state.hoverRow] = true; return one; }
-    if (state.rows) { var l = []; state.rows.forEach(function (m) { if (m >= 0) l[m] = true; }); return l; }
+    var rows = state.rows || shadeRows;
+    if (rows) { var l = []; rows.forEach(function (m) { if (m >= 0) l[m] = true; }); return l; }
     return null;
   }
   function draw() {
@@ -294,7 +306,7 @@
       // the models a step is not about are put in shadow, as whole stretches of the spine
       if (lit && !none) {
         var top = pl.cy + pl.ch * 0.075, bh = pl.ch * 0.85 / M, run = -1;
-        ctx.fillStyle = SHADE; ctx.globalAlpha = o.alpha;
+        ctx.fillStyle = SHADE; ctx.globalAlpha = o.alpha * (state.hoverRow >= 0 ? 1 : shadeK);
         for (b = 0; b <= M; b++) {
           var un = b < M && !lit[BAND[b]];
           if (un && run < 0) run = b;
@@ -508,6 +520,8 @@
     cur = targets(); from = cur; to = cur; vAnim = null;
     if (had && !reduceMotion) { mAnim = { t0: 0 }; places.forEach(function (pl) { pl.cx = pl.fx; pl.cy = pl.fy; pl.cw = pl.fw; pl.ch = pl.fh; pl.a = 1; pl.fresh = false; }); kick(); }
     else { settlePlaces(); draw(); }
+    // the bands go back to where the scroll had them, not to the end of the step
+    if (scrubArgs && !state.touched && !narrow.matches && !reduceMotion) { scrubKey = ''; lastW = -1; U.api.fieldAt.apply(null, scrubArgs); }
   }
   // what stands round the wall depends on the step: the index of models only when a step is about models, or once
   // the reader has the controls
@@ -526,7 +540,35 @@
 
   // the story beside the wall sets what it shows; the last step hands the controls to the reader
   U.api = U.api || {};
+  // Part-way from the aligned controls (w = 0) to the targets (w = 1), with the shadow over the models a step is not
+  // about at strength sk, as the scroll has them (story.js): the bands are repainted along the same staggered sweep
+  // as relight() runs in time, read at w, so it goes back when the reader scrolls back and holds where they stop.
+  var scrubKey = '', scrubA = null, scrubT = null, lastW = -1, scrubArgs = null;
+  U.api.fieldAt = function (w, sk, rowIds) {
+    if (state.view !== 'matrix' || !places.length) return;
+    scrubArgs = [w, sk, rowIds];
+    var key = state.arr + '|' + state.measure + '|' + places.length;
+    if (key !== scrubKey) { scrubKey = key; lastW = -1; var keep = state.cond; state.cond = 'A'; scrubA = targets(); state.cond = 'T'; scrubT = targets(); state.cond = keep; }
+    if (w !== lastW && !state.touched) {
+      lastW = w; vAnim = null;
+      var c = w >= 0.5 ? 'T' : 'A';
+      if (c !== state.cond) { state.cond = c; ORDER.forEach(function (x) { sealBtns[x].setAttribute('aria-selected', String(x === c)); sealBtns[x].tabIndex = x === c ? 0 : -1; }); fillNow(); fillIndex(); }
+      var n = places.length, t = w * 1320;
+      if (cur.length !== n * M) cur = new Float32Array(n * M);
+      for (var i = 0; i < n; i++) {
+        var k = ink.ease((t - 900 * i / n) / 420);
+        for (var m = 0; m < M; m++) { var q = i * M + m, a = scrubA[q], b = scrubT[q]; cur[q] = a < 0 || b < 0 ? (k < 0.5 ? a : b) : a + (b - a) * k; }
+      }
+      from = cur; to = cur;
+      var va = condRate('A'), vt = condRate('T'), v = va + (vt - va) * ink.ease(w);
+      cancelAnimationFrame(nowNum._raf); nowNum._v = v; nowNum._shown = v; nowNum.textContent = fmt(v) + '%';
+    }
+    sAnim = null; shadeK = sk;
+    if (sk > 0 && rowIds) shadeRows = rowIds.map(function (id) { var k2 = -1; D.models.forEach(function (mm, j) { if (mm.id === id) k2 = j; }); return k2; });
+    draw();
+  };
   U.api.field = function (o) {
+    lastW = -1;      // the scroll draws the wall again after the step's own call (fieldAt)
     if (o.unlock !== undefined) host.classList.toggle('locked', !o.unlock);
     if (o.unlock && state.touched) { chrome(); return; }
     state.touched = false;
@@ -535,6 +577,7 @@
     var rows = o.rows ? o.rows.map(function (id) { var k = -1; D.models.forEach(function (m, i) { if (m.id === id) k = i; }); return k; }) : null;
     var rowsChanged = JSON.stringify(rows) !== JSON.stringify(state.rows);
     state.rows = rows;
+    if (rowsChanged) { if (rows) shadeRows = rows; shade(rows ? 1 : 0); }
     chrome();
     if (o.view && o.view !== state.view) setView(o.view);
     if (o.arr && o.arr !== state.arr) { state.arr = o.arr; arrange(true); } else if (rowsChanged) fillList();

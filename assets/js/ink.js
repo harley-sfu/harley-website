@@ -50,10 +50,11 @@
 
   /* ---------------- the drawn books and cases: sprites from tools/shelf ---------------- */
   var ME = document.currentScript && document.currentScript.src || '';
-  var SPR = { ready: false, waiting: [], spines: null, back: null, board: null, post: null, face: 1, tint: {}, dark: {}, neutral: [241, 231, 208] };
+  var SPR = { ready: false, waiting: [], all: [], spines: null, back: null, board: null, post: null, face: 1, tint: {}, dark: {}, neutral: [241, 231, 208] };
+  var BOSS = { levels: null };  // the inked boss: pen round the rim, hatching on the shadow side, a small light
   var MIN_DEV = 9;            // a book narrower than this many device pixels is drawn plain: its sprite would be mush
   var GILT_M = '#d6ad5c';     // gold leaf, multiplied into the vellum so the grain shows through it
-  function onReady(fn) { if (SPR.ready) { try { fn(); } catch (e) { setTimeout(function () { throw e; }); } } else SPR.waiting.push(fn); }
+  function onReady(fn) { SPR.all.push(fn); if (SPR.ready) { try { fn(); } catch (e) { setTimeout(function () { throw e; }); } } else SPR.waiting.push(fn); }
   function canvasOf(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
   // the picture at full size and then each half of the last, so a book is never drawn from more than twice its size
   function mips(img, sx, sy, sw, sh, minW, minH) {
@@ -144,6 +145,10 @@
       var w = SPR.waiting; SPR.waiting = [];
       w.forEach(function (fn) { try { fn(); } catch (e) { setTimeout(function () { throw e; }); } });
     }
+    // the pen and shadow of a boss (tools/page), laid over each coloured disc once it is in
+    var bi = new Image(); bi.decoding = 'async';
+    bi.onload = function () { BOSS.levels = mips(bi, 0, 0, bi.width, bi.height, 6, 6); if (SPR.ready) SPR.all.forEach(function (fn) { try { fn(); } catch (e) { setTimeout(function () { throw e; }); } }); };
+    bi.src = base.replace(/shelf\/$/, 'page/') + 'boss.webp' + q;
     if (window.HARLEY_SHELF) go(window.HARLEY_SHELF);
     else if (document.head) {
       var tag = document.createElement('script'); tag.src = base + 'shelf.js' + q;
@@ -219,7 +224,12 @@
       if (kind === 'w') { g.addColorStop(0, mix(PIG.page2, base, 0.25)); g.addColorStop(1, mix(PIG.page2, base, 0.5)); }
       else { g.addColorStop(0, mix(base, '#ffffff', 0.42)); g.addColorStop(0.6, base); g.addColorStop(1, mix(base, '#000000', 0.35)); }
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
-      ctx.lineWidth = 0.8; ctx.strokeStyle = mix(base, '#000000', kind === 'w' ? 0.1 : 0.45); ctx.stroke();
+      var dv = BOSS.levels ? devScale(ctx) * r * 2 : 0;
+      if (dv >= 9) {
+        // drawn in the book's hand: the pen round the rim and the hatched shadow side, over the colour
+        var lv = BOSS.levels[level(BOSS.levels, dv)], ga = ctx.globalAlpha;
+        ctx.globalAlpha = ga * (kind === 'w' ? 0.6 : 1); ctx.drawImage(lv, x - r, y - r, 2 * r, 2 * r); ctx.globalAlpha = ga;
+      } else { ctx.lineWidth = 0.8; ctx.strokeStyle = mix(base, '#000000', kind === 'w' ? 0.1 : 0.45); ctx.stroke(); }
     } else if (kind === 'r' || kind === 'b') {
       ctx.beginPath(); ctx.arc(x, y, r - 0.9, 0, Math.PI * 2); ctx.lineWidth = Math.max(1.3, r * 0.3); ctx.strokeStyle = PIG.ref; ctx.stroke();
       if (kind === 'b') { ctx.beginPath(); ctx.moveTo(x - r * 0.5, y); ctx.lineTo(x + r * 0.5, y); ctx.stroke(); }

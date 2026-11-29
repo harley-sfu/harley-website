@@ -115,26 +115,148 @@ b, strong { font-weight: 600; }
   display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 80px);
   max-width: var(--wide); margin: 0 auto; padding: 32px var(--gutter) 48px; min-height: calc(100svh - var(--bar));
 }
-.hero-text { container-type: inline-size; }
-.hero-text .overline { max-width: 30em; }
-.wordmark { margin: 0 0 22px -.04em; font: 700 clamp(58px, 9.6vw, 150px)/.86 var(--wordmark); letter-spacing: .07em; text-transform: uppercase; }
-@supports (font-size: 1cqi) { .wordmark { font-size: clamp(58px, 20cqi, 150px); } }
-.lede { margin: 0 0 30px; font: 400 clamp(21px, 2.2vw, 27px)/1.38 var(--fell); color: var(--ink); max-width: 20em; }
-.lede em { font-style: italic; color: var(--T); }
-/* the four counts as plaques */
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 660px; margin: 0 0 30px; }
-.stats div {
-  position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; padding: 11px 10px 11px 12px;
-  border: 1px solid var(--leather-hi); outline: 1px solid color-mix(in srgb, var(--leather-hi) 45%, transparent); outline-offset: -5px; background: var(--paper);
+.hero-text {
+  --hero-rule: color-mix(in srgb, var(--gold) 34%, var(--bg));
+  container-type: inline-size;
+  width: 100%;
+  max-width: 40rem;
 }
-.stats div::before, .stats div::after { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); top: -3px; }
-.stats div::before { left: -3px; } .stats div::after { right: -3px; }
-.stats dd { margin: 0; font: 600 clamp(20px, 2vw, 27px)/1.05 var(--num); font-feature-settings: "lnum", "tnum"; }
-@supports (font-size: 1cqi) { .stats dd { font-size: clamp(19px, 4.1cqi, 27px); } }
-.stats dt { font: 500 15px/1.2 var(--sans); color: var(--ink-2); }
-.stat-sub { display: block; margin-top: 2px; font: italic 400 14px/1.2 var(--text-serif); color: var(--ink-3); }
-.stat-sub .gold { font-style: normal; font-weight: 600; color: var(--J); }
-/* ribbon tags */
+.hero-text::before {
+  content: '';
+  display: block;
+  height: 5px;
+  margin-bottom: clamp(22px, 3vw, 40px);
+  background:
+    linear-gradient(var(--gold), var(--gold)) left top / 2.5rem 1px no-repeat,
+    linear-gradient(90deg, var(--hero-rule), transparent) left top / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--hero-rule), transparent) left bottom / 6rem 1px no-repeat;
+}
+/* The title is painted in the book's own colours with the gouache from Ty's own site (its #gouache filter, recoloured):
+   edges a little rough, soft patches of shade and light in the paint, a fine fleck. By day it is leather-brown paint on
+   the parchment; by candle it is worn gilt, the brass of the clasps. The paint is a filter on real text, so the h1 stays
+   selectable, legible text. The filters sit in an inline SVG beside the h1, one pair per theme, each tuned for a size of letter. */
+.wordmark {
+  --wm-paint: url(#harley-gouache-day);
+  --wm-press: drop-shadow(0 1px 0 color-mix(in srgb, var(--page-2) 75%, transparent));
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 .2em -.04em;
+  font: 700 clamp(2.5rem, 17.5cqi, 7.25rem)/.92 var(--wordmark);
+  letter-spacing: .055em;
+  text-transform: uppercase;
+  color: var(--leather);
+  filter: var(--wm-paint) var(--wm-press);
+}
+:root[data-theme="dark"] .wordmark {
+  --wm-paint: url(#harley-gouache-candle);
+  --wm-press: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .55)) drop-shadow(0 .04em .1em rgba(0, 0, 0, .45));
+  color: color-mix(in srgb, var(--gold) 88%, var(--leather));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .wordmark {
+    --wm-paint: url(#harley-gouache-candle);
+    --wm-press: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .55)) drop-shadow(0 .04em .1em rgba(0, 0, 0, .45));
+    color: color-mix(in srgb, var(--gold) 88%, var(--leather));
+  }
+}
+@container (width < 24rem) {
+  .wordmark { --wm-paint: url(#harley-gouache-day-sm); }
+  :root[data-theme="dark"] .wordmark { --wm-paint: url(#harley-gouache-candle-sm); }
+}
+@media (prefers-color-scheme: dark) {
+  @container (width < 24rem) { :root:not([data-theme="light"]) .wordmark { --wm-paint: url(#harley-gouache-candle-sm); } }
+}
+.wordmark-paint { position: absolute; width: 0; height: 0; overflow: hidden; }
+@media (forced-colors: active) {
+  .wordmark { filter: none; color: CanvasText; }
+}
+.lede {
+  max-width: 23em;
+  margin: 0 0 clamp(22px, 5.4cqi, 38px);
+  font: 400 clamp(1.25rem, 4.1cqi, 1.65rem)/1.36 var(--text-serif);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.lede em { color: var(--ink); }
+/* Paper, Dataset and Code come straight after the lede, as leather tabs from the binding: the first thing to act on.
+   A release that is not out yet keeps the same tab, with "soon" in gilt beside its name. */
+.hero-links {
+  --tab: var(--leather);
+  --tab-edge: var(--leather);
+  --tab-ink: var(--cream);
+  --tab-gilt: color-mix(in srgb, var(--gold) 55%, var(--cream));
+  display: flex; flex-wrap: wrap; gap: .6rem;
+  margin: 0 0 clamp(26px, 6cqi, 40px);
+}
+:root[data-theme="dark"] .hero-links { --tab: var(--leather); --tab-edge: color-mix(in srgb, var(--gold) 48%, var(--leather)); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero-links { --tab: var(--leather); --tab-edge: color-mix(in srgb, var(--gold) 48%, var(--leather)); }
+}
+.hero-links a {
+  display: inline-flex; align-items: center; gap: .5em;
+  min-height: 46px;
+  padding: .5rem 1.1rem .5rem .85rem;
+  border: 1px solid var(--tab-edge);
+  border-radius: 3px;
+  background: var(--tab);
+  color: var(--tab-ink);
+  font: 600 1.06rem/1.1 var(--sans);
+  letter-spacing: .01em;
+  text-decoration: none;
+  transition: background .2s, border-color .2s;
+}
+.hero-links svg {
+  flex: none; width: 1.2em; height: 1.2em;
+  fill: none; stroke: var(--tab-gilt); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;
+}
+.hero-links a:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--tab) 82%, var(--gold)); }
+.hero-links a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.hero-links a[aria-disabled="true"] { cursor: default; }
+.hero-links a[aria-disabled="true"]::after {
+  content: "soon";
+  margin-left: .15em;
+  font: italic 400 .92rem/1 var(--text-serif);
+  letter-spacing: 0;
+  color: var(--tab-gilt);
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr 1.25fr;
+  gap: 1rem;
+  max-width: 38rem;
+  margin: 0;
+  padding-top: .95rem;
+  border-top: 1px solid var(--hero-rule);
+}
+.stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.stats dd {
+  margin: 0 0 .12em;
+  font: 500 clamp(1.75rem, 5.7cqi, 2.35rem)/1 var(--text-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
+}
+.stats dd[data-count="sets"] { font-weight: 600; }
+.stats dt { font: 400 .95rem/1.25 var(--sans); color: var(--ink); }
+.stat-sub { display: block; margin-top: .2em; font: italic 400 .95rem/1.2 var(--text-serif); color: var(--ink-2); }
+.stat-sub .gold { font-style: normal; font-weight: 600; color: color-mix(in srgb, var(--J) 74%, var(--ink)); }
+@container (width < 30rem) {
+  .hero-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+  .hero-links a { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: .4em; row-gap: .15em; padding: .55rem .3rem; font-size: 1rem; }
+  .hero-links a[aria-disabled="true"]::after { grid-column: 1 / -1; margin: 0; text-align: center; font-size: .85rem; }
+}
+@container (width < 22rem) {
+  .hero-links a { column-gap: .3em; font-size: .94rem; }
+  .hero-links svg { width: 1.05em; height: 1.05em; }
+}
+@container (width < 26rem) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1rem; }
+}
+/* ribbon tags on the back board */
 .links { display: flex; flex-wrap: wrap; gap: 10px; }
 .pill {
   display: inline-flex; align-items: center; gap: 8px; padding: 9px 26px 9px 16px; text-decoration: none; white-space: nowrap;
@@ -255,7 +377,6 @@ b, strong { font-weight: 600; }
   .topnav { display: none; }
   .theme-switch { margin-left: auto; }
 }
-@media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 360px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* ---- the book drawn live (book3d.js). The page-element book above stays as the fallback and as the place the book stands. ---- */
@@ -264,6 +385,12 @@ b, strong { font-weight: 600; }
 .book-stage.is-in { opacity: 1; }
 /* while the drawn book is on its way the page-element book is held back, so the reader never sees one book swapped for another */
 .book-wait .rings-figure .book { opacity: 0; }
+/* ...and so are the rings, which sit bare in the figure until the scripts set them into the cover */
+.book-wait #rings { visibility: hidden; }
+/* ...and the caption under the book: it used to be pushed down as the book arrived; now it waits and comes in with it */
+.book-wait .rings-figure figcaption { opacity: 0 !important; }
+html:not(.book-wait) .rings-figure figcaption { animation: caption-in .5s ease backwards; }
+@keyframes caption-in { from { opacity: 0; } }
 .rings-figure .book { transition: opacity .3s ease; }
 .book3d { position: absolute; left: 0; top: 0; pointer-events: none; }
 .rings-figure.is-3d { perspective: none; }

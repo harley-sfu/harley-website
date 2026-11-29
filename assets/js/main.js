@@ -195,11 +195,12 @@
   // a number that counts to its new value
   function tween(node, to, opts) {
     opts = opts || {};
-    var from = node._v === undefined ? to : node._v, t0 = null, dur = opts.dur || 500;
-    var show = function (v) { node.textContent = (opts.fmt || function (x) { return Math.round(x); })(v); };
+    // it counts on from the number on the page, so a count turned back half-way goes back from where it stands
+    var from = node._shown !== undefined ? node._shown : node._v === undefined ? to : node._v, t0 = null, dur = opts.dur || 500;
+    var show = function (v) { node._shown = v; node.textContent = (opts.fmt || function (x) { return Math.round(x); })(v); };
     node._v = to;
-    if (reduceMotion || from === to) { show(to); return; }
     cancelAnimationFrame(node._raf);
+    if (reduceMotion || from === to) { show(to); return; }
     (function step(ts) {
       if (t0 === null) t0 = ts || performance.now();
       var k = Math.min(1, ((ts || performance.now()) - t0) / dur); k = 1 - Math.pow(1 - k, 3);
