@@ -12,12 +12,15 @@
      a slot (svg rect.m-biblo) in the scene and he is drawn into it;
    - asleep, small, beside the tree on the last opener (`tree` scene, the same kind of slot), the book closed;
    - as the guide, in two pinned chapters: the owl library (the rings of all the sets) and the first world (the
-     wall of books). When the figure first comes into view his head leans in from the edge of the page, looks at
-     it, blinks, tips his head and withdraws. His place is measured clear of the words; if there is no room he does
-     not come. He leaves at once when the step turns. (Not in the verses, which follow his own title page, nor
-     beside the long glosses of the later chapters, where there is no room that would not crowd the words.)
-   With reduced motion, and on a narrow screen, he is drawn but holds still (and the guide stays away on a narrow
-   screen, where nothing is pinned). */
+     wall of books). His head leans in from the edge of the page as the reader scrolls into the chapter's first
+     step, stays and looks at the figure while that step holds, and withdraws as the reader scrolls on toward the
+     second; how far in he is follows the scroll alone, so scrolling back brings him back, and every pass plays it
+     again. While he is in he blinks, tips his head now and then and his eyes follow the hand a little. His place is
+     measured clear of the words; if there is no room he does not come. (Not in the verses, which follow his own
+     title page, nor beside the long glosses of the later chapters, where there is no room that would not crowd the
+     words.)
+   With reduced motion, and on a narrow screen, he is drawn but holds still (the guide still follows the scroll,
+   without easing; on a narrow screen, where nothing is pinned, he stays away). */
 (function () {
   'use strict';
   var OWL = {"w": 1034, "h": 836, "sil": "M-8.0 -397.0C-15.3 -395.8 -21.4 -393.6 -27.1 -389.9C-31.7 -387.0 -40.7 -378.2 -42.6 -374.7C-43.5 -373.1 -44.2 -373.3 -50.1 -377.3C-59.1 -383.3 -66.4 -385.5 -77.5 -385.5C-85.7 -385.5 -87.2 -385.2 -93.3 -382.2C-100.0 -378.9 -106.9 -372.0 -108.5 -366.9C-109.0 -365.5 -109.7 -365.1 -110.8 -365.6C-119.6 -369.3 -131.7 -370.0 -140.8 -367.2C-151.4 -363.8 -158.9 -357.3 -163.4 -347.1C-164.5 -344.8 -165.8 -343.1 -166.4 -343.4C-178.9 -349.0 -180.6 -349.4 -189.5 -349.4C-199.0 -349.3 -206.6 -347.2 -214.0 -342.5C-219.0 -339.4 -226.2 -331.2 -228.4 -326.4L-230.2 -322.3L-242.3 -322.3C-252.2 -322.3 -255.8 -321.9 -261.5 -320.1C-270.2 -317.3 -279.9 -311.1 -284.9 -305.2L-288.8 -300.7L-294.1 -302.4C-303.2 -305.3 -321.0 -314.4 -332.0 -321.7C-345.9 -330.9 -355.1 -338.4 -369.2 -351.7C-376.7 -358.9 -382.1 -363.2 -384.5 -364.0C-393.2 -366.9 -403.3 -362.5 -407.6 -354.1C-411.0 -347.3 -412.3 -338.8 -412.2 -323.9L-412.1 -310.2L-426.3 -309.8C-442.4 -309.2 -452.2 -306.7 -460.2 -301.2C-466.1 -297.1 -470.0 -289.7 -470.0 -282.5C-470.0 -271.3 -463.9 -256.0 -456.2 -247.8C-452.3 -243.6 -452.0 -243.0 -453.6 -242.4C-470.7 -236.4 -478.2 -232.4 -486.1 -225.2C-496.5 -215.7 -499.1 -205.4 -493.6 -195.3C-492.0 -192.4 -489.8 -189.2 -488.6 -188.1C-486.5 -186.2 -475.8 -179.4 -473.6 -178.7C-473.0 -178.5 -475.2 -175.4 -478.4 -171.9C-489.9 -159.5 -496.0 -147.5 -496.0 -137.2C-496.0 -129.6 -493.6 -125.2 -487.9 -122.2C-479.9 -117.9 -467.7 -120.3 -447.1 -130.1C-437.6 -134.6 -436.8 -134.8 -437.3 -132.7C-437.7 -131.5 -438.4 -127.2 -439.1 -123.2C-441.9 -106.3 -433.6 -88.5 -424.6 -92.0C-423.2 -92.5 -422.0 -92.8 -422.0 -92.5C-422.0 -92.3 -423.3 -88.6 -424.9 -84.2C-429.1 -72.8 -433.7 -53.5 -435.6 -39.0C-437.6 -23.8 -437.0 9.3 -434.6 24.0C-426.8 70.6 -408.1 110.6 -378.7 144.1C-368.5 155.7 -352.2 170.3 -341.2 177.8C-335.5 181.7 -333.0 183.9 -333.4 185.0C-333.6 185.8 -335.1 189.4 -336.7 193.0C-339.2 198.9 -339.5 200.6 -339.5 211.5C-339.5 222.6 -339.3 224.0 -336.6 229.7C-333.1 237.3 -325.7 244.6 -317.2 248.9C-310.1 252.5 -301.3 255.0 -295.8 255.0C-292.5 255.0 -292.0 255.3 -291.4 257.8C-287.2 277.2 -274.8 289.4 -255.0 293.6C-248.3 295.0 -239.3 295.1 -229.7 293.7C-228.3 293.6 -227.2 295.2 -224.9 300.5C-221.0 309.9 -213.4 319.7 -206.2 324.8C-191.2 335.3 -174.7 337.3 -155.0 330.8C-150.5 329.3 -148.5 329.0 -148.2 329.9C-147.0 333.4 -139.1 343.6 -133.5 348.9C-123.4 358.3 -109.4 364.0 -96.6 364.0C-90.4 364.0 -79.7 361.4 -73.8 358.6L-68.5 356.0L-66.0 359.2C-53.8 374.9 -43.5 383.9 -30.6 390.1C-9.8 400.2 13.8 399.0 34.2 386.9C42.6 382.0 56.2 369.3 61.6 361.4C64.1 357.7 65.9 356.0 67.0 356.4C67.8 356.6 71.3 358.0 74.7 359.5C95.1 368.0 117.4 363.3 133.8 347.2C137.5 343.5 142.3 337.7 144.4 334.3L148.2 328.1L151.2 329.6C155.9 332.0 166.7 334.0 175.6 334.0C196.2 334.0 212.6 323.0 222.7 302.3L227.2 293.0L231.3 293.8C239.6 295.2 253.1 294.5 260.3 292.1C268.5 289.3 277.4 283.0 282.4 276.2C286.1 271.0 290.0 261.8 290.0 258.0C290.0 255.6 290.0 255.6 300.0 254.1C316.0 251.6 331.3 240.8 335.8 228.7C340.1 217.3 339.5 203.2 334.3 190.1C331.8 183.8 331.8 183.6 333.6 182.3C348.2 171.9 354.7 166.5 366.6 154.6C386.5 134.7 398.6 117.9 411.3 92.5C426.4 62.1 434.3 30.7 435.7 -4.5C436.7 -30.6 433.7 -53.2 426.0 -78.8C423.8 -86.0 422.0 -92.2 422.0 -92.4C422.0 -92.6 423.3 -92.3 424.9 -91.7C428.9 -90.2 432.2 -92.5 435.7 -99.3C438.3 -104.1 438.5 -105.4 438.5 -116.0C438.5 -122.3 438.1 -129.2 437.7 -131.2L436.9 -134.9L444.2 -131.3C472.3 -117.7 487.5 -116.6 493.8 -127.9C499.7 -138.4 493.9 -155.2 478.5 -171.8C475.3 -175.2 472.9 -178.2 473.1 -178.4C473.3 -178.6 475.9 -180.0 478.8 -181.6C492.6 -188.9 498.8 -200.4 495.4 -212.0C492.3 -222.6 475.8 -235.4 458.5 -240.6C455.2 -241.6 452.3 -242.5 452.1 -242.7C451.9 -242.8 453.7 -245.1 456.0 -247.7C464.4 -257.1 470.9 -275.7 469.5 -286.2C469.1 -288.8 467.6 -292.9 466.0 -295.3C460.4 -304.1 443.0 -310.0 422.5 -310.0L412.0 -310.0L412.0 -323.7C412.0 -339.4 410.8 -347.6 407.6 -354.0C403.3 -362.5 393.2 -366.9 384.5 -364.0C382.1 -363.2 376.6 -358.8 368.6 -351.2C362.0 -344.8 353.1 -336.9 349.0 -333.6C332.4 -320.4 310.5 -307.8 295.6 -302.9L289.0 -300.7L285.0 -305.3C279.5 -311.5 271.8 -316.4 262.4 -319.6C255.5 -322.0 253.0 -322.4 242.3 -322.4L230.2 -322.3L227.9 -327.3C225.2 -333.0 216.2 -341.8 209.8 -344.8C207.4 -346.0 202.6 -347.7 199.0 -348.6C188.9 -351.2 180.9 -349.9 166.4 -343.4C165.8 -343.1 164.5 -344.8 163.4 -347.1C158.8 -357.4 150.7 -364.4 139.6 -367.6C132.4 -369.6 119.6 -369.1 113.5 -366.6C111.3 -365.7 109.4 -365.3 109.2 -365.8C108.0 -369.4 102.3 -376.5 98.3 -379.4C85.5 -388.7 65.9 -387.9 50.1 -377.2C44.5 -373.5 43.5 -373.1 42.7 -374.5C40.1 -379.2 32.1 -387.0 26.1 -390.8C18.0 -395.9 2.8 -398.6 -8.0 -397.0Z", "ink": "M-8.0 -397.0C-15.3 -395.8 -21.4 -393.6 -27.1 -389.9C-31.7 -387.0 -40.7 -378.2 -42.6 -374.7C-43.5 -373.1 -44.2 -373.3 -50.1 -377.3C-59.1 -383.3 -66.4 -385.5 -77.5 -385.5C-85.7 -385.5 -87.2 -385.2 -93.3 -382.2C-100.0 -378.9 -106.9 -372.0 -108.5 -366.9C-109.0 -365.5 -109.7 -365.1 -110.8 -365.6C-119.6 -369.3 -131.7 -370.0 -140.8 -367.2C-151.4 -363.8 -158.9 -357.3 -163.4 -347.1C-164.5 -344.8 -165.8 -343.1 -166.4 -343.4C-178.9 -349.0 -180.6 -349.4 -189.5 -349.4C-199.0 -349.3 -206.6 -347.2 -214.0 -342.5C-219.0 -339.4 -226.2 -331.2 -228.4 -326.4L-230.2 -322.3L-242.3 -322.3C-252.2 -322.3 -255.8 -321.9 -261.5 -320.1C-270.2 -317.3 -279.9 -311.1 -284.9 -305.2L-288.8 -300.7L-294.1 -302.4C-303.2 -305.3 -321.0 -314.4 -332.0 -321.7C-345.9 -330.9 -355.1 -338.4 -369.2 -351.7C-376.7 -358.9 -382.1 -363.2 -384.5 -364.0C-393.2 -366.9 -403.3 -362.5 -407.6 -354.1C-411.0 -347.3 -412.3 -338.8 -412.2 -323.9L-412.1 -310.2L-426.3 -309.8C-442.4 -309.2 -452.2 -306.7 -460.2 -301.2C-466.1 -297.1 -470.0 -289.7 -470.0 -282.5C-470.0 -271.3 -463.9 -256.0 -456.2 -247.8C-452.3 -243.6 -452.0 -243.0 -453.6 -242.4C-470.7 -236.4 -478.2 -232.4 -486.1 -225.2C-496.5 -215.7 -499.1 -205.4 -493.6 -195.3C-492.0 -192.4 -489.8 -189.2 -488.6 -188.1C-486.5 -186.2 -475.8 -179.4 -473.6 -178.7C-473.0 -178.5 -475.2 -175.4 -478.4 -171.9C-489.9 -159.5 -496.0 -147.5 -496.0 -137.2C-496.0 -129.6 -493.6 -125.2 -487.9 -122.2C-479.9 -117.9 -467.7 -120.3 -447.1 -130.1C-437.6 -134.6 -436.8 -134.8 -437.3 -132.7C-437.7 -131.5 -438.4 -127.2 -439.1 -123.2C-441.9 -106.3 -433.6 -88.5 -424.6 -92.0C-423.2 -92.5 -422.0 -92.8 -422.0 -92.5C-422.0 -92.3 -423.3 -88.6 -424.9 -84.2C-429.1 -72.8 -433.7 -53.5 -435.6 -39.0C-437.6 -23.8 -437.0 9.3 -434.6 24.0C-426.8 70.6 -408.1 110.6 -378.7 144.1C-368.5 155.7 -352.2 170.3 -341.2 177.8C-335.5 181.7 -333.0 183.9 -333.4 185.0C-333.6 185.8 -335.1 189.4 -336.7 193.0C-339.2 198.9 -339.5 200.6 -339.5 211.5C-339.5 222.6 -339.3 224.0 -336.6 229.7C-333.1 237.3 -325.7 244.6 -317.2 248.9C-310.1 252.5 -301.3 255.0 -295.8 255.0C-292.5 255.0 -292.0 255.3 -291.4 257.8C-287.2 277.2 -274.8 289.4 -255.0 293.6C-248.3 295.0 -239.3 295.1 -229.7 293.7C-228.3 293.6 -227.2 295.2 -224.9 300.5C-221.0 309.9 -213.4 319.7 -206.2 324.8C-191.2 335.3 -174.7 337.3 -155.0 330.8C-150.5 329.3 -148.5 329.0 -148.2 329.9C-147.0 333.4 -139.1 343.6 -133.5 348.9C-123.4 358.3 -109.4 364.0 -96.6 364.0C-90.4 364.0 -79.7 361.4 -73.8 358.6L-68.5 356.0L-66.0 359.2C-53.8 374.9 -43.5 383.9 -30.6 390.1C-9.8 400.2 13.8 399.0 34.2 386.9C42.6 382.0 56.2 369.3 61.6 361.4C64.1 357.7 65.9 356.0 67.0 356.4C67.8 356.6 71.3 358.0 74.7 359.5C95.1 368.0 117.4 363.3 133.8 347.2C137.5 343.5 142.3 337.7 144.4 334.3L148.2 328.1L151.2 329.6C155.9 332.0 166.7 334.0 175.6 334.0C196.2 334.0 212.6 323.0 222.7 302.3L227.2 293.0L231.3 293.8C239.6 295.2 253.1 294.5 260.3 292.1C268.5 289.3 277.4 283.0 282.4 276.2C286.1 271.0 290.0 261.8 290.0 258.0C290.0 255.6 290.0 255.6 300.0 254.1C316.0 251.6 331.3 240.8 335.8 228.7C340.1 217.3 339.5 203.2 334.3 190.1C331.8 183.8 331.8 183.6 333.6 182.3C348.2 171.9 354.7 166.5 366.6 154.6C386.5 134.7 398.6 117.9 411.3 92.5C426.4 62.1 434.3 30.7 435.7 -4.5C436.7 -30.6 433.7 -53.2 426.0 -78.8C423.8 -86.0 422.0 -92.2 422.0 -92.4C422.0 -92.6 423.3 -92.3 424.9 -91.7C428.9 -90.2 432.2 -92.5 435.7 -99.3C438.3 -104.1 438.5 -105.4 438.5 -116.0C438.5 -122.3 438.1 -129.2 437.7 -131.2L436.9 -134.9L444.2 -131.3C472.3 -117.7 487.5 -116.6 493.8 -127.9C499.7 -138.4 493.9 -155.2 478.5 -171.8C475.3 -175.2 472.9 -178.2 473.1 -178.4C473.3 -178.6 475.9 -180.0 478.8 -181.6C492.6 -188.9 498.8 -200.4 495.4 -212.0C492.3 -222.6 475.8 -235.4 458.5 -240.6C455.2 -241.6 452.3 -242.5 452.1 -242.7C451.9 -242.8 453.7 -245.1 456.0 -247.7C464.4 -257.1 470.9 -275.7 469.5 -286.2C469.1 -288.8 467.6 -292.9 466.0 -295.3C460.4 -304.1 443.0 -310.0 422.5 -310.0L412.0 -310.0L412.0 -323.7C412.0 -339.4 410.8 -347.6 407.6 -354.0C403.3 -362.5 393.2 -366.9 384.5 -364.0C382.1 -363.2 376.6 -358.8 368.6 -351.2C362.0 -344.8 353.1 -336.9 349.0 -333.6C332.4 -320.4 310.5 -307.8 295.6 -302.9L289.0 -300.7L285.0 -305.3C279.5 -311.5 271.8 -316.4 262.4 -319.6C255.5 -322.0 253.0 -322.4 242.3 -322.4L230.2 -322.3L227.9 -327.3C225.2 -333.0 216.2 -341.8 209.8 -344.8C207.4 -346.0 202.6 -347.7 199.0 -348.6C188.9 -351.2 180.9 -349.9 166.4 -343.4C165.8 -343.1 164.5 -344.8 163.4 -347.1C158.8 -357.4 150.7 -364.4 139.6 -367.6C132.4 -369.6 119.6 -369.1 113.5 -366.6C111.3 -365.7 109.4 -365.3 109.2 -365.8C108.0 -369.4 102.3 -376.5 98.3 -379.4C85.5 -388.7 65.9 -387.9 50.1 -377.2C44.5 -373.5 43.5 -373.1 42.7 -374.5C40.1 -379.2 32.1 -387.0 26.1 -390.8C18.0 -395.9 2.8 -398.6 -8.0 -397.0ZM-248.5 -283.0C-241.9 -281.4 -224.4 -277.5 -209.6 -274.5C-170.6 -266.5 -157.9 -263.1 -140.4 -256.0C-93.7 -237.0 -53.4 -200.1 -30.7 -155.8C-19.5 -134.0 -11.8 -103.3 -15.0 -93.6C-15.6 -91.6 -16.5 -90.0 -16.8 -90.0C-17.2 -90.0 -18.6 -93.0 -19.9 -96.8C-43.1 -162.2 -90.1 -214.7 -151.8 -244.3C-168.4 -252.2 -181.8 -256.9 -208.9 -264.1C-221.3 -267.4 -235.8 -271.9 -241.0 -274.1C-253.3 -279.2 -269.6 -288.8 -262.2 -286.6C-261.3 -286.3 -255.1 -284.7 -248.5 -283.0ZM262.5 -285.4C258.3 -282.3 239.2 -273.2 231.5 -270.7C227.1 -269.2 215.9 -266.1 206.5 -263.6C186.6 -258.4 173.1 -253.8 160.3 -248.1C102.9 -222.7 50.7 -166.4 21.0 -98.0C19.2 -93.9 17.6 -90.3 17.3 -90.0C16.1 -88.7 15.0 -93.3 15.0 -99.5C15.0 -121.3 31.0 -156.8 53.8 -185.5C62.3 -196.2 85.4 -218.7 96.3 -226.9C115.7 -241.4 131.3 -250.2 153.2 -258.9C173.8 -267.1 185.9 -270.3 223.5 -277.9C237.2 -280.7 251.6 -283.9 255.5 -284.9C264.1 -287.3 265.0 -287.3 262.5 -285.4ZM-388.2 -272.5C-345.1 -267.1 -307.7 -255.1 -280.2 -237.9C-274.5 -234.4 -262.2 -225.8 -252.9 -218.8C-243.6 -211.7 -235.8 -206.0 -235.6 -206.0C-235.4 -206.0 -236.1 -209.0 -237.1 -212.7C-241.4 -228.2 -238.3 -233.1 -226.5 -229.9C-211.9 -225.9 -193.9 -214.6 -177.9 -199.2C-171.7 -193.3 -166.5 -189.0 -166.3 -189.7C-166.0 -190.4 -164.9 -192.1 -163.8 -193.6C-161.9 -195.9 -161.2 -196.2 -156.9 -195.8C-141.1 -194.2 -108.0 -169.5 -86.8 -143.4C-69.3 -121.9 -50.7 -88.0 -40.0 -58.3L-37.8 -52.2L-32.1 -55.5C-13.7 -66.3 7.2 -66.6 27.0 -56.4C31.6 -54.0 35.5 -52.2 35.5 -52.3C35.6 -52.4 37.4 -56.8 39.5 -62.0C60.4 -114.0 94.6 -159.8 130.2 -183.7C149.7 -196.7 161.2 -199.2 165.3 -191.5L166.5 -189.0L175.4 -197.5C187.6 -209.3 199.7 -218.1 211.5 -224.0C222.0 -229.2 230.4 -231.6 234.6 -230.6C239.3 -229.4 240.1 -221.1 236.5 -210.9C235.6 -208.6 235.2 -206.5 235.4 -206.2C235.7 -206.0 238.1 -207.5 240.7 -209.7C248.4 -216.1 274.4 -234.6 282.2 -239.1C310.0 -255.3 344.0 -266.2 385.5 -272.0C400.9 -274.1 429.5 -275.8 432.4 -274.7C436.6 -273.1 419.8 -254.4 407.5 -247.0C404.3 -245.1 397.0 -241.7 391.3 -239.4L380.9 -235.3L390.5 -230.7C403.1 -224.6 413.0 -218.1 420.2 -211.2C435.3 -196.8 432.9 -193.5 407.5 -193.5C399.2 -193.5 386.2 -193.9 378.5 -194.4L364.5 -195.2L379.9 -184.2C404.2 -166.9 413.4 -156.6 418.7 -141.1C421.2 -133.8 421.7 -126.3 419.7 -123.7C417.8 -121.1 413.3 -122.8 390.0 -134.6C370.1 -144.6 359.0 -149.6 359.0 -148.4C359.0 -148.1 362.9 -143.7 367.6 -138.7C372.4 -133.6 379.0 -125.8 382.4 -121.3C417.1 -75.1 424.7 -2.9 401.4 59.7C383.0 109.3 345.0 152.9 301.0 175.0C297.4 176.8 294.3 178.4 294.1 178.6C293.9 178.8 296.7 181.7 300.3 185.0C309.2 193.2 313.4 201.4 313.4 210.9C313.4 218.7 311.7 222.6 306.3 226.7C302.9 229.3 302.0 229.5 294.1 229.4C286.0 229.4 281.4 228.3 269.9 223.6C268.6 223.0 268.2 224.9 267.3 237.3C266.6 245.2 265.5 253.5 264.7 255.8C258.0 275.0 240.2 276.8 216.1 260.6C213.1 258.6 210.6 257.1 210.5 257.2C210.4 257.4 209.7 261.8 209.0 267.0C205.3 295.5 193.0 312.0 175.8 312.0C166.2 312.0 154.2 304.8 143.4 292.4L137.5 285.7L136.4 292.7C133.7 308.5 127.3 321.7 117.9 330.4C111.2 336.6 104.6 340.0 97.4 340.7C87.2 341.8 75.5 333.4 66.9 319.0L62.7 311.9L58.7 320.7C43.3 354.1 21.0 374.0 -1.2 374.0C-23.9 374.0 -47.3 353.5 -60.6 321.9C-62.7 317.1 -64.7 313.3 -65.1 313.6C-65.5 313.8 -67.1 316.4 -68.8 319.3C-72.8 326.4 -80.3 334.5 -85.9 337.8C-89.7 340.0 -91.7 340.5 -97.5 340.5C-103.6 340.5 -105.4 340.0 -110.8 337.1C-118.7 332.8 -126.0 324.8 -130.5 315.5C-134.0 308.1 -138.0 294.6 -138.0 289.8C-138.0 288.3 -138.2 287.0 -138.5 287.0C-138.8 287.0 -143.2 291.2 -148.3 296.3C-159.3 307.4 -166.0 311.2 -175.7 311.8C-193.5 313.0 -206.6 295.9 -210.1 266.7C-210.7 261.6 -211.3 257.4 -211.5 257.2C-211.7 257.0 -214.0 258.5 -216.7 260.4C-223.6 265.3 -233.7 269.9 -240.6 271.2C-248.9 272.7 -254.3 271.1 -259.7 265.4C-265.6 259.4 -267.2 253.6 -267.7 236.7C-268.2 224.4 -268.4 222.9 -269.9 223.5C-282.0 228.3 -289.8 230.2 -296.5 229.8C-302.5 229.5 -304.3 229.0 -307.3 226.7C-312.4 222.8 -314.2 218.8 -314.2 211.6C-314.1 200.7 -309.3 191.6 -299.5 183.6L-294.0 179.2L-303.7 174.0C-358.7 145.1 -398.5 91.4 -411.5 28.5C-420.4 -14.6 -415.0 -62.2 -397.0 -98.0C-388.7 -114.4 -378.8 -128.0 -365.1 -141.5C-361.7 -144.8 -359.0 -147.8 -359.0 -148.2C-359.0 -149.7 -369.3 -145.3 -388.5 -135.4C-420.2 -119.2 -421.6 -119.1 -420.8 -131.7C-420.4 -137.4 -419.5 -140.5 -416.3 -147.2C-409.4 -161.5 -401.3 -169.5 -374.0 -188.6L-365.5 -194.5L-370.0 -194.8C-372.4 -195.0 -379.7 -194.7 -386.1 -194.1C-401.3 -192.7 -417.9 -192.7 -423.6 -194.1C-432.2 -196.3 -431.5 -200.3 -420.8 -210.6C-412.7 -218.5 -405.2 -223.5 -391.7 -230.1L-380.9 -235.4L-390.2 -239.0C-395.3 -241.0 -401.5 -243.7 -404.0 -244.9C-410.6 -248.3 -422.3 -257.4 -426.2 -262.3C-429.9 -266.9 -434.0 -273.3 -434.0 -274.5C-434.0 -275.7 -402.4 -274.3 -388.2 -272.5ZM-235.0 -166.3C-274.2 -161.2 -312.9 -140.6 -338.2 -111.5C-357.6 -89.2 -371.5 -60.7 -376.6 -32.5C-379.1 -18.8 -379.2 14.5 -376.8 27.5C-364.8 91.8 -318.6 142.0 -256.8 157.9C-240.9 162.0 -227.4 163.4 -209.0 162.7C-177.4 161.6 -149.2 152.4 -122.1 134.3C-111.4 127.1 -90.5 106.4 -82.3 95.0C-67.5 74.2 -55.5 46.9 -51.0 23.8C-50.0 18.7 -49.4 17.8 -44.7 14.2C-33.3 5.7 -24.0 1.9 -9.7 -0.0C8.9 -2.5 29.7 3.5 43.3 15.2C46.9 18.3 47.3 19.3 49.1 28.0C56.0 62.0 74.3 95.0 99.2 118.6C122.0 140.0 152.2 155.4 184.5 161.7C198.3 164.4 231.9 164.1 245.7 161.2C268.5 156.3 292.1 146.0 309.8 133.3C360.6 96.9 386.0 32.9 375.3 -32.0C364.6 -97.5 314.2 -149.6 247.5 -164.2C238.9 -166.1 234.3 -166.4 215.5 -166.5C191.0 -166.5 185.0 -165.7 167.0 -160.3C123.8 -147.3 86.5 -115.8 66.2 -75.5C58.6 -60.4 52.6 -39.7 50.5 -21.7L49.9 -16.0L43.7 -19.4C17.3 -34.1 -17.3 -34.4 -45.2 -20.1C-52.6 -16.3 -52.8 -16.2 -53.4 -18.3C-53.7 -19.5 -54.0 -21.8 -54.0 -23.3C-54.0 -24.9 -54.9 -30.6 -56.0 -36.1C-66.1 -85.8 -98.8 -128.0 -144.5 -150.4C-169.0 -162.4 -184.0 -166.0 -212.0 -166.5C-222.7 -166.7 -233.1 -166.6 -235.0 -166.3ZM-202.0 -138.0C-170.5 -134.2 -144.4 -121.4 -121.5 -98.6C-99.7 -76.9 -86.7 -51.5 -82.4 -22.8C-80.4 -9.5 -80.9 11.7 -83.5 24.8C-91.4 65.6 -118.9 102.3 -155.4 120.7C-174.6 130.4 -194.2 135.0 -216.0 135.0C-251.1 135.0 -282.8 122.3 -308.1 98.2C-324.2 82.9 -335.2 65.9 -342.4 45.3C-347.3 30.9 -349.1 20.9 -349.7 3.0C-350.6 -22.7 -346.7 -42.6 -336.6 -63.5C-322.4 -93.0 -296.5 -117.1 -266.7 -128.9C-245.9 -137.2 -222.4 -140.4 -202.0 -138.0ZM228.8 -137.9C250.4 -135.6 271.7 -128.0 288.9 -116.6C318.7 -96.8 338.2 -68.1 345.7 -33.0C348.3 -20.9 348.3 15.7 345.7 28.0C339.9 55.5 327.6 77.9 307.5 97.5C288.1 116.5 263.2 129.2 237.0 133.5C224.7 135.4 203.0 135.4 190.9 133.4C142.3 125.3 100.1 89.5 84.5 42.9C79.8 28.9 78.0 18.9 77.3 3.0C75.4 -42.4 95.5 -82.9 134.4 -111.9C160.9 -131.7 196.3 -141.5 228.8 -137.9ZM-15.7 15.1C-52.5 26.7 -71.6 85.4 -54.9 135.5C-49.0 153.2 -28.6 192.0 -9.0 222.8C-4.3 230.0 -0.3 236.0 0.0 236.0C0.9 236.0 17.0 209.7 25.7 194.0C53.5 144.0 60.6 121.3 57.9 91.6C54.1 50.4 34.9 20.1 8.9 14.1C1.9 12.5 -8.8 12.9 -15.7 15.1Z", "eyes": [{"cx": -216.4, "cy": -2.3, "rx": 134.5, "ry": 136.7, "ang": 176.6}, {"cx": 212.9, "cy": -2.1, "rx": 135.6, "ry": 136.8, "ang": 16.4}]};
@@ -424,7 +427,6 @@
     var cv = document.createElement('canvas'); cv.className = 'biblo biblo-guide biblo-from-' + G.edge; cv.setAttribute('aria-hidden', 'true'); cv.hidden = true;
     stage.appendChild(cv);
     var owl = new Owl(cv, 'head'); owl.guide = true; cv._owl = owl;
-    var done = false, state = 'away', t0 = 0, place = null, raf = 0;
     function q(sel) {
       var e = stage.querySelector(sel); if (!e) return null;
       var r = e.getBoundingClientRect(), s = stage.getBoundingClientRect();
@@ -455,7 +457,7 @@
       }
       return null;
     }
-    function away(P) {   // where he hides: just past the edge, tipped back
+    function away(P) {   // where he hides: just past the edge
       return [(G.edge === 'left' ? -1 : 1) * P.ww * .75, 0];
     }
     function pose(P) {
@@ -463,64 +465,77 @@
       if (owl.w !== Math.round(w) || owl.h !== Math.round(h)) owl.size(Math.round(w), Math.round(h));
       cv.style.left = (P.cx - w / 2) + 'px'; cv.style.top = (P.cy - h / 2) + 'px';
     }
+    // where his eyes rest: on the figure, aimed from his place fully in (so the aim does not depend on the scroll)
+    var figLook = [0, 0], figTilt = 0;
     function aim() {
-      var r = G.look(q), s = stage.getBoundingClientRect();
+      var r = G.look(q), s = stage.getBoundingClientRect(), tr = cv.style.transform, was = cv.hidden;
+      cv.style.transform = 'none'; cv.hidden = false;
       if (r) owl.lookAt(s.left + r.left + r.width / 2, s.top + r.top + r.height / 2, .9);
+      cv.style.transform = tr; cv.hidden = was;
+      figLook = owl.lookTo.slice(); figTilt = owl.tiltTo; owl.look = figLook.slice(); owl.tilt = figTilt;
     }
-    // in -> look -> blink, tilt -> out. t in seconds
-    var IN = .95, HOLD = 3.6, OUT = .8, side = G.edge === 'right' ? -1 : 1;
-    function tick(now) {
-      raf = 0;
-      var t = (now - t0) / 1000, P = place, a = away(P), k;
-      if (state === 'in') {
-        if (t < IN) { k = 1 - Math.pow(1 - t / IN, 3); k = k + Math.sin(Math.PI * k) * .06; }
-        else if (t < IN + HOLD) k = 1;
-        else { state = 'out'; t0 = now; k = 1; }
-      }
-      if (state === 'out') { var u = clamp((now - t0) / 1000 / OUT); k = 1 - u * u * (3 - 2 * u); if (u >= 1) { state = 'away'; cv.hidden = true; return; } }
-      var tt = state === 'in' ? t : 99;
-      cv.style.transform = 'translate3d(' + (a[0] * (1 - k)).toFixed(1) + 'px,' + (a[1] * (1 - k)).toFixed(1) + 'px,0)';
-      // he comes in tipped toward the page, rights himself, and, having looked, tips his head (as owls do)
-      var tip = .22 * side * (1 - k) + .06 * side + (tt > 1.7 && tt < 3.4 ? Math.sin(Math.PI * clamp((tt - 1.7) / 1.7)) * .1 * side : 0);
-      owl.extra.rot = tip;
-      owl.extra.open = state === 'out' ? lerp(.15, .7, k) : lerp(.1, .75, smooth(.3, 1.1, tt));
-      owl.extra.blink = tt > 1.25 && tt < 1.45 ? Math.sin(Math.PI * (tt - 1.25) / .2) : null;
-      owl.draw(now);
-      raf = requestAnimationFrame(tick);
-    }
-    function enter() {
-      place = measure();
-      if (!place) return false;
-      done = true; pose(place); aim(); cv.hidden = false;
-      owl.look = owl.lookTo.slice();
-      if (reduce.matches) {   // drawn, held still at his place, until the step turns
-        state = 'still'; cv.style.transform = 'none'; owl.extra.rot = .06 * side; owl.extra.open = .7; owl.extra.blink = null;
-        owl.draw(performance.now());
-        return true;
-      }
-      state = 'in'; t0 = performance.now(); owl.t0 = t0; owl.nextBlink = 1e9;
-      if (!raf) raf = requestAnimationFrame(tick);
+    // his place is measured once per size of the window, while the first step's words are on the page; null: no room
+    var place, placed = false;
+    function settle() {
+      if (placed) return true;
+      if (section.getAttribute('data-step') !== '0' || (gloss && gloss.classList.contains('turning'))) return false;
+      placed = true; place = measure();
+      if (place) { pose(place); aim(); }
       return true;
     }
-    function leave() {
-      if (state === 'still') { state = 'away'; cv.hidden = true; return; }
-      if (state === 'in') { state = 'out'; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(tick); }
+    function unsettle() { placed = false; place = null; }
+    // how far in he is, from the scroll alone: he comes in over the last stretch before the stage pins, is fully in
+    // while the first step holds, and withdraws over the stretch before the second step's top reaches the line at
+    // which story.js turns the step (56% of the window). Back up the page, the same in reverse.
+    var IN = .3, OUT = .26, GAP = .05, LINE = .56;
+    function progress() {
+      var vh = window.innerHeight, bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')) || 58;
+      var top = section.getBoundingClientRect().top, s1 = steps[1] ? steps[1].getBoundingClientRect().top : section.getBoundingClientRect().bottom;
+      var kin = clamp((bar + IN * vh - top) / (IN * vh)), kout = clamp((s1 - (LINE + GAP) * vh) / (OUT * vh));
+      return Math.min(kin, kout);
     }
-    // the figure first comes into view when the stage pins at the head of the window, on the chapter's first step
-    var queued = false;
-    function check() {
+    var k = 0, raf = 0, side = G.edge === 'right' ? -1 : 1;
+    function render(now) {
+      var e = reduce.matches ? k : smooth(0, 1, k), idle = reduce.matches ? 0 : now / 1000;
+      // he comes in tipped toward the page and rights himself as he arrives; while he is in, his head tips slowly now and then
+      owl.extra.rot = .22 * side * (1 - e) + .06 * side + (idle ? .07 * side * (.5 - .5 * Math.cos(TAU * idle / 9)) : 0);
+      owl.extra.open = lerp(.15, .75, e);
+      owl.extra.blink = null;
+      owl.draw(now);
+    }
+    function frame(now) {   // idle life while he is in view
+      raf = 0;
+      if (cv.hidden || reduce.matches) return;
+      render(now);
+      raf = requestAnimationFrame(frame);
+    }
+    function update() {
       queued = false;
-      if (done || narrow.matches) return;
-      var r = section.getBoundingClientRect(), bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')) || 58;
-      if (section.getAttribute('data-step') !== '0') return;
-      if (r.top <= bar + 2 && r.bottom > window.innerHeight * 1.2) {
-        if (!enter()) done = true;   // no room on this screen: he does not come
-      }
+      k = narrow.matches ? 0 : progress();
+      if (k <= 0 || !settle() || !place) { cv.hidden = true; return; }
+      var e = reduce.matches ? k : smooth(0, 1, k), a = away(place);
+      cv.style.transform = 'translate3d(' + (a[0] * (1 - e)).toFixed(1) + 'px,' + (a[1] * (1 - e)).toFixed(1) + 'px,0)';
+      if (cv.hidden) { cv.hidden = false; owl.nextBlink = (performance.now() - owl.t0) / 1000 + 1.2 + Math.random() * 2; }
+      if (reduce.matches) render(performance.now());
+      else if (!raf) raf = requestAnimationFrame(frame);
     }
-    function onScroll() { if (!queued && !done) { queued = true; requestAnimationFrame(check); } }
+    var steps = section.querySelectorAll('.step'), gloss = section.querySelector('.gloss'), queued = false;
+    function onScroll() { if (!queued) { queued = true; requestAnimationFrame(update); } }
+    function relayout() { unsettle(); onScroll(); }
     window.addEventListener('scroll', onScroll, { passive: true });
-    new MutationObserver(function () { if (section.getAttribute('data-step') !== '0') leave(); }).observe(section, { attributes: true, attributeFilter: ['data-step'] });
-    window.addEventListener('resize', function () { if (state !== 'away') leave(); });
+    window.addEventListener('resize', relayout);
+    [reduce, narrow].forEach(function (m) { if (m.addEventListener) m.addEventListener('change', relayout); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+    // back on the first step from the second, the words return a moment after the step turns: look again then
+    new MutationObserver(onScroll).observe(section, { attributes: true, attributeFilter: ['data-step'] });
+    if (gloss) new MutationObserver(onScroll).observe(gloss, { attributes: true, attributeFilter: ['class'] });
+    // the hand: his eyes follow it a little, and come back to the figure
+    if (fine.matches) window.addEventListener('pointermove', function (ev) {
+      if (cv.hidden || still()) return;
+      owl.lookAt(ev.clientX, ev.clientY, .9);
+      owl.lookTo = [lerp(figLook[0], owl.lookTo[0], .3), lerp(figLook[1], owl.lookTo[1], .3)]; owl.tiltTo = figTilt;
+    }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', function () { owl.lookTo = figLook.slice(); owl.tiltTo = figTilt; });
     onScroll();
   }
   GUIDES.forEach(guide);

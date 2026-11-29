@@ -12,4 +12,5 @@
   --biblo-ink: #2a1f16; --biblo-pale: var(--page-2, #f4ecd9); --biblo-rim: ; --biblo-ground: var(--page, #ede3cc);
 }
 @media (max-width: 960px) { .biblo-guide { display: none; } }
-@media (prefers-reduced-motion: reduce) { .biblo { transform: none !important; } }
+/* with reduced motion the murals' owls hold still; the guide's place still follows the scroll (biblo.js, without easing) */
+@media (prefers-reduced-motion: reduce) { .biblo:not(.biblo-guide) { transform: none !important; } }
