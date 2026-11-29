@@ -269,7 +269,9 @@
   /* ---------------- drawing ---------------- */
   var RAMP = { mis: [], ref: [] };
   (function () { for (var q = 0; q <= 20; q++) { RAMP.mis.push(ink.mix(PIG.page2, PIG.mis, 0.28 + 0.72 * q / 20)); RAMP.ref.push(ink.mix(PIG.page2, PIG.ref, 0.28 + 0.72 * q / 20)); } })();
-  var SHADE = 'rgba(40,26,8,.62)';
+  // the models a step is not about are laid under a veil of the page's own vellum: set aside, not blacked out (a dark shade made
+  // the whole wall look scorched and hid what was being pointed at). A gilt line marks where the veil ends.
+  var SHADE = 'rgba(240,230,208,.66)', EDGE = 'rgba(154,106,0,.95)';
   function litRows() {
     if (state.hoverRow >= 0) { var one = []; one[state.hoverRow] = true; return one; }
     var rows = state.rows || shadeRows;
@@ -310,7 +312,11 @@
         for (b = 0; b <= M; b++) {
           var un = b < M && !lit[BAND[b]];
           if (un && run < 0) run = b;
-          if (!un && run >= 0) { var y0 = run === 0 ? pl.cy + 1 : top + run * bh, y1 = b === M ? pl.cy + pl.ch : top + b * bh; ctx.fillRect(pl.cx + 0.4, y0, pl.cw - 0.8, y1 - y0); run = -1; }
+          if (!un && run >= 0) {
+            var y0 = run === 0 ? pl.cy + 1 : top + run * bh, y1 = b === M ? pl.cy + pl.ch : top + b * bh; ctx.fillRect(pl.cx + 0.4, y0, pl.cw - 0.8, y1 - y0);
+            ctx.fillStyle = EDGE; if (run > 0) ctx.fillRect(pl.cx - 0.6, y0 - 0.9, pl.cw + 1.2, 1.8); if (b < M) ctx.fillRect(pl.cx - 0.6, y1 - 0.9, pl.cw + 1.2, 1.8); ctx.fillStyle = SHADE;
+            run = -1;
+          }
         }
         ctx.globalAlpha = 1;
       }
