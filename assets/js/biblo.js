@@ -495,12 +495,29 @@
       return Math.min(kin, kout);
     }
     var k = 0, raf = 0, side = G.edge === 'right' ? -1 : 1;
+    // his eyes (idle life, not tied to the scroll): each time he arrives fully in, they open from the sleepy half-lid,
+    // he blinks, then looks over the figure; now and then he glances out at the reader and back. arriveAt is reset
+    // whenever he is more than half-way out, so every pass replays it.
+    var arriveAt = -1, nextGlance = 0, glanceAt = -99, ptrLook = null;
     function render(now) {
-      var e = reduce.matches ? k : smooth(0, 1, k), idle = reduce.matches ? 0 : now / 1000;
-      // he comes in tipped toward the page and rights himself as he arrives; while he is in, his head tips slowly now and then
-      owl.extra.rot = .22 * side * (1 - e) + .06 * side + (idle ? .07 * side * (.5 - .5 * Math.cos(TAU * idle / 9)) : 0);
-      owl.extra.open = lerp(.15, .75, e);
-      owl.extra.blink = null;
+      var rm = reduce.matches, e = rm ? k : smooth(0, 1, k);
+      if (rm) {   // held still: eyes open, on the figure, no blinks
+        owl.extra.rot = .22 * side * (1 - e) + .06 * side; owl.extra.open = lerp(.15, .7, e); owl.extra.blink = null; owl.extra.look = figLook;
+        owl.draw(now); return;
+      }
+      if (k < .5) arriveAt = -1;
+      else if (k > .97 && arriveAt < 0) { arriveAt = now; nextGlance = 4.5 + Math.random() * 2; glanceAt = -99; owl.nextBlink = (now - owl.t0) / 1000 + 4 + Math.random() * 2; }
+      var ta = arriveAt < 0 ? -1 : (now - arriveAt) / 1000, wake = ta < 0 ? 0 : smooth(.25, 1.05, ta);
+      owl.extra.open = lerp(.12, lerp(.24, .78, wake), e);
+      owl.extra.blink = ta > 1.25 && ta < 1.45 ? Math.sin(Math.PI * (ta - 1.25) / .2) : null;
+      // where the eyes go: the figure (pulled a little toward the hand), then and now a glance out at the reader
+      var base = ptrLook ? [lerp(figLook[0], ptrLook[0], .3), lerp(figLook[1], ptrLook[1], .3)] : figLook;
+      if (ta > nextGlance) { glanceAt = ta; nextGlance = ta + 5.5 + Math.random() * 4; }
+      var g = ta - glanceAt, gl = g >= 0 && g < 1.6 ? smooth(0, .2, g) * (1 - smooth(1.35, 1.6, g)) : 0;
+      owl.lookTo = [lerp(base[0], 0, gl * .9), lerp(base[1], .04, gl * .9)]; owl.tiltTo = figTilt;
+      owl.extra.look = null;
+      // he comes in tipped toward the page and rights himself; having looked, he tips his head, and again now and then
+      owl.extra.rot = .22 * side * (1 - e) + .06 * side + (ta > 1.7 ? .08 * side * (.5 - .5 * Math.cos(TAU * (ta - 1.7) / 8)) : 0);
       owl.draw(now);
     }
     function frame(now) {   // idle life while he is in view
@@ -515,7 +532,7 @@
       if (k <= 0 || !settle() || !place) { cv.hidden = true; return; }
       var e = reduce.matches ? k : smooth(0, 1, k), a = away(place);
       cv.style.transform = 'translate3d(' + (a[0] * (1 - e)).toFixed(1) + 'px,' + (a[1] * (1 - e)).toFixed(1) + 'px,0)';
-      if (cv.hidden) { cv.hidden = false; owl.nextBlink = (performance.now() - owl.t0) / 1000 + 1.2 + Math.random() * 2; }
+      if (cv.hidden) { cv.hidden = false; arriveAt = -1; owl.look = figLook.slice(); owl.nextBlink = (performance.now() - owl.t0) / 1000 + 1.2 + Math.random() * 2; }
       if (reduce.matches) render(performance.now());
       else if (!raf) raf = requestAnimationFrame(frame);
     }
@@ -532,10 +549,9 @@
     // the hand: his eyes follow it a little, and come back to the figure
     if (fine.matches) window.addEventListener('pointermove', function (ev) {
       if (cv.hidden || still()) return;
-      owl.lookAt(ev.clientX, ev.clientY, .9);
-      owl.lookTo = [lerp(figLook[0], owl.lookTo[0], .3), lerp(figLook[1], owl.lookTo[1], .3)]; owl.tiltTo = figTilt;
+      owl.lookAt(ev.clientX, ev.clientY, .9); ptrLook = owl.lookTo.slice(); owl.tiltTo = figTilt;
     }, { passive: true });
-    document.documentElement.addEventListener('mouseleave', function () { owl.lookTo = figLook.slice(); owl.tiltTo = figTilt; });
+    document.documentElement.addEventListener('mouseleave', function () { ptrLook = null; });
     onScroll();
   }
   GUIDES.forEach(guide);
