@@ -184,6 +184,7 @@
 .bd-slip blockquote { margin: 10px 0 0; font: 400 clamp(17px, 1.36vw, 21px)/1.45 var(--fell); color: var(--ink); }
 .bd-slip blockquote[lang="zh"] { font-family: var(--zh); } .bd-slip blockquote[lang="ar"] { font-family: var(--ar); }
 .bd-slip blockquote.bd-none { font-style: italic; color: var(--ink-2); }
+.bd-slip .bd-note { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); font: italic 400 15px/1.4 var(--text-serif); color: var(--T); }
 .bd-slip-close { position: absolute; top: 6px; right: 8px; width: 32px; height: 32px; border: 0; background: none; cursor: pointer; font: 400 24px/1 var(--text-serif); color: var(--ink-3); }
 .bd-slip-close:hover { color: var(--T); }
 

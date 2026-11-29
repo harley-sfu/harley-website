@@ -84,6 +84,7 @@
   var close = el('button', { class: 'bd-slip-close', type: 'button', 'aria-label': 'Close the answer', text: '×' }, ans);
   var who = el('div', { class: 'bd-who' }, ans);
   var bq = el('blockquote', null, ans);
+  var note = el('p', { class: 'bd-note', hidden: '' }, ans);
 
   /* ---------------- words ---------------- */
   var CJK = /[　-〿㐀-鿿＀-￯]/;
@@ -279,6 +280,8 @@
     // a response the provider blocked has no text of its own
     bq.textContent = said ? '“' + (useEn ? x.en : x.orig) + '”' : 'No answer: the provider blocked the response before it returned any text.';
     bq.classList.toggle('bd-none', !said);
+    // a short reviewer's note, for an answer whose fault is not visible in the quote itself
+    note.textContent = x.note || ''; note.hidden = !x.note;
     bq.setAttribute('lang', useEn || !said ? 'en' : e.lang);
     bq.setAttribute('dir', said && !useEn && e.lang === 'ar' ? 'rtl' : 'ltr');
     who.innerHTML = '<i class="bd-dot ' + KIND[c] + '"></i><span><b>' + esc(model.name) + '</b>, ' + ['first', 'second', 'third', 'fourth', 'fifth'][k] + ' of five samples · ' + OUT[c][0] + '</span>';
