@@ -50,7 +50,7 @@
   // the pictures are 1320 x 1350 (and 2376 x 2430): wall x 1080..2400, the section's own study frame from x 1380, y 10
   var WALLS = { sun: 'world-1', rift: 'world-2', dawn: 'world-3', beasts: 'serpent', tree: 'tree' };
   // a picture repainted under the same name gets a version here, so browsers that kept the old one fetch it again
-  var VER = { beasts: 2 };
+  var VER = { beasts: 3 };
   var SEC = { x0: -300, w: 1320, y0: -10, h: 1350 };
   // where Biblo sleeps on the tree's picture, in its study frame (tools/mural/tree.js, TREE_OWL): beside the roots,
   // on the ground line
