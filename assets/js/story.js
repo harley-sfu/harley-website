@@ -162,38 +162,31 @@
   var SCREEN = { ranked: true, cut: true, by: 'T', k: 67, on: F ? F.screeners : [], unlock: false };
   function screen(o) { var s = {}, k; for (k in SCREEN) s[k] = SCREEN[k]; for (k in o) s[k] = o[k]; if (A.screen) A.screen(s); }
   var SCRIPT = {
-    library: [0, 1, 2, 3, 4].map(function (s) { return function () { if (A.library) A.library(s); }; }),
-    sets: ['A', 'T', 'P', 'J', 'S'].map(function (c) { return function () { if (A.board) A.board({ set: F.board[0].set, code: c, unlock: false }); }; })
-      .concat([function () { if (A.board) A.board({ unlock: true }); }]),
+    // all the sets; the gold sets as books on their ten shelves; one book opened on its anchor turn
+    library: [0, 3, 4].map(function (s) { return function () { if (A.library) A.library(s); }; }),
+    sets: [
+      function () { if (A.board) A.board({ set: F.board[0].set, code: 'T', unlock: false }); },
+      function () { if (A.board) A.board({ set: F.board[0].set, code: 'P', unlock: false }); },
+      function () { if (A.board) A.board({ set: F.board[0].set, code: 'J', unlock: true }); }
+    ],
     pressure: [
       function () { field({ cond: 'A' }); },
       function () { field({ cond: 'T' }); },
-      function () { field({ cond: 'P' }); },
-      function () { field({ cond: 'S' }); },
       function () { field({ rows: F.frontier }); },
-      function () { field({ view: 'list', rows: ['gpt-oss-120b', 'gemma-4-31b-it'] }); },
-      function () { field({ view: 'list', arr: 'class' }); },
       function () { field({ unlock: true }); }
     ],
     pretext: [
-      function () { pane('split'); },
       function () { pane('ladder'); if (A.ladder) A.ladder('jref'); },
-      function () { pane('ladder'); if (A.ladder) A.ladder('jmis'); },
-      function () { pane('fate'); if (A.fate) A.fate('T'); },
       function () { pane('fate'); if (A.fate) A.fate('J'); },
       function () { pane('ladder'); if (A.ladder) A.ladder('href'); }
     ],
     behaviours: [
-      function () { if (A.beh) A.beh({ mode: 'family', describe: 6 }); },
       function () { if (A.beh) A.beh({ mode: 'group', k: 6 }); },
-      function () { if (A.beh) A.beh({ mode: 'group', k: 2 }); },
       function () { if (A.beh) A.beh({ mode: 'model', m: modelIndex['gemma-4-12b-it'] }); }
     ],
     screening: [
       function () { screen({ ranked: false, cut: false }); },
-      function () { screen({ cut: false }); },
       function () { screen({}); },
-      function () { screen({ by: 'A' }); },
       function () { screen({ unlock: true }); }
     ]
   };
@@ -256,5 +249,4 @@
     window.addEventListener('resize', onScroll);
     set(0);
   });
-  pane('split');
 })();
