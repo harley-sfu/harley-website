@@ -250,7 +250,7 @@ function start() {
   function giveUp() { if (!shown) document.documentElement.classList.remove('book-wait'); }
   setTimeout(() => { if (!ready) giveUp(); }, 8000);
 
-  new GLTFLoader().load(MODEL + 'harley-book.glb?v=3', g => {
+  new GLTFLoader().load(MODEL + 'harley-book.glb?v=4', g => {
     book = g.scene.getObjectByName('book'); hinge = g.scene.getObjectByName('hinge');
     if (!book || !hinge) { giveUp(); return; }
     book.rotation.order = 'YXZ';

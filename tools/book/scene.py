@@ -409,15 +409,15 @@ for i in range(n):
     static.append(box(f"gathering {i}", (0.03, fore), (y0 + 0.001, y0 + t - 0.001), (0.03 + rnd.uniform(-0.004, 0.004), H - 0.03 + rnd.uniform(-0.005, 0.005)), "edge", bevel=0.003))
 # the leaves on top of the block: a few seen stepped at the fore-edge and foot, the first one dipping into the gutter and cockled
 def leaf_y(k):
-    return lambda x, z: (y_in0 - 0.004 * (k + 1) + 0.075 * math.exp(-max(0.0, x - 0.03) / 0.16)
-                         + 0.0)
+    # flat: a dip into the gutter was tried, but it took the leaf under the top of the block, which then showed as a bare strip
+    return lambda x, z: y_in0 - 0.004 * (k + 1)
 
 
 for k in (3, 2, 1):
     d = 0.012 * k
     static.append(sheet(f"leaf {k}", (0.03, W - 0.05 + d * 0.6 + rnd.uniform(-0.004, 0.004)), (0.035 - d * 0.5, H - 0.035 + rnd.uniform(-0.006, 0.004)), leaf_y(-k), "leaf", nx=40, nz=40))
 LX0, LX1, LZ0, LZ1 = 0.03, W - 0.05, 0.035, H - 0.035
-leaf = sheet("leaf", (LX0, LX1), (LZ0, LZ1), leaf_y(3), "leaf", nx=70, nz=90); static.append(leaf)
+leaf = sheet("leaf", (LX0, LX1), (LZ0, LZ1), leaf_y(3), "leaf", nx=2, nz=2); static.append(leaf)
 # a ribbon out of the foot of the block
 bm = bmesh.new(); pts = [(W * 0.62 + 0.05 * math.sin(k / 11 * 3.0), 0.02 * math.sin(k / 11 * 5.0), 0.035 - k / 11 * 0.36) for k in range(12)]
 vs = [(bm.verts.new((px - 0.03, py, pz)), bm.verts.new((px + 0.03, py, pz))) for px, py, pz in pts]
