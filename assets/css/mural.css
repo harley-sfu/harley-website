@@ -30,11 +30,18 @@
     linear-gradient(90deg, #14110d 0, rgba(20, 17, 13, .5) 7%, rgba(20, 17, 13, 0) 18%, rgba(20, 17, 13, 0) 90%, rgba(20, 17, 13, .6) 100%),
     radial-gradient(90% 100% at 66% 48%, rgba(20, 17, 13, 0) 0, rgba(20, 17, 13, 0) 50%, rgba(20, 17, 13, .5) 100%);
 }
-/* the side the words stand on is black: only this world's own section of the wall shows, at the far side. (The picture holds the
-   neighbouring sections too; they are masked out, so no other world shows through behind the words.) */
-@media (min-width: 701px) {
+/* the side the words stand on is black: only this world's own section of the wall shows, at the far side, coming out of the dark
+   over a long ramp. Where the ramp starts follows the words, not the window: it begins just short of where the text column ends
+   (--edge), and never left of this world's own section (54% of the picture), so every width gets the same picture: words on black,
+   then the wall. (The picture also holds the neighbouring sections; they stay masked out.) */
+@media (min-width: 961px) {
   .m-wall { background: #100d0a; }
-  .m-wall img { -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 53%, rgba(0, 0, 0, .55) 60%, #000 70%); mask-image: linear-gradient(90deg, transparent 0, transparent 53%, rgba(0, 0, 0, .55) 60%, #000 70%); }
+  .m-wall img {
+    --edge: calc(clamp(28px, 4vw, 70px) + min(60vw, 920px) + 1.6vw);
+    --s: max(54%, calc(var(--edge) - 4vw)); --r: calc(98% - var(--s));
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent var(--s), rgba(0, 0, 0, .1) calc(var(--s) + var(--r) * .2), rgba(0, 0, 0, .3) calc(var(--s) + var(--r) * .4), rgba(0, 0, 0, .58) calc(var(--s) + var(--r) * .6), rgba(0, 0, 0, .84) calc(var(--s) + var(--r) * .8), #000 calc(var(--s) + var(--r)));
+    mask-image: linear-gradient(90deg, transparent 0, transparent var(--s), rgba(0, 0, 0, .1) calc(var(--s) + var(--r) * .2), rgba(0, 0, 0, .3) calc(var(--s) + var(--r) * .4), rgba(0, 0, 0, .58) calc(var(--s) + var(--r) * .6), rgba(0, 0, 0, .84) calc(var(--s) + var(--r) * .8), #000 calc(var(--s) + var(--r)));
+  }
 }
 /* a pool of shade behind the numeral */
 .m-wall::after {
