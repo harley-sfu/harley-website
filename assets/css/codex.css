@@ -61,7 +61,7 @@
 .opener::after { content: ''; position: absolute; left: 0; right: 0; z-index: 3; background: var(--gold); pointer-events: none; }
 .opener::after { bottom: 0; height: 22px; -webkit-mask: var(--flame) 0 0 / 26px 22px repeat-x; mask: var(--flame) 0 0 / 26px 22px repeat-x; }
 .mural { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.opener-inner { position: relative; z-index: 2; max-width: min(56vw, 860px); }
+.opener-inner { position: relative; z-index: 2; max-width: min(72vw, 1080px); }   /* the mural is a backdrop now, so the words can have the room */
 .opener .overline { color: var(--gold); font-size: clamp(19px, 1.6vw, 24px); margin-bottom: 18px; }
 .opener h2 { margin: 0 0 26px; font: 400 clamp(40px, 5.2vw, 88px)/1 var(--serif); letter-spacing: -.005em; text-wrap: balance; text-shadow: 0 2px 30px #14110d, 0 0 6px #14110d; }
 .opener .big-number { margin: 0 0 18px; display: flex; align-items: baseline; gap: .3em; font: 600 clamp(44px, 7vw, 108px)/1 var(--num); font-feature-settings: "lnum"; text-shadow: 0 2px 30px #14110d; }
