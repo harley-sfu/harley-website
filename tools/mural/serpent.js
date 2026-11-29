@@ -3,9 +3,9 @@
 // never see all of it, and never its tail. Its body passes through the picture again and again, near and far:
 // a far coil, thin, crosses the top of the wall and runs off into the dark behind the words; a nearer one humps
 // out of the fire at the left, dives back under it and rises again as an arch behind the two small spear-carriers,
-// who come up to its belly; the length that bears the head comes up out of an S-bend from the top of the wall,
-// the neck thinning into the back of the skull, the head low at the left of the lit wall and looking at the
-// words; and nearest of all, a stretch so thick that only part of it fits, rolls in at the right edge and down
+// who come up to its belly; the length that bears the head comes down from the top of the wall in a loose S and
+// runs on, hardly narrowing, into the back of the skull (skull and neck one silhouette), the head low at the left
+// of the lit wall and looking at the words; and nearest of all, a stretch so thick that only part of it fits, rolls in at the right edge and down
 // out of the bottom. Each pass is a different width, as near or far; a nearer pass lies over a farther one the way
 // the Urnes carvers lay one strand over another, with a gap of wall either side and the strand underneath
 // stopping short, its cut ends lined. The skull is the beasts' of the three worlds (horned and crested, the mouth
@@ -20,12 +20,12 @@
 // neck); w: its width along the line, as [at the start, at the end] or a function of the distance along it (0..1);
 // pale: how far its wash goes toward the wall; pen: the weight of its line
 const SERP_PASSES = [
-  { name: 'far', K: [[1180, 60], [1000, 120], [850, 190], [640, 250], [420, 330], [180, 420], [-420, 560]], w: [46, 40], pale: .42, pen: .75 },
-  { name: 'dive', K: [[-440, 980], [-200, 820], [-40, 760], [120, 760], [262, 860], [322, 1010], [306, 1420]], w: [52, 60], pale: .3, pen: .85 },
-  { name: 'arch', K: [[380, 1440], [402, 1200], [505, 1085], [660, 1072], [772, 1160], [812, 1440]], w: [100, 100], pale: .16, pen: .95 },
-  { name: 'head', K: [[650, 948], [760, 920], [850, 820], [840, 690], [740, 600], [690, 480], [740, 350], [840, 250], [890, 110], [880, -120]],
-    w: u => 156 * (u < .38 ? lerp(.4, 1, Math.sin(Math.PI / 2 * u / .38)) : 1), pale: 0, pen: 1, head: true },
-  { name: 'near', K: [[1280, 440], [1050, 610], [935, 810], [950, 1000], [1040, 1170], [1100, 1460]], w: [300, 300], pale: 0, pen: 1.25, deep: .16 }
+  { name: 'far', K: [[1180, 60], [1000, 120], [850, 190], [640, 250], [420, 330], [180, 420], [-420, 560]], w: [72, 64], pale: .4, pen: .8 },
+  { name: 'dive', K: [[-440, 980], [-200, 820], [-40, 760], [120, 760], [262, 860], [322, 1010], [306, 1440]], w: [96, 102], pale: .28, pen: .9 },
+  { name: 'arch', K: [[500, 1460], [514, 1232], [612, 1138], [748, 1128], [846, 1204], [872, 1460]], w: [124, 124], pale: .14, pen: .95 },
+  { name: 'head', K: [[650, 952], [740, 945], [802, 885], [812, 780], [752, 676], [694, 566], [702, 446], [772, 346], [850, 246], [890, 110], [880, -120]],
+    w: u => 156 * (u < .5 ? lerp(.8, 1, Math.sin(Math.PI / 2 * u / .5)) : 1), pale: 0, pen: 1, head: true },
+  { name: 'near', K: [[1320, 420], [1140, 600], [1075, 800], [1060, 990], [1000, 1170], [950, 1480]], w: [300, 300], pale: 0, pen: 1.25, deep: .16 }
 ];
 const SERP = { gap: 16 };
 
@@ -58,7 +58,7 @@ function washSheet() {
   ctx = keep;
   return c;
 }
-function bandFill(B, sheet, p) {
+function bandFill(B, sheet, p) {   // (the pass's edges are drawn first and the fill laid over their inner half, as mass() does)
   const path = new Path2D(), K = bandPath(B, 0, B.P.length - 1);
   path.moveTo(K[0][0], K[0][1]); K.forEach(q => path.lineTo(q[0], q[1])); path.closePath();
   ctx.save(); ctx.clip(path);
@@ -76,9 +76,9 @@ function bandEdge(B, Q, lw, ph) {
   }
 }
 // leaf slits along a pass: length and width go with the band's, and so does the spacing
-function bandSlits(B, seed) {
+function bandSlits(B, seed, from = 0) {
   const n = B.P.length, at = s => { let i = 1; while (i < n - 1 && B.S[i] < s) i++; return i; }, slits = [];
-  for (let s = B.half[0] * 1.6, k = 0; s < B.T; k++) {
+  for (let s = Math.max(from, B.half[0] * 1.6), k = 0; s < B.T; k++) {
     const h = B.half[at(s)], len = h * 1.7, j0 = at(s - len / 2), j1 = at(s + len / 2);
     if (j1 >= n - 1) break;
     slits.push(leaf(seed + k, [B.P[j0], B.P[at(s - len / 6)], B.P[at(s + len / 6)], B.P[j1]], h * .34));
@@ -89,24 +89,31 @@ function bandSlits(B, seed) {
 
 function serpentBody() {
   layer(() => {
-    const sheet = washSheet();
+    const sheet = washSheet(), fromSheet = path => { ctx.save(); ctx.clip(path); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sheet, 0, 0); ctx.restore(); };
     SERP_PASSES.forEach((p, k) => {
       const seed = 2600 + k * 97, B = serpentBand(p, seed), n = B.P.length;
       // a nearer pass first cuts a gap of wall round itself in what lies behind it: the farther strand stops short
       // of it either side, its cut ends lined
       if (k) cut(pen(seed + 5, 3).P(bandPath(B, 0, n - 1, SERP.gap * p.pen), true));
-      bandFill(B, sheet, p);
-      bandEdge(B, B.L, LW * 2 * p.pen, .3 + k); bandEdge(B, B.R, LW * 2 * p.pen, 1.9 + k);
-      cut(bandSlits(B, seed + 20), { w: CUT_W * p.pen });
+      // the head leads: the neck runs into the back of the skull along the way it looks. Skull and neck are one
+      // silhouette, as the mural draws a beast: both outlined first, then both filled from the same wash, so no line
+      // falls where they meet
+      let head = null;
       if (p.head) {
-        // the head leads: the neck arrives at the back of the skull along the way it looks, and the head is laid
-        // over the end of the neck, so its own contour closes it off
         const P0 = B.P[0], P1 = B.P[14], ang = Math.atan2(P0[1] - P1[1], P0[0] - P1[0]), left = Math.cos(ang) < 0;
         const hk = 1.25, hx = P0[0] + Math.cos(ang) * 70 * hk, hy = P0[1] + Math.sin(ang) * 70 * hk;
-        const head = beastHead(2620, headAt(hx, hy, hk, hk * .96, left ? ang - Math.PI : ang, left), hk);
-        mass(head.pens, DARK, LW, { sw: 40, ang: -1 });
-        head.cuts.forEach((c, i) => cut(c, i ? { w: LD * .7 } : {}));   // the mouth, then the eye (a lighter line, so it stays an eye)
+        const T = headAt(hx, hy, hk, hk * .96, left ? ang - Math.PI : ang, left);
+        head = beastHead(2620, T, hk);
+        // the throat: the back of the skull is shorter than the neck is wide, so a taper from the skull's full
+        // height down to the neck's width joins them, with no notch of wall under the jaw
+        head.pens.push(tubePen(2690, [T(-10, 6), B.P[0], B.P[12]], [158, B.half[0] * 2 + 16, B.half[12] * 2], [1, 1]));
+        head.pens.forEach(pn => press(pn, LW * 2));
       }
+      bandEdge(B, B.L, LW * 2 * p.pen, .3 + k); bandEdge(B, B.R, LW * 2 * p.pen, 1.9 + k);
+      bandFill(B, sheet, p);
+      if (head) { const u = new Path2D(); head.pens.forEach(pn => u.addPath(inkPath(pn, pn.seed * 101, INK.amp, INK.drift))); fromSheet(u); }
+      cut(bandSlits(B, seed + 20, p.head ? 300 : 0), { w: CUT_W * p.pen });   // none on the neck behind the skull
+      if (head) head.cuts.forEach((c, i) => cut(c, i ? { w: LD * .7 } : {}));   // the mouth, then the eye (a lighter line, so it stays an eye)
     });
   });
 }
@@ -118,8 +125,8 @@ function serpentSky() {
 }
 function serpentFolk() {
   // two small ones on the foot of the wall, under the arch of it, spears up at the head
-  warrior(560, 1232, 118, 2840, { dir: 1, helm: 'horns', weapon: 'spear', shield: 'dots', tone: MID });
-  warrior(470, 1236, 104, 2860, { dir: 1, helm: 'plume', weapon: 'trident', tone: LITE });
+  warrior(726, 1232, 118, 2840, { dir: -1, helm: 'horns', weapon: 'spear', shield: 'dots', tone: MID });
+  warrior(640, 1236, 104, 2860, { dir: -1, helm: 'plume', weapon: 'trident', tone: LITE });
 }
 function castSerpent() { serpentSky(); serpentBody(); serpentFolk(); }
 section('serpent', { seed: 14, cast: castSerpent, solo: serpentBody });
