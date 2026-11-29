@@ -257,3 +257,26 @@ b, strong { font-weight: 600; }
 }
 @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 360px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* ---- the book drawn live (book3d.js). The page-element book above stays as the fallback and as the place the book stands. ---- */
+.hero { position: relative; }
+.book-stage { position: absolute; top: 0; z-index: 3; pointer-events: none; }
+.book3d { position: absolute; left: 0; top: 0; pointer-events: none; }
+.rings-figure.is-3d { perspective: none; }
+.rings-figure.is-3d .book { visibility: hidden; transform: none !important; }
+.on-cover, .on-leaf { position: absolute; left: 0; top: 0; width: 400px; height: 600px; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.on-cover[hidden], .on-leaf[hidden] { display: none; }
+.on-cover .book-face { position: absolute; inset: 0; background: none; box-shadow: none; transform: none; border-radius: 0; backface-visibility: visible; -webkit-backface-visibility: visible; }
+.on-cover .cover-art { display: none; }
+/* the medallion is a roundel of the same leather, burnished dark inside the brass band so the rings read on it: deep umber with
+   the grain still showing, never black, and the rings tooled into it (gold leaf for the gold sets, pale blind lines for the others) */
+.on-cover .cover-medal {
+  width: 66.4%; aspect-ratio: 1; border-radius: 50%; pointer-events: auto;
+  background: radial-gradient(circle at 36% 30%, rgba(120, 78, 40, .22), transparent 55%), radial-gradient(circle, rgba(38, 24, 11, .93) 0 62%, rgba(26, 15, 6, .96) 100%), url(../models/cover.webp) 50% 48% / 150% auto;
+  --paper: #2e1d0e; --bg: #2e1d0e; --ink: #f3e4bd; --ink-2: #e6d2a4; --ink-3: #cdb690; --rule: rgba(214, 184, 128, .26); --rule-2: rgba(214, 184, 128, .16); --J: #f0c45a; --gold: #f0c45a;
+  box-shadow: inset 0 0 0 1px rgba(14, 7, 2, .9), inset 6px 10px 18px rgba(8, 4, 1, .6), inset -2px -3px 7px rgba(255, 226, 170, .1);
+  color: var(--ink);
+}
+.on-cover .seal { background: none; box-shadow: none; pointer-events: auto; color: #f6e7bd; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); font-size: 11px; }
+.on-cover .seal:hover, .on-cover .seal:focus-visible { transform: translate(-50%, -50%) scale(1.25); box-shadow: 0 0 0 2px var(--gold), 0 0 14px 2px rgba(226, 179, 65, .55); }
+.on-leaf { display: grid; place-items: center; }

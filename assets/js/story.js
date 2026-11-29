@@ -94,12 +94,15 @@
     if (!wrap || !hero || !book || !inbook) return;
     var text = hero.querySelector('.hero-text'), cap = hero.querySelector('figcaption'), fig = hero.querySelector('.rings-figure'), leafTitle = hero.querySelector('.book-leaf-title');
     var pinned = false, geo = null, queued = false;
+    function live() { return !!(U.book3d && U.book3d.ready); }
     function measure() {
       pinned = desktop.matches && !reduceMotion;
       wrap.classList.toggle('opens', pinned);
       if (!pinned) {
         book.style.transform = ''; front.style.transform = ''; text.style.opacity = ''; text.style.transform = ''; text.style.pointerEvents = '';
-        if (cap) cap.style.opacity = ''; if (leafTitle) leafTitle.style.opacity = ''; root.style.setProperty('--flood', 0); geo = null; return;
+        if (cap) cap.style.opacity = ''; if (leafTitle) leafTitle.style.opacity = ''; root.style.setProperty('--flood', 0); geo = null;
+        if (live()) U.book3d.pose({ x: 0, y: 0, s: 1, turn: 0, open: 0 });
+        return;
       }
       var hr = hero.getBoundingClientRect(), fr = fig.getBoundingClientRect(), bar = parseFloat(getComputedStyle(root).getPropertyValue('--bar')) || 58;
       var bw = book.offsetWidth, bh = book.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
@@ -114,8 +117,13 @@
         var a = ease(p / 0.3), b = ease((p - 0.26) / 0.4), c = ease((p - 0.68) / 0.3);
         flood = clamp((p - 0.94) / 0.06);
         var x = geo.tx * a + geo.bw * 0.5 * b * (1 - c), y = geo.ty * a, s = 1 + (geo.S - 1) * c * c;
-        book.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ') rotateY(' + (-21 * (1 - a)).toFixed(2) + 'deg) rotateX(' + (4 * (1 - a)).toFixed(2) + 'deg)';
-        front.style.transform = 'rotateY(' + (-166 * b).toFixed(2) + 'deg)';
+        if (live()) {          // book3d.js is drawing the book: hand it the pose
+          book.style.transform = ''; front.style.transform = '';
+          U.book3d.pose({ x: x, y: y, s: s, turn: a, open: b });
+        } else {
+          book.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ') rotateY(' + (-21 * (1 - a)).toFixed(2) + 'deg) rotateX(' + (4 * (1 - a)).toFixed(2) + 'deg)';
+          front.style.transform = 'rotateY(' + (-166 * b).toFixed(2) + 'deg)';
+        }
         var fade = 1 - clamp(p / 0.2);
         text.style.opacity = fade.toFixed(3); text.style.transform = 'translate3d(' + (-50 * (1 - fade)).toFixed(1) + 'px,0,0)'; text.style.pointerEvents = fade < 0.4 ? 'none' : '';
         if (cap) cap.style.opacity = fade.toFixed(3);
@@ -134,6 +142,7 @@
     var openers = Array.prototype.slice.call(document.querySelectorAll('.opener'));
     function onScroll() { if (!queued) { queued = true; requestAnimationFrame(apply); } }
     function relayout() { book.style.transform = ''; measure(); apply(); }
+    U.bookRelayout = relayout;
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', relayout);
     if (desktop.addEventListener) desktop.addEventListener('change', relayout);
