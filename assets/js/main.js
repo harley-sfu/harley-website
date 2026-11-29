@@ -278,6 +278,16 @@
     }
   }
   window.addEventListener('hashchange', route);
+  // A refresh opens the book at its cover. Picking a set writes #set=… into the address so it can be shared, but on a reload that
+  // link is dropped and the page starts at the top, instead of racing back down to where the reader was. A link someone follows
+  // (a fresh visit) still opens its set.
+  var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  var reloaded = nav ? nav.type === 'reload' : !!(window.performance && performance.navigation && performance.navigation.type === 1);
+  if (reloaded) {
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+    if (location.hash && history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    window.scrollTo(0, 0);
+  }
   // the section scripts load after this file and register their hooks first
   window.addEventListener('DOMContentLoaded', function () { if (/^#(set|model)=/.test(location.hash)) route(); });
 
