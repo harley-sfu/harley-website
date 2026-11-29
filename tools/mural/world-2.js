@@ -1,95 +1,121 @@
 "use strict";
-// The second world: the middle of the wall. The great tree, its boughs fanned out and hung with leaves; a dark
-// beast hanging down out of the top of the wall into its crown; a giant pointing up at it; longships under striped
-// sails; and the moon.
+// The second world: the middle of the wall. The great tree, its boughs fanned out and hung with leaves; the beast
+// hanging down into its crown from the top of the wall; to the left a rider, a striped giant and ships under sail
+// either side of the trunk; to the right the moon, a ship of oars, a bolt, the hill of rings with its tower, and a
+// row of people and their beasts along the ground.
 
 const TREE2 = [
-  [[1930, 770], [1810, 652], [1650, 610], [1500, 646]],
-  [[1934, 760], [1830, 582], [1690, 454], [1560, 416]],
-  [[1944, 750], [1905, 562], [1810, 404], [1716, 322]],
-  [[1956, 748], [1986, 620], [1970, 520], [1926, 452]],
-  [[1966, 752], [2050, 640], [2130, 590], [2206, 596]],
-  [[1972, 764], [2096, 712], [2230, 716], [2336, 772]],
+  [[512, 705], [440, 610], [350, 530], [282, 468]], [[518, 700], [476, 570], [420, 450], [340, 352]], [[526, 696], [508, 560], [474, 420], [432, 318]],
+  [[534, 694], [542, 560], [548, 440], [566, 350]], [[542, 698], [588, 580], [630, 490], [652, 440]], [[548, 702], [620, 620], [690, 580], [756, 548]],
+  [[552, 708], [640, 676], [704, 656], [748, 614]],
 ];
+const TWIG2 = [[[340, 352], [300, 260], [282, 170], [262, 104]], [[432, 318], [404, 230], [352, 170], [338, 104]], [[282, 468], [240, 430], [232, 380], [250, 330]], [[566, 350], [584, 300], [612, 280], [636, 290]]];
 
 function tree2() {
-  // leaves: outlined ovals set in pairs along every bough, a few of them washed
-  TREE2.forEach((K, b) => {
+  const all = TREE2.map(K => [K, [30, 22, 14, 5]]).concat(TWIG2.map(K => [K, [13, 10, 6, 3]]));
+  // leaves: outlined ovals in pairs along every bough and twig
+  all.forEach(([K, ws], b) => {
     const P = pen(1300 + b, 3).S(K).subs[0].p, S = cumLen(P), N = normals(P), T = S[S.length - 1], R = mulberry(1310 + b);
     let k = 0;
-    for (let s = T * .2; s < T - 24; s += 58, k++) {
+    for (let s = T * (b < TREE2.length ? .24 : .1); s < T - 6; s += 38, k++) {
       let i = 1; while (i < P.length - 1 && S[i] < s) i++;
-      const [nx, ny, tx, ty] = N[i], u = clamp(s / T), wb = lerp(46, 10, u) / 2;
+      const [nx, ny, tx, ty] = N[i], wb = lerp(ws[0], ws[3], s / T) / 2;
       for (const side of [-1, 1]) {
-        if (side && (k + (side > 0 ? 1 : 0)) % 4 === 3) continue;
-        const off = side ? wb + 26 + R() * 8 : 0, lx = P[i][0] + nx * side * off + tx * (side ? R() * 16 : 22), ly = P[i][1] + ny * side * off + ty * (side ? R() * 16 : 22);
-        const ang = Math.atan2(ty, tx) + side * (.75 + R() * .3);
-        const leaf = pen(1320 + b * 40 + k * 2 + (side > 0 ? 1 : 0), 2).O(lx, ly, 25 + R() * 6, 13 + R() * 3, .07, ang);
-        inkShape(leaf, (k + b + (side > 0 ? 1 : 0)) % 3 === 0 ? LITE : WHITE, 4.5, { streak: false, double: false });
+        if ((k + (side > 0 ? 1 : 0)) % 5 === 4) continue;
+        const off = wb + 15 + R() * 6, lx = P[i][0] + nx * side * off + tx * R() * 12, ly = P[i][1] + ny * side * off + ty * R() * 12;
+        disc(1320 + b * 60 + k * 2 + (side > 0 ? 1 : 0), lx, ly, 15 + R() * 4, (k + b + (side > 0 ? 1 : 0)) % 3 === 0 ? LITE : WHITE, LF, { ry: .56, rot: Math.atan2(ty, tx) + side * (.8 + R() * .3), col: INK2 });
       }
     }
-  });
-  // one leaf at the tip of every bough
-  TREE2.forEach((K, b) => {
     const [x1, y1] = K[3], [x0, y0] = K[2], a = Math.atan2(y1 - y0, x1 - x0);
-    inkShape(pen(1540 + b, 2).O(x1 + Math.cos(a) * 24, y1 + Math.sin(a) * 24, 27, 14, .07, a), b % 2 ? LITE : WHITE, 4.5, { streak: false, double: false });
+    disc(1300 + b * 60 + 59, x1 + Math.cos(a) * 14, y1 + Math.sin(a) * 14, 16, b % 2 ? LITE : WHITE, LF, { ry: .56, rot: a, col: INK2 });
   });
-  // boughs: bare tapering limbs
-  TREE2.forEach((K, b) => inkShape(tubePen(1560 + b, K, [46, 34, 22, 9], [0, 1]), WHITE, 6.5, { streak: false }));
-  // the trunk, flaring into roots under the fire
-  const trunk = pen(1570, 3).S([[1770, 1360, 1], [1848, 1210], [1890, 1010], [1910, 830], [1912, 740, 1], [1990, 738, 1], [1996, 830], [2022, 1010], [2068, 1210], [2150, 1360, 1]], true);
-  halo(trunk, 6, LITE);
-  const tp = inkFill(trunk, WHITE, { streak: false });
-  ctx.save(); ctx.clip(tp);
-  [[[1880, 1300], [1916, 1080], [1930, 900], [1928, 760]], [[1946, 1320], [1954, 1100], [1952, 920], [1950, 780]], [[2040, 1300], [2000, 1090], [1978, 910], [1974, 770]],
-   [[1830, 1330], [1874, 1180], [1896, 1060]], [[2096, 1330], [2046, 1180], [2024, 1070]]].forEach((G, k) => inkLine(pen(1575 + k, 4).S(G), 4, hex(PAL.ink, .78), { double: false }));
+  // twigs, then the boughs and the trunk as one heavy outline
+  TWIG2.forEach((K, b) => shape(1900 + b, taper(1900 + b, K, [13, 10, 6, 3]), WHITE, LD, { streak: false }));
+  const pens = TREE2.map((K, b) => taper(1560 + b, K, [30, 22, 14, 5]));
+  pens.push(pen(1570, 3).S([[440, 1300, 1], [468, 1100], [492, 900], [506, 760], [508, 700, 1], [556, 698, 1], [560, 760], [578, 900], [606, 1100], [640, 1300, 1]], true));
+  mass(pens, WHITE, LW + .6, { streak: false });
+  const tr = pens[pens.length - 1];
+  ctx.save(); ctx.clip(inkPath(tr, tr.seed * 101, INK.amp, INK.drift));
+  wash(pen(1571, 3).S([[540, 700, 1], [560, 760], [578, 900], [606, 1100], [640, 1300, 1], [560, 1300, 1], [548, 1000]], true), LITE, { sw: 14, ang: 1.5 });
+  [[[474, 1260], [498, 1040], [516, 860], [520, 740]], [[520, 1280], [530, 1060], [532, 880], [532, 760]], [[590, 1260], [566, 1050], [552, 880], [548, 750]], [[454, 1290], [478, 1150]], [[612, 1290], [590, 1160]]]
+    .forEach((G, k) => line(1575 + k, G, LF, INK2));
   ctx.restore();
-  inkLine(trunk, 8);
 }
 
 function beast2() {
-  // it hangs down out of the top of the wall like a curtain, scored with pale slits, and swings its head out
-  // over the crown of the tree
-  const mass = pen(1610, 3).S([[1540, -300, 1], [1550, 60], [1576, 204], [1650, 268], [1722, 214], [1766, 104], [1812, 196], [1884, 292], [2000, 324], [2076, 392, 1], [2150, 330], [2136, 236], [2096, 150], [2090, 20], [2110, -300, 1]], true);
-  halo(mass, 7, LITE);
-  const bp = inkFill(mass, DARK, { sw: 46, ang: 1.2 });
-  ctx.save(); ctx.clip(bp);
-  [[1606, 176, 2], [1672, 200, -4], [1862, 226, 8], [1936, 250, 6], [2012, 226, 6]].forEach(([x, y1, lean], k) => {
-    inkTaper(pen(1620 + k, 4).S([[x - lean, 30], [x, (30 + y1) / 2], [x + lean, y1]]), 26, 26, WHITE, { belly: true, amp: 1.4 });
+  layer(() => {
+    const pens = [];
+    // one slab let down from the top of the wall: a lobe drooping at the left, a shallow notch, and at the right
+    // the neck curving down and round to a long head held level
+    pens.push(pen(1600, 3).S([[372, -150, 1], [366, 180], [380, 268], [420, 306], [470, 300], [520, 258], [570, 216], [630, 186], [700, 172], [724, -150, 1]], true));
+    pens.push(pen(1601, 3).S([[690, -150, 1], [690, 168], [668, 200], [650, 250], [636, 300], [642, 352], [700, 332], [770, 292], [820, 250], [850, 200], [856, -150, 1]], true));
+    const head = beastHead(1620, headAt(712, 356, 1.12, .78, .02), .95, { horns: false, crest: false });
+    head.pens.forEach(p => pens.push(p));
+    // horns: two crescents swept back into the notch
+    pens.push(taper(1612, [[642, 310], [618, 278], [612, 242], [626, 208]], [22, 18, 10, 2]));
+    pens.push(taper(1613, [[664, 300], [644, 266], [642, 232], [654, 204]], [20, 16, 9, 2]));
+    mass(pens, DARK, LW, { sw: 40, ang: 1.3 });
+    [[410, 60, 190], [444, 74, 206], [478, 60, 180], [712, 60, 176], [746, 70, 196], [780, 60, 186], [814, 70, 170]].forEach(([x, y0, y1], k) => cut(leaf(1630 + k, [[x - 2, y0], [x + 3, (y0 + y1) / 2 - 20], [x + 2, (y0 + y1) / 2 + 20], [x - 1, y1]], 14), LF));
+    head.cuts.forEach((c, i) => cut(c, i ? 0 : LF));
   });
-  ctx.restore();
-  inkLine(mass, 8);
-  beastHead(2120, 392, .56, .9, 1640);
 }
 
 function moon2() {
-  const x = 2318, y = 186, r = 92;
-  const disc = pen(1700, 3).O(x, y, r, r * .98, .02);
-  halo(disc, 8, LITE);
-  inkShape(disc, OCHRE_HI, 10, { sw: 26, alpha: [.06, .1, .15] });
-  [[-34, -30, 24], [30, 22, 17], [-18, 44, 11], [44, -40, 9]].forEach(([dx, dy, cr], k) => inkLine(pen(1701 + k, 2).O(x + dx, y + dy, cr, cr * .94, .08), 4.5, hex(PAL.ink, .85), { double: false }));
-  inkShape(pen(1706, 2).O(x - 34, y - 30, 8, 8, .1), PAL.ink, 0, { streak: false });
+  const x = 918, y = 196, r = 62;
+  disc(1700, x, y, r, GLOW, LW + 1);
+  [[-24, -22, 18], [22, 16, 13], [-12, 34, 8], [32, -30, 7]].forEach(([dx, dy, cr], k) => press(pen(1701 + k, 2).O(x + dx, y + dy, cr, cr * .94, .08), LF, INK2));
+  disc(1706, x - 24, y - 22, 5, PAL.ink, 0);
 }
 
-const POINTER = { seed: 12, helm: 'bull', beard: 'braid', hair: MID, body: DARK, legs: MID, legPat: 'stripe', bands: [['zig', -300, 38]], nose: 'hook', cape: 'cloak', capeTone: LITE, shield: LITE };
+function left2() {
+  // the rider with a raised sword
+  quad(236, 322, .95, 1720, { tone: WHITE });
+  warrior(230, 296, 96, 1730, { helm: 'horns', weapon: 'sword', tone: MID });
+  // the striped giant, fist up
+  place(150, 606, .4, 1, () => giantStand(HELMED, { spear: false, hand: [150, -470], elbow: [140, -330], handKind: 'fist', shield: false, jaw: 14 }), 1.05);
+  star(96, 250, 20, 61); star(330, 410, 18, 62, { n: 10 }); star(410, 722, 20, 63);
+  ship(318, 696, .44, 1, 2400, { billow: .6, lw: 1 });
+  ship(292, 894, .5, -1, 2440, { billow: .5, lw: .9 });
+  ship(170, 1088, .4, 1, 2480, { billow: .4, lw: 1.1 });
+}
 
-function world2() {
-  plaster(12);
-  star(1404, 380, 40, 51); star(1560, 250, 30, 52);
-  insetOn();
+function right2() {
+  // the ship of oars: a fan of rings, its oars let down
+  const cx = 884, cy = 446;
+  for (let k = 0; k < 4; k++) { const x = cx - 44 + k * 28; seg(1750 + k, x, cy - 4, x - 12, cy + 58, LD); shape(1754 + k, [[x - 20, cy + 54, 1], [x - 6, cy + 56, 1], [x - 9, cy + 72, 1], [x - 23, cy + 70, 1]], WHITE, LF, { streak: false }); }
+  const fan = shape(1760, [[cx - 68, cy, 1], [cx - 62, cy - 40], [cx - 34, cy - 68], [cx, cy - 78], [cx + 34, cy - 68], [cx + 62, cy - 40], [cx + 68, cy, 1]], LITE, LD, { sw: 12 });
+  ctx.save(); ctx.clip(inkPath(fan, 1760 * 101)); for (const r of [20, 38, 56]) press(pen(1761 + r, 2).O(cx, cy, r, r, .03), LF, PAL.ink); ctx.restore();
+  // the bolt
+  const Z = [[858, 512], [820, 566], [856, 606], [812, 664], [850, 706], [806, 772], [828, 826]];
+  for (const d of [0, 9]) press(pen(1770 + d, 3).S(Z.map(([x, y]) => [x + d, y + d * .3, 1])), LD);
+  // the crowned one standing in the prow
+  shape(1780, [[684, 640, 1], [700, 690], [740, 716], [796, 718], [822, 690, 1], [790, 700], [744, 698], [710, 676]], LITE, LD, { streak: false });
+  seg(1781, 720, 690, 700, 746, LD); seg(1782, 752, 704, 736, 760, LD);
+  shape(1783, [[742, 694, 1], [760, 612, 1], [778, 694, 1]], DARK, LD, { streak: false });
+  disc(1784, 760, 602, 9, WHITE, LF); shape(1785, [[751, 596, 1], [750, 580, 1], [756, 588, 1], [760, 576, 1], [764, 588, 1], [770, 580, 1], [769, 596, 1]], WHITE, LF, { streak: false });
+  // the hill of rings, its tower and ladder, and the ones going up
+  const hill = shape(1790, [[690, 1122, 1], [700, 960], [740, 842], [810, 772], [880, 762], [940, 802], [972, 900], [980, 1122, 1]], MID, LW, { sw: 26 });
+  ctx.save(); ctx.clip(inkPath(hill, 1790 * 101, INK.amp, INK.drift));
+  for (let k = 0; k < 6; k++) { const r = 26 + k * 27; press(pen(1791 + k, 3).O(828, 962, r, r * .94, .03), k % 2 ? LW : LD, WHITE); }
+  ctx.restore();
+  disc(1798, 828, 962, 9, DARK, LF);
+  shape(1800, [[878, 806, 1], [916, 796, 1], [924, 944, 1], [888, 952, 1]], WHITE, LD, { streak: false });
+  for (let k = 0; k < 6; k++) disc(1801 + k, 892 + (k % 2) * 16 + Math.floor(k / 2) * 2, 826 + Math.floor(k / 2) * 40, 4, DARK, 0);
+  [[712, 952], [736, 884], [770, 824]].forEach(([x, y], k) => folk(x, y, .36, 1810 + k * 8, { arms: 'fwd', tone: k % 2 ? WHITE : LITE }));
+  folk(934, 1012, .5, 1840, { wings: true, tone: WHITE });
+  // along the ground: people and their beasts
+  seg(1850, 690, 1124, 964, 1122, LD);
+  quad(730, 1122, .5, 1852); quad(802, 1122, .5, 1858, { tone: LITE });
+  [862, 896, 930].forEach((x, k) => folk(x, 1122, .42, 1864 + k * 8, { tone: [MID, WHITE, LITE][k] }));
+  star(948, 540, 20, 64); star(690, 760, 16, 65, { n: 9 });
+}
+
+function solo2() { beast2(); }
+function cast2() {
+  moon2();
   tree2();
   beast2();
-  moon2();
-  insetOff();
-  footBand(900);
-  insetOn();
-  // the giant, a hand flung up at the thing in the tree
-  place(1630, 1204, .78, 1, () => giantStand(POINTER, { spear: false, hand: [246, -418], elbow: [150, -306], handKind: 'point', handAng: -.86, shieldKind: 'cross', shield: [166, -190, 92], jaw: 16 }), 1.25);
-  // longships: one out on its own patch of sea beside the trunk, two in the fire
-  ship(2212, 1010, .5, -1, 2400, { billow: .6 });
-  muralSea(2096, 2330, 1040, 3, { rows: 1, body: false, wl: 64, seed: 2440 });
-  ship(1420, 1272, .46, 1, 2480, { billow: .5 });
-  ship(2276, 1280, .44, -1, 2560, { billow: .4 });
-  ship(1010, 1270, .4, 1, 2640, { billow: .5 });
-  insetOff();
+  left2();
+  right2();
 }
+function late2() { ship(258, 1196, .34, -1, 2520, { billow: .5, lw: 1.2 }); }

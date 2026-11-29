@@ -3,6 +3,7 @@
 //   node render.mjs            all three, to ../../assets/img/mural/world-N.webp
 //   node render.mjs 1          one section
 //   node render.mjs 1 --png /some/dir    also a PNG proof (for looking at, not for shipping)
+//   node render.mjs 1 --solo --png /some/dir   the beast alone, as a PNG proof only
 //
 // Needs playwright-core and Chrome. Point NODE_PATH at a node_modules that has playwright-core, or run it from a
 // folder that does: NODE_PATH=/path/to/node_modules node render.mjs
@@ -21,7 +22,7 @@ if (!chromium) { console.error('playwright-core not found: set NODE_PATH to a no
 
 const args = process.argv.slice(2), pngAt = args.indexOf('--png');
 const pngDir = pngAt >= 0 ? args[pngAt + 1] : null;
-const worlds = args.filter((a, i) => /^[123]$/.test(a) && i !== pngAt + 1);
+const worlds = args.filter((a, i) => /^[123]$/.test(a) && (pngAt < 0 || i !== pngAt + 1)), solo = args.includes('--solo');
 const out = join(here, '..', '..', 'assets', 'img', 'mural');
 const QUALITY = 0.8;
 mkdirSync(out, { recursive: true });
@@ -31,18 +32,20 @@ for (const w of worlds.length ? worlds : ['1', '2', '3']) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 700 } });
   const errs = [];
   page.on('pageerror', e => errs.push(String(e)));
-  await page.goto(pathToFileURL(join(here, 'studio.html')).href + '?world=' + w);
+  await page.goto(pathToFileURL(join(here, 'studio.html')).href + '?world=' + w + (solo ? '&solo=1' : ''));
   await page.waitForFunction('window.READY === true || window.FAILED', null, { timeout: 60000 });
   const failed = await page.evaluate('window.FAILED || null');
   if (failed || errs.length) { console.error('world', w, 'failed:', failed || errs.join('\n')); process.exitCode = 1; await page.close(); continue; }
-  const b64 = await page.evaluate(q => document.getElementById('c').toDataURL('image/webp', q).split(',')[1], QUALITY);
-  const buf = Buffer.from(b64, 'base64');
-  writeFileSync(join(out, `world-${w}.webp`), buf);
-  console.log(`world-${w}.webp`, Math.round(buf.length / 1024) + ' KB');
+  if (!solo) {
+    const b64 = await page.evaluate(q => document.getElementById('c').toDataURL('image/webp', q).split(',')[1], QUALITY);
+    const buf = Buffer.from(b64, 'base64');
+    writeFileSync(join(out, `world-${w}.webp`), buf);
+    console.log(`world-${w}.webp`, Math.round(buf.length / 1024) + ' KB');
+  }
   if (pngDir) {
     mkdirSync(pngDir, { recursive: true });
     const png = await page.evaluate(() => document.getElementById('c').toDataURL('image/png').split(',')[1]);
-    writeFileSync(join(pngDir, `world-${w}.png`), Buffer.from(png, 'base64'));
+    writeFileSync(join(pngDir, `world-${w}${solo ? '-solo' : ''}.png`), Buffer.from(png, 'base64'));
   }
   await page.close();
 }

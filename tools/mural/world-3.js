@@ -1,112 +1,113 @@
 "use strict";
-// The third world: the right of the wall. A great sea beast lies along the top and breathes a band of flame; under
-// it a city of dark towers with lit windows smokes among its wheels; a hill of rings and a ladder; and on a ledge,
-// in a row, small figures lifting suns over their heads.
+// The third world: the right of the wall. The sea beast lies along the top, its body curling down the edge of the
+// wall, and breathes a band of flame; under it a city of dark towers with lit windows smokes among its wheels;
+// on a ledge a row of small figures lift suns over their heads, more come down the slope and up the post with
+// theirs, and others walk the top of the dark mound.
 
-function seaBeast3() {
-  // the body runs off the right of the wall; a banded strap along it, crossed marks on the hide
-  const body = tubePen(1800, [[2010, 320], [2190, 286], [2360, 330], [2520, 470]], [250, 280, 300, 320], [1, 0]);
-  halo(body, 6, LITE);
-  const bp = inkFill(body, DARK, { sw: 46, ang: .2 });
-  ctx.save(); ctx.clip(bp);
-  const strap = tubePen(1801, [[2060, 262], [2210, 226], [2370, 268], [2500, 380]], [54, 58, 58, 58], [0, 0]);
-  inkShape(strap, LITE, 5, { streak: false, pattern: bb => patChevrons(bb, { pitch: 30, h: 22, gap: 26, lw: 4, seed: 1803 }) });
-  ctx.restore();
-  inkLine(body, 8);
-  [[2150, 372], [2290, 408], [2236, 330]].forEach(([x, y], k) => inkLine(pen(1810 + k, 2).M(x - 16, y - 16).L(x + 16, y + 16).M(x + 16, y - 16).L(x - 16, y + 16), 6, WHITE, { double: false }));
-  breath3();
-  beastHead(1936, 330, -.06, 1.34, 1830, { flip: true });
-}
-
-// the breath: a band of flame blown left into the dark, hooked tongues along both its edges
 function breath3() {
-  const K = [[1800, 398], [1716, 386], [1632, 398], [1552, 388], [1476, 402]], ws = [86, 100, 104, 92, 54];
+  const K = [[338, 336], [280, 328], [196, 338], [118, 330], [66, 342]], ws = [34, 78, 80, 66, 26];
   const P = pen(1820, 3).S(K).subs[0].p, S = cumLen(P), N = normals(P), T = S[S.length - 1];
   let k = 0;
-  for (let s = 26; s < T - 10; s += 46, k++) {
+  for (let s = 18; s < T - 8; s += 36, k++) {
     let i = 1; while (i < P.length - 1 && S[i] < s) i++;
-    const u = s / T, w = lerp(ws[0], ws[4], u) / 2 + 12 * Math.sin(Math.PI * u), tall = k % 2 === 0;
+    const u = s / T, w = lerp(ws[0], ws[4], u) / 2 + 9 * Math.sin(Math.PI * u), tall = k % 2 === 0;
     for (const side of [1, -1]) {
-      ctx.save(); ctx.translate(P[i][0] + N[i][0] * side * (w - 12), P[i][1] + N[i][1] * side * (w - 12));
+      ctx.save(); ctx.translate(P[i][0] + N[i][0] * side * (w - 8), P[i][1] + N[i][1] * side * (w - 8));
       if (side > 0) ctx.scale(-1, 1); else ctx.rotate(Math.PI);
-      inkShape(hookPen(1822 + k * 2 + (side > 0 ? 1 : 0), 0, 6, 46, (tall ? 86 : 62) * (1 - u * .25), 16), WHITE, 5.5, { streak: false });
+      shape(1822 + k * 2 + (side > 0 ? 1 : 0), hookPen(1822 + k, 0, 4, 30, (tall ? 62 : 44) * (1 - u * .3), 10), WHITE, LF, { streak: false });
       ctx.restore();
     }
   }
-  const band = tubePen(1821, K, ws, [0, 1]);
-  inkShape(band, LITE, 6.5, { sw: 24, ang: 0 });
-  inkLine(pen(1819, 4).S([[1776, 398], [1700, 390], [1620, 400], [1548, 392], [1500, 402]]), 4, hex(PAL.ink, .6), { double: false });
+  shape(1821, taper(1821, K, ws), LITE, LD, { sw: 16, ang: 0, streak: true });
+}
+
+function seaBeast3() {
+  layer(() => {
+    const pens = [];
+    // the body: off the back of the head, along the top and down the edge of the wall, tapering to nothing
+    pens.push(tubePen(1800, [[620, 300], [750, 252], [872, 280], [938, 400], [952, 620], [930, 840], [896, 1016]], [180, 226, 220, 190, 158, 116, 40], [1, 0]));
+    // teeth of a wheel along its inner side
+    for (let k = 0; k < 6; k++) { const y = 700 + k * 52, x = 884 - k * 3 + (k > 3 ? (k - 3) * 10 : 0); pens.push(pen(1802 + k, 3).S([[x - 30, y - 12, 1], [x, y - 14, 1], [x, y + 14, 1], [x - 30, y + 12, 1]], true)); }
+    const head = beastHead(1820, headAt(540, 300, 2.3, 1.55, 0, true), 1.7, { horns: false });
+    // two horns swept back off the top of the skull
+    pens.push(taper(1816, [[640, 200], [690, 150], [744, 128], [790, 140]], [44, 34, 20, 3])); pens.push(taper(1817, [[700, 210], [760, 176], [812, 170], [850, 192]], [40, 30, 18, 3]));
+    head.pens.forEach(p => pens.push(p));
+    mass(pens, DARK, LW, { sw: 44, ang: .3 });
+    head.cuts.forEach((c, i) => cut(c, i ? 0 : LF));
+    // crossed marks scored in the hide
+    [[790, 330], [856, 396], [828, 262]].forEach(([x, y], k) => { cut(taper(1840 + k * 2, [[x - 16, y - 16], [x, y], [x + 16, y + 16]], [3, 8, 3])); cut(taper(1841 + k * 2, [[x + 16, y - 16], [x, y], [x - 16, y + 16]], [3, 8, 3])); });
+  });
+  // the banded strap along the upper jaw and the back
+  const strap = shape(1850, tubePen(1850, [[420, 244], [560, 232], [700, 214], [820, 232], [900, 330], [930, 520]], [26, 40, 44, 44, 42, 36], [1, 1]), LITE, LD, { streak: false });
+  ctx.save(); ctx.clip(inkPath(strap, 1850 * 101, INK.amp, INK.drift)); patChevrons(strap.bbox(), { pitch: 22, h: 16, gap: 17, lw: 2.6, seed: 1853 }); ctx.restore();
 }
 
 function tower(x, yb, w, h, lean, seed, cols = 2) {
   const top = w * .84, dx = lean * h;
-  const t = pen(seed, 3).S([[x - w / 2, yb, 1], [x - top / 2 + dx, yb - h, 1], [x + top / 2 + dx, yb - h + 8, 1], [x + w / 2, yb, 1]], true);
-  halo(t, 5, LITE); inkShape(t, DARK, 7, { sw: 34, ang: 1.4 });
-  const rows = Math.floor((h - 70) / 62), R = mulberry(seed + 3), win = pen(seed + 1, 2);
+  shape(seed, [[x - w / 2, yb, 1], [x - top / 2 + dx, yb - h, 1], [x + top / 2 + dx, yb - h + 6, 1], [x + w / 2, yb, 1]], DARK, LD + .6, { sw: 22, ang: 1.4 });
+  const rows = Math.floor((h - 40) / 40), R = mulberry(seed + 3), win = pen(seed + 1, 2);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    if (R() < .16) continue;
-    const u = (r + .8) / (rows + .6), cx = x + dx * u + (c - (cols - 1) / 2) * (w * .6 / cols + 8), cy = yb - h * u, ww = 9, wh = 19;
+    if (R() < .15) continue;
+    const u = (r + .8) / (rows + .6), cx = x + dx * u + (c - (cols - 1) / 2) * (w * .6 / cols + 6), cy = yb - h * u, ww = 5.5, wh = 12;
     win.S([[cx - ww, cy - wh, 1], [cx + ww, cy - wh + 1, 1], [cx + ww - 1, cy + wh, 1], [cx - ww + 1, cy + wh - 1, 1]], true);
   }
-  ctx.fillStyle = WHITE; ctx.fill(inkPath(win, seed + 1, .8, .6));
+  ctx.fillStyle = GLOW; ctx.fill(inkPath(win, seed + 1, .6, .5));
 }
 
 function city3() {
-  // the great wheel behind, half off the wall
-  cog(2450, 880, 250, 16, 1840, { fill: MID, ring: LITE, hub: DARK, tooth: 46, lw: 8, streak: true, rot: .1 });
-  // smoke going up from the stacks
-  puff(2296, 560, 250, 190, 1850); puff(2150, 600, 190, 150, 1852); puff(2380, 430, 200, 150, 1854);
-  // towers, back row then front
-  tower(2090, 1190, 120, 560, -.06, 1860); tower(2300, 1200, 132, 640, .05, 1864, 2);
-  tower(2194, 1210, 150, 500, .01, 1868, 3); tower(2010, 1216, 104, 360, -.03, 1872); tower(2356, 1216, 110, 380, .08, 1876);
-  // wheels at their feet
-  cog(1956, 1150, 62, 10, 1880, { rot: .3 }); cog(2096, 1176, 46, 8, 1884, { fill: LITE, ring: WHITE }); cog(2262, 1150, 70, 11, 1888, { rot: .2 });
+  puff(850, 316, 220, 160, 1860); puff(672, 474, 150, 112, 1864);
+  tower(640, 770, 104, 268, -.04, 1870); tower(772, 722, 96, 250, .04, 1874);
+  puff(902, 560, 130, 100, 1868);
+  tower(688, 1012, 108, 420, 0, 1878); tower(848, 1012, 136, 392, .03, 1882, 3); tower(740, 1018, 140, 272, 0, 1886, 3); tower(572, 1008, 56, 104, -.04, 1890, 1);
+  // wheels and engines at their feet
+  cog(602, 1040, 28, 9, 1900, { rot: .3 }); cog(676, 1150, 46, 11, 1904, { rot: .2 }); press(spiralPen(1908, 676, 1150, 4, 24, 1.8, 0), LF, PAL.ink);
+  cog(800, 1140, 30, 9, 1910, { fill: LITE, ring: WHITE }); cog(892, 1104, 26, 8, 1914); cog(560, 1140, 30, 9, 1918, { fill: LITE, ring: WHITE, rot: .4 });
+  [[742, 1072], [786, 1052], [836, 1066]].forEach(([x, y], k) => {
+    shape(1920 + k * 4, [[x - 13, y - 13, 1], [x + 13, y - 14, 1], [x + 14, y + 13, 1], [x - 12, y + 14, 1]], WHITE, LF, { streak: false }); disc(1921 + k * 4, x, y, 5, DARK, 0);
+    seg(1922 + k * 4, x - 4, y - 14, x - 6, y - 30, LF); disc(1923 + k * 4, x - 6, y - 34, 4.5, WHITE, LF);
+  });
 }
 
-function hill3() {
-  const hill = pen(1900, 3).S([[1446, 1250, 1], [1458, 1066], [1528, 950], [1626, 904], [1716, 950], [1766, 1070], [1778, 1250, 1]], true);
-  halo(hill, 6, LITE);
-  const hp = inkFill(hill, MID, { sw: 34 });
-  ctx.save(); ctx.clip(hp);
-  for (let k = 0; k < 6; k++) { const r = 54 + k * 40; inkLine(pen(1901 + k, 3).O(1616, 1130, r, r * .92, .03), k % 2 ? 9 : 6, WHITE, { double: false }); }
+function people3() {
+  // the mound the others come down, a quarter of the hill of rings
+  const hill = shape(1930, [[-70, 1260, 1], [-66, 820], [-10, 730], [50, 700], [112, 720], [200, 812], [268, 902], [282, 1000], [280, 1260, 1]], MID, LW, { sw: 26 });
+  ctx.save(); ctx.clip(inkPath(hill, 1930 * 101, INK.amp, INK.drift));
+  for (let k = 0; k < 5; k++) { const r = 60 + k * 44; press(pen(1931 + k, 3).O(60, 1010, r, r * .94, .03), k % 2 ? LW : LD, WHITE); }
   ctx.restore();
-  inkLine(hill, 8);
-  inkShape(pen(1910, 2).O(1616, 1130, 20, 19, .06), DARK, 5, { streak: false });
+  [[98, 716], [142, 770], [190, 830], [238, 890]].forEach(([x, y], k) => { folk(x, y, .46, 1940 + k * 8, { arms: 'fwd', tone: k % 2 ? WHITE : LITE }); star(x + 26, y - 50, 13, 1970 + k, { n: 9, lw: LF }); });
+  folk(156, 1006, .56, 1980, { wings: true, tone: WHITE });
+  quad(122, 1112, .56, 1990); folk(196, 1112, .44, 1996, { tone: LITE }); folk(232, 1112, .44, 2000, { tone: WHITE });
+  // the ledge: one line with a curl at its end, studs under it, and four of them each holding up a sun
+  press(pen(2010, 4).S([[612, 664], [470, 668], [320, 664], [200, 668]]), LW + 1);
+  press(spiralPen(2011, 196, 686, 3, 18, 1.4, -Math.PI / 2, -1), LW);
+  for (let x = 240; x <= 600; x += 40) disc(2012 + x, x, 688, 7, LITE, LF);
+  [248, 334, 420, 506].forEach((x, k) => {
+    folk(x, 661, .74, 2060 + k * 8, { arms: 'up', tone: k % 2 ? LITE : MID });
+    shape(2100 + k, burstPen(2100 + k, x + (k % 2 ? 3 : -3), 661 - 136, 21, 37, 12, k * .5), GLOW, LD, { streak: false });
+  });
+  // the post, its steps, and the ones climbing with theirs
+  seg(2110, 312, 716, 312, 1244, LD); seg(2111, 326, 716, 326, 1244, LD); seg(2112, 298, 718, 340, 718, LW); seg(2113, 300, 760, 338, 760, LD);
+  [[905, -1], [985, 1], [1060, -1], [1135, 1], [1210, -1]].forEach(([y, d], k) => {
+    seg(2114 + k, 319, y, 319 + d * 66, y, LD);
+    folk(319 + d * 40, y - 2, .4, 2120 + k * 8, { tone: k % 2 ? WHITE : LITE, arms: 'fwd', dir: d }); star(319 + d * 40 + d * 22, y - 44, 11, 2170 + k, { n: 8, lw: LF });
+  });
+  // the dark mound, the walkers along its top and the things inside it
+  shape(2180, [[392, 1260, 1], [392, 902], [420, 852], [500, 834], [580, 838], [604, 872], [610, 1260, 1]], DARK, LW, { sw: 26 });
+  [432, 476, 520, 564].forEach((x, k) => folk(x, 836, .46, 2184 + k * 8, { tone: k % 2 ? LITE : WHITE, arms: k === 0 ? 'fwd' : null }));
+  cog(470, 914, 24, 9, 2220, { fill: WHITE, ring: LITE }); cog(548, 1000, 18, 8, 2224, { fill: LITE, ring: WHITE, rot: .3 }); cog(430, 1040, 20, 8, 2228, { rot: .2 });
+  [[520, 1100], [456, 1160], [560, 1180]].forEach(([x, y], k) => {
+    shape(2232 + k * 4, [[x - 12, y - 12, 1], [x + 12, y - 13, 1], [x + 13, y + 12, 1], [x - 11, y + 13, 1]], k % 2 ? LITE : WHITE, LF, { streak: false });
+    seg(2233 + k * 4, x + 3, y - 13, x + 5, y - 28, LF); disc(2234 + k * 4, x + 5, y - 32, 4, WHITE, LF);
+  });
+  star(500, 950, 13, 2250, { n: 9, lw: LF });
 }
 
-function tier3() {
-  // the ledge: one line with a curl at its end, a row of studs under it
-  inkTaper(pen(1920, 4).S([[1900, 800], [1700, 806], [1500, 800], [1440, 808]]), 14, 12, PAL.ink);
-  inkLine(spiralPen(1921, 1432, 832, 5, 27, 1.4, -Math.PI / 2, -1), 8);
-  const studs = pen(1922, 2); for (let x = 1500; x <= 1880; x += 54) studs.O(x, 836, 11, 10, .1);
-  ctx.fillStyle = LITE; ctx.fill(inkPath(studs, 1922, .5, .5)); inkLine(studs, 4, PAL.ink, { double: false });
-  // four of them, each with a sun held up
-  [1540, 1650, 1760, 1866].forEach((x, k) => {
-    folk(x, 796, 1.32, 1930 + k * 6, { arms: 'up', tone: k % 2 ? LITE : MID });
-    const s = burstPen(1960 + k, x + (k % 2 ? 4 : -4), 796 - 236, 30, 52, 12, k * .5);
-    halo(s, 6, LITE); inkShape(s, OCHRE, 5.5, { sw: 14, alpha: [.06, .1, .15] });
-  });
-  // the ladder up to it, and the ones still climbing
-  inkTaper(pen(1970, 4).M(1846, 1222).L(1838, 812), 9, 8, PAL.ink); inkTaper(pen(1971, 4).M(1900, 1222).L(1892, 812), 9, 8, PAL.ink);
-  for (let y = 880; y < 1200; y += 74) inkLine(pen(1972 + y, 3).M(1838, y).L(1898, y - 3), 5.5, PAL.ink, { double: false });
-  [[1930, 960, 1], [1806, 1090, -1]].forEach(([x, y, d], k) => {
-    inkLine(pen(1980 + k, 3).M(x - 26, y).L(x + 26, y), 6, PAL.ink, { double: false });
-    folk(x, y - 3, 1.0, 1984 + k * 6, { arms: 'fwd', dir: -d, tone: k % 2 ? MID : LITE });
-  });
-}
-
-function world3() {
-  plaster(13);
-  star(1640, 236, 30, 73, { n: 10 });
-  insetOn();
+function solo3() { breath3(); seaBeast3(); }
+function cast3() {
+  star(400, 120, 20, 71); star(372, 188, 15, 72, { n: 9 }); star(540, 468, 20, 73); star(572, 718, 16, 74, { n: 9 }); star(390, 738, 15, 75);
+  breath3();
   seaBeast3();
   city3();
-  hill3();
-  tier3();
-  insetOff();
-  footBand(900);
-  insetOn();
-  ship(1330, 1284, .44, 1, 2700, { billow: .5 });
-  ship(1040, 1272, .4, 1, 2780, { billow: .5 });
-  insetOff();
+  people3();
 }
+function late3() {}

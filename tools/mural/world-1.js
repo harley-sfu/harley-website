@@ -1,85 +1,99 @@
 "use strict";
-// The first world: the left of the wall. A dark horned beast rears out of the fire with the sun in its claws, one
-// arm thrown over the sky like a breaking wave; a giant stands against it with spear and shield; longships ride
-// the flames at its feet.
+// The first world: the left of the wall. A dark horned beast rears out of the fire: a great wedge of a body
+// scored with long slits, one arm swept over the sky to a hand of hooks, the other reaching under the sun to lay
+// its fingers across it. Round it, the giants and their small allies with spear, sword and shield, a whale and
+// its riders in the rain, and longships on the flames.
 
-const BEAST1 = { sun: [1800, 684, 94] };
-
-function beast1Back() {
-  // the arm thrown over the sky: shoulder to a hand of four hanging fingers, like the lip of a wave
-  const arm = tubePen(1110, [[1560, 560], [1512, 340], [1596, 176], [1800, 104], [2016, 112]], [236, 196, 152, 128, 142], [0, 1]);
-  halo(arm, 6, LITE); inkShape(arm, DARK, 8, { sw: 40 });
-  [[1936, 150, 1906, 268, 54], [1996, 166, 1978, 306, 56], [2054, 160, 2050, 288, 52], [2104, 134, 2116, 240, 44]].forEach(([x0, y0, x1, y1, w], k) => {
-    const f = tubePen(1120 + k, [[x0, y0 - 40], [(x0 + x1) / 2 + 8, (y0 + y1) / 2], [x1, y1]], [w, w * .92, w * .74]);
-    inkShape(f, DARK, 8, { streak: false });
-  });
-}
-
-function beast1Body() {
-  // the body: one swelling column rising out of the fire and bending over toward the sun
-  const body = tubePen(1130, [[1650, 1400], [1560, 1130], [1500, 920], [1484, 720], [1512, 540], [1590, 420], [1694, 362]], [250, 318, 340, 322, 290, 236, 184], [0, 1]);
-  halo(body, 7, LITE);
-  const bp = inkFill(body, DARK, { sw: 46, ang: -1.1 });
-  // long pale slits down the back, as if the hide were scored
-  ctx.save(); ctx.clip(bp);
-  [[[1410, 1010], [1380, 800], [1404, 600], [1474, 452]], [[1470, 1050], [1440, 810], [1464, 612], [1536, 464]], [[1534, 1000], [1506, 800], [1526, 650], [1582, 536]]].forEach((K, k) => {
-    inkTaper(pen(1140 + k, 4).S(K), 30, 30, WHITE, { belly: true, amp: 1.6 });
-  });
-  ctx.restore();
-  inkLine(body, 8);
-}
+// the beast was studied on a 1.5x enlargement; B() brings those measures into the study frame
+const B = (x, y) => [x / 1.5, y / 1.5 + 90];
+const BK = K => K.map(p => { const q = B(p[0], p[1]); return p[2] ? [q[0], q[1], 1] : q; });
+const BW = ws => ws.map(w => w / 1.5);
 
 function sun1() {
-  const [x, y, r] = BEAST1.sun;
-  // a wreath of hooked flames, every other one long, all curling the same way round
-  const n = 14;
+  const [x, y] = B(745, 745), r = 98 / 1.5, n = 12;
+  // S-shaped hooks in an even rhythm, a thick root and a curled tip, all turning the same way
   for (let k = 0; k < n; k++) {
-    const a = k / n * TAU + .1, long = k % 2 === 0;
-    ctx.save(); ctx.translate(x + Math.cos(a) * (r - 14), y + Math.sin(a) * (r - 14)); ctx.rotate(a + Math.PI / 2);
-    inkShape(hookPen(1200 + k, 0, 0, long ? 54 : 46, long ? 118 : 80, long ? 16 : 10), WHITE, 5.5, { streak: false });
+    const a = k / n * TAU + .15, long = k % 2 === 0;
+    ctx.save(); ctx.translate(x + Math.cos(a) * (r - 5), y + Math.sin(a) * (r - 5)); ctx.rotate(a + Math.PI / 2);
+    shape(1200 + k, hookPen(1200 + k, 0, 0, long ? 38 : 32, long ? 72 : 54, long ? 12 : 8), LITE, LD, { streak: true, sw: 12 });
     ctx.restore();
   }
-  const disc = pen(1230, 3).O(x, y, r, r * .98, .025);
-  inkShape(disc, OCHRE, 9, { sw: 26, alpha: [.07, .11, .16] });
-  inkLine(pen(1231, 3).O(x, y, r * .7, r * .68, .04, 0, -2.7, -.7), 4, hex(PAL.ink, .5), { double: false });
+  disc(1230, x, y, r, GLOW, LW);
 }
 
-function claw1() {
-  // the arm that reaches under the sun, and four fingers laid up across the disc
-  const arm = tubePen(1240, [[1612, 660], [1640, 790], [1740, 864], [1856, 850]], [104, 86, 70, 62], [1, 1]);
-  inkShape(arm, DARK, 8, { streak: false });
-  [[-2.02, 150], [-1.78, 164], [-1.54, 160], [-1.3, 138]].forEach(([a, L], k) => {
-    const bx = 1826 + k * 22, by = 836 - k * 2;
-    const f = tubePen(1244 + k, [[bx, by], [bx + Math.cos(a) * L * .55 - 5, by + Math.sin(a) * L * .55], [bx + Math.cos(a) * L, by + Math.sin(a) * L]], [36, 31, 23]);
-    inkShape(f, DARK, 6.5, { streak: false });
+function beast1() {
+  layer(() => {
+    const pens = [];
+    // the back and the raised arm are one sweep: thick at the shoulder, thinning steadily to the wrist, and the
+    // end of it curling over as the last hook of the hand
+    pens.push(tubePen(1100, BK([[60, 812], [100, 722], [164, 600], [252, 456], [350, 336], [470, 246], [600, 190], [750, 156], [900, 142], [1000, 142], [1048, 166], [1054, 226], [1034, 262]]),
+      BW([8, 120, 232, 250, 205, 140, 96, 68, 60, 60, 50, 34, 14]), [0, 1]));
+    // the wedge of the back under it, ending in pointed blades
+    pens.push(pen(1101, 3).S(BK([[70, 812, 1], [150, 640], [260, 470], [380, 352], [432, 420], [384, 600], [304, 800], [212, 968, 1], [180, 902], [156, 846], [118, 880, 1], [100, 824]]), true));
+    // the hand: short curled hooks, each a plump comma
+    [[892, 1], [941, 1], [990, .92]].forEach(([x, f], k) => pens.push(tubePen(1104 + k, BK([[x, 150], [x + 6, 150 + 62 * f], [x - 12, 150 + 108 * f], [x - 42, 150 + 118 * f]]), BW([46, 42, 30, 14]), [0, 1])));
+    // the body: a wedge that leans, narrow at the neck and wide at the foot, running down into lobes
+    pens.push(tubePen(1110, BK([[410, 400], [350, 560], [330, 760], [380, 960], [470, 1150], [540, 1290]]), BW([150, 230, 272, 360, 480, 550]), [1, 0]));
+    pens.push(pen(1111, 3).S(BK([[262, 1240], [236, 1380], [270, 1470], [326, 1482], [368, 1402], [420, 1380], [468, 1440], [520, 1502], [580, 1482], [612, 1402], [660, 1380], [708, 1440], [760, 1492], [822, 1470], [852, 1384], [826, 1284], [600, 1180]]), true));
+    // the head: small and angular, hung off the shoulder
+    const head = beastHead(1120, headAt(...B(585, 505), 1, 1), 1);
+    head.pens.forEach(p => pens.push(p));
+    // the arm that goes out under the sun, and four thin fingers laid up across the disc
+    pens.push(tubePen(1130, BK([[440, 800], [470, 826], [560, 844], [640, 846], [700, 836], [760, 838]]), BW([40, 36, 34, 34, 40, 46]), [1, 1]));
+    [[704, 698, 708], [740, 736, 694], [776, 776, 698], [810, 814, 720]].forEach(([bx, tx, ty], k) => pens.push(tubePen(1132 + k, BK([[bx, 836], [bx - 3, 770], [tx, ty]]), BW([22, 18, 10]), [0, 1])));
+    // and three tongues of it running on down into the fire
+    [[300, 1440, 1700], [520, 1470, 1740], [742, 1460, 1716]].forEach(([x, y0, y1], k) => pens.push(taper(1116 + k, BK([[x, y0], [x + 16, (y0 + y1) / 2], [x - 6, y1]]), BW([84, 56, 12]))));
+    mass(pens, DARK, LW, { sw: 46, ang: -1.0 });
+    // cut out of it: the long leaf slits down the back, the mouth with its teeth left standing, and the eye
+    cut(leaf(1140, BK([[276, 340], [200, 462], [130, 604], [92, 724]]), 34 / 1.5), LF);
+    cut(leaf(1141, BK([[282, 424], [224, 556], [164, 706], [130, 820]]), 40 / 1.5), LF);
+    cut(leaf(1142, BK([[286, 540], [252, 660], [216, 792], [198, 906]]), 36 / 1.5), LF);
+    head.cuts.forEach((c, i) => cut(c, i ? 0 : LF));
   });
 }
 
 const SPEARMAN = { seed: 16, helm: 'horns', beard: 'long', hair: WHITE, body: MID, cape: 'fur', capeTone: WHITE, legs: LITE, legPat: 'stripe',
   bands: [['zig', -300, 36], ['dots', -236, 26]], bootFur: true, tattoo: 'spiral', shield: LITE };
+const HELMED = { seed: 13, helm: 'nasal', beard: 'short', hair: MID, body: WHITE, legs: LITE, legPat: 'stripe', bands: [['checks', -300, 36], ['zig', -236, 30]], scar: true };
 
-function world1() {
-  plaster(11);
-  // sparks and rain in the sky
-  star(1380, 300, 40, 31); star(2236, 196, 38, 33, { n: 10 }); star(2300, 470, 30, 34);
-  [[2282, 300], [2326, 336], [2350, 270], [2246, 366], [2330, 404]].forEach(([x, y], k) => drop(x, y, 1.15, 40 + k));
-  // the cast, set a little in from the top and the right edge so the page's bar and the pan never cut it
-  insetOn();
-  beast1Back();
-  beast1Body();
-  sun1();
-  beastHead(1752, 366, .42, .94, 1160);
-  claw1();
-  insetOff();
-  footBand(900);
-  insetOn();
-  // a longship caught against the belly
-  ship(1622, 1128, .6, 1, 2100, { billow: .7 });
-  // the giant: planted on the fire's edge, spear raised at the beast
-  place(2184, 1204, .8, -1, () => giantStand(SPEARMAN, { spearAng: -1.28, hand: [182, -296], spearOut: 410, spearBack: 380, shieldKind: 'dots' }), 1.2);
-  // the fleet on the flames
-  ship(1990, 1262, .5, -1, 2180, { billow: .4 });
-  ship(1296, 1280, .46, 1, 2260, { billow: .6 });
-  ship(960, 1272, .4, 1, 2340, { billow: .5 });
-  insetOff();
+function sky1() {
+  star(410, 135, 34, 31); star(506, 250, 30, 32); star(520, 118, 26, 33, { n: 10 });
+  // the whale, its riders and the rain
+  [[700, 110], [745, 96], [758, 118], [804, 100], [850, 122], [742, 150], [772, 160], [924, 150], [956, 196]].forEach(([x, y], k) => drop(x, y, .9, 40 + k));
+  const wh = shape(1400, [[752, 292], [766, 238], [816, 208], [871, 208], [902, 172], [892, 112, 1], [918, 138], [940, 106, 1], [938, 172], [916, 236], [871, 300], [811, 326], [766, 316]], WHITE, LD, { streak: false });
+  ctx.save(); ctx.clip(inkPath(wh, 1400 * 101));
+  for (let k = 0; k < 5; k++) line(1402 + k, [[792 + k * 4, 300 - k * 14], [850, 318 - k * 16], [912, 292 - k * 18], [956, 232 - k * 16]], LF, INK2);
+  ctx.restore();
+  disc(1410, 774, 262, 3.5, PAL.ink, 0);
+  [[804, 210], [834, 204], [864, 206]].forEach(([x, y], k) => folk(x, y, .3, 1412 + k * 8, { arms: 'spear', tone: k % 2 ? LITE : MID }));
+  // a bird going up past the hand
+  shape(1440, [[655, 322], [690, 282], [720, 236], [746, 190, 1], [760, 232], [744, 276], [714, 312], [680, 332]], LITE, LD, { streak: false });
+  shape(1441, [[692, 272], [652, 216], [640, 170, 1], [676, 196], [706, 236]], WHITE, LD, { streak: false });
+  line(1442, [[660, 200], [684, 226]], LF, INK2); line(1443, [[654, 186], [690, 214]], LF, INK2);
+  disc(1444, 664, 320, 9, WHITE, LF); seg(1445, 656, 322, 646, 328, LF);
 }
+
+function solo1() { sun1(); beast1(); }
+function cast1() {
+  sky1();
+  sun1();
+  beast1();
+  // the longship caught against the belly, heeling
+  ship(322, 902, .74, -1, 2100, { billow: .7, lw: .7, rot: .56 });
+  // the second giant, helmeted and striped, behind the first
+  place(928, 552, .36, -1, () => giantStand(HELMED, { spear: false, hand: [214, -436], elbow: [130, -330], handKind: 'open', shield: false, jaw: 14 }), 1.05);
+  // the sword-bearer with the studded shield
+  warrior(718, 562, 190, 1300, { dir: -1, helm: 'plume', weapon: 'sword', shield: 'dots', tone: DARK, run: true });
+  // the giant: spear levelled across the sun at the beast
+  place(868, 926, .58, -1, () => giantStand(SPEARMAN, { spearAng: -1.08, hand: [182, -296], spearOut: 634, spearBack: 210, shieldKind: 'dots' }), .9);
+  // the small ones between them
+  warrior(626, 800, 104, 1360, { dir: -1, helm: 'ears', weapon: 'spear', tone: WHITE });
+  warrior(724, 906, 150, 1390, { dir: -1, helm: 'crown', weapon: 'trident', tone: LITE });
+  warrior(596, 1040, 220, 1330, { dir: -1, helm: 'horns', weapon: 'sword', shield: 'cross', run: true, tone: LITE });
+  const fish = shape(1460, [[772, 962], [796, 936], [830, 934], [850, 952], [868, 938, 1], [866, 980, 1], [850, 968], [828, 990], [796, 986]], WHITE, LD, { streak: false });
+  line(1461, [[800, 944], [808, 962], [800, 980]], LF, INK2); line(1462, [[816, 942], [824, 962], [816, 984]], LF, INK2); disc(1463, 784, 958, 3, PAL.ink, 0);
+  // the fleet
+  ship(730, 1076, .42, -1, 2180, { billow: .4, lw: 1 });
+  ship(930, 1060, .36, 1, 2260, { billow: .6, lw: 1.1 });
+}
+function late1() { ship(820, 1196, .5, -1, 2340, { billow: .5, lw: .9 }); }

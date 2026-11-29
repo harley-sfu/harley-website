@@ -1,8 +1,7 @@
 /* HARLEY: the pictures on the chapter openers (hung or drawn by mural.js).
 
-   The three worlds are three sections of one wall painting, shipped as images: brown ink and marker washes on
-   plaster. The wall fills the opener. A lamp lights it at the right; at the left, where the chapter's words are
-   set, it falls into the dark of the page. story.js sets --par on the opener from -1 to 1 as it crosses the
+   The three worlds are three sections of one wall painting, shipped as images: sepia ink and brown marker washes on
+   a wall that glows amber. Each opener has the whole wall behind it, its own section at the right and strongest. story.js sets --par on the opener from -1 to 1 as it crosses the
    window, and the wall pans a little with it.
 
    The other three scenes are drawn in SVG, parchment on the dark page with gold for one thing in each; their
@@ -15,36 +14,41 @@
 .m-owl { filter: sepia(.5) saturate(.8) brightness(.88); }
 
 /* ---------- the wall ---------- */
+/* The whole opener is the wall, as a backdrop: an old painting, faded, its edges lost in the dark of the page.
+   The words stand in front of it on a soft veil of their own. */
 .m-wall { position: absolute; inset: 0; overflow: hidden; background: #14110d; }
 .m-wall img {
   position: absolute; top: -1.5%; right: -1.6%; width: 103.2%; height: 103%; max-width: none; display: block;
-  object-fit: cover; object-position: 100% 50%;
+  object-fit: cover; object-position: 100% 50%; opacity: .82;
   transform: translate3d(calc(var(--par, 0) * -1.4%), 0, 0); will-change: transform;
 }
-/* the lamp: full light on the cast, the plaster dimming toward the corners */
+/* the edges of the wall melt into the page: all four sides, and deeper in the corners */
 .m-wall::before {
   content: ''; position: absolute; inset: 0; z-index: 1;
   background:
-    radial-gradient(64% 86% at 76% 50%, rgba(255, 196, 120, .10) 0, rgba(60, 36, 12, .16) 46%, rgba(20, 15, 9, .62) 82%, rgba(13, 11, 8, .9) 100%);
+    linear-gradient(180deg, #14110d 0, rgba(20, 17, 13, .55) 9%, rgba(20, 17, 13, 0) 22%, rgba(20, 17, 13, 0) 80%, rgba(20, 17, 13, .6) 93%, #14110d 100%),
+    linear-gradient(90deg, #14110d 0, rgba(20, 17, 13, .5) 7%, rgba(20, 17, 13, 0) 18%, rgba(20, 17, 13, 0) 90%, rgba(20, 17, 13, .6) 100%),
+    radial-gradient(90% 100% at 66% 48%, rgba(20, 17, 13, 0) 0, rgba(20, 17, 13, 0) 50%, rgba(20, 17, 13, .5) 100%);
 }
-/* the dark the words are set in: all of the left, and further across at the foot where the words stand */
+/* a pool of shade behind the numeral */
 .m-wall::after {
   content: ''; position: absolute; inset: 0; z-index: 2;
-  background:
-    radial-gradient(74% 62% at 16% 84%, #14110d 0, #14110d 44%, rgba(20, 17, 13, .82) 62%, rgba(20, 17, 13, 0) 100%),
-    linear-gradient(90deg, #14110d 0, #14110d 24%, rgba(20, 17, 13, .95) 38%, rgba(20, 17, 13, .74) 50%, rgba(20, 17, 13, .34) 59%, rgba(20, 17, 13, 0) 69%);
+  background: radial-gradient(24% 30% at 9% 20%, rgba(20, 17, 13, .82) 0, rgba(20, 17, 13, .6) 45%, rgba(20, 17, 13, 0) 100%);
+}
+/* and a feathered veil under the words only, so they keep their contrast */
+.opener .mural.wall ~ .opener-inner::before {
+  content: ''; position: absolute; z-index: -1; inset: -90px -120px -170px -160px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(17, 14, 10, .93) 0, rgba(17, 14, 10, .88) 52%, rgba(17, 14, 10, .6) 74%, rgba(17, 14, 10, 0) 100%);
 }
 
-/* a narrow screen: the wall hangs above the words */
+/* a narrow screen: the same wall behind everything, its lit end at the top */
 @media (max-width: 700px) {
-  .opener .mural.wall ~ .opener-inner { margin-top: min(44svh, 96vw); }
-  .m-wall { bottom: auto; height: calc(min(44svh, 96vw) + 92px); }
-  .m-wall img { top: 0; right: 0; width: 100%; height: 100%; object-position: 100% 40%; transform: none; }
-  .m-wall::before { background: radial-gradient(90% 80% at 62% 46%, rgba(255, 196, 120, .08) 0, rgba(60, 36, 12, .14) 50%, rgba(20, 15, 9, .6) 90%, rgba(13, 11, 8, .85) 100%); }
-  .m-wall::after {
-    background:
-      radial-gradient(60% 46% at 0% 0%, #14110d 0, rgba(20, 17, 13, .86) 46%, rgba(20, 17, 13, 0) 100%),
-      linear-gradient(180deg, rgba(20, 17, 13, .55) 0, rgba(20, 17, 13, 0) 20%, rgba(20, 17, 13, 0) 66%, #14110d 100%);
-  }
+  .m-wall img { top: 0; right: 0; width: 100%; height: 100%; object-position: 88% 50%; transform: none; }
+  .m-wall::after { background: radial-gradient(40% 16% at 12% 15%, rgba(20, 17, 13, .82) 0, rgba(20, 17, 13, .55) 50%, rgba(20, 17, 13, 0) 100%); }
+  .opener .mural.wall ~ .opener-inner { margin-top: min(40svh, 90vw); }
+  .opener .mural.wall ~ .opener-inner::before { inset: -70px -60px -110px -60px; }
 }
+/* the credit for the three walls, under Saul's line in the conclusion */
+.mural-credit { position: relative; z-index: 2; margin: 14px 0 0; font: 500 15px/1.4 var(--sans); color: var(--gold); opacity: .78; }
+.mural-credit cite { font-style: italic; }
 @media (prefers-reduced-motion: reduce) { .m-layer, .m-wall img { transform: none; } }

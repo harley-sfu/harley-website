@@ -1,10 +1,11 @@
 /* HARLEY: the pictures on the chapter openers.
 
-   The three worlds (I, II, III) are three sections of one wall painting, in brown ink and marker washes on
-   plaster: the left, the middle and the right of the mural. They are painted in tools/mural/ (the hand of the
-   release video) and shipped as images, assets/img/mural/world-N.webp. Here they are hung: the wall fills the
-   opener, lit at the right and falling into the dark at the left where the chapter's words are set, and it pans a
-   little as the opener crosses the window (--par, set by story.js).
+   The three worlds (I, II, III) are three sections of one wall painting, in sepia ink and brown marker washes on a
+   wall that glows amber: the left, the middle and the right of the mural. They are painted in tools/mural/ (the hand of the
+   release video) and shipped as images, assets/img/mural/world-N.webp: each is the whole wall, with that opener's
+   own section at the right and painted strongest. Here they are hung: the wall fills the opener as a faded
+   backdrop behind the chapter's words (mural.css), and it pans a little as the opener crosses the window (--par,
+   set by story.js).
 
    The other three (the owl's library, the serpent, the tree) are still drawn here in code, ONE image each with
    empty dark page round it. mural.js measures where the chapter's words are set and draws only in the clear part
@@ -183,7 +184,7 @@
     if (node._hung) return;
     node._hung = true;
     node.classList.add('wall');
-    node.innerHTML = '<div class="m-wall"><img src="assets/img/mural/' + WALLS[name] + '.webp" alt="" width="2400" height="1350" decoding="async"></div>';
+    node.innerHTML = '<div class="m-wall"><img src="assets/img/mural/' + WALLS[name] + '.webp" alt="" width="3000" height="1688" decoding="async"></div>';
   }
 
   /* ---------- putting a scene on its page ---------- */

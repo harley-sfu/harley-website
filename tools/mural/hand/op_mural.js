@@ -1,11 +1,12 @@
-// Copied from the release video (docs/harley_explainer_video/op_version/op_mural.js); only the four washes below differ.
+// Copied from the release video (docs/harley_explainer_video/op_version/op_mural.js); only the four washes and the skin tone differ.
 // op_mural.js: mural-hand figures built on op_ink.js (limbs, fringes, hand-drawn digits,
 // storyteller giants in profile and front view, the mural fire). All shapes are authored paths.
 
 // ---- lib ----
 // ---- bench lib: shapes to be promoted into op_ink.js ----
-// the wall's washes: umber, sepia and a pale tan, a shade warmer than the film's greys (brownscale, no pigment)
-const DARK = '#2c2218', MID = '#8d7758', LITE = '#c9b68f', WHITE = '#f5edda';
+// the wall's washes: warm dark brown, amber, honey and a pale gold a shade lighter than the lit wall (brownscale;
+// the film's were greys). Skin is the pale gold too.
+const DARK = '#633818', MID = '#a5652a', LITE = '#d69a49', WHITE = '#f8df9a';
 function cumLen(P) { const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return S; }
 function normals(P) { return P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.hypot(tx, ty) || 1; return [-ty / l, tx / l, tx / l, ty / l]; }); }
 // a limb: a tube along key points with widths ws (one per key, interpolated), round ends
@@ -74,7 +75,7 @@ function inkNumber(n, cx, cy, h, lw, col = PAL.ink, seed = 5) {
 // ---- the storyteller giant v3 ----
 // profile faces +x; ground y = 0; about 560 units tall seated. sp holds the look, pose holds talk/gest.
 function jitterRow(seed, n, x0, x1, y0, y1, fn) { const R = mulberry(seed); for (let k = 0; k < n; k++) { const u = (k + .5 + (R() - .5) * .35) / n; fn(lerp(x0, x1, u), lerp(y0, y1, u) + (R() - .5) * 3, R); } }
-const LWG = 7, SKINT = '#e4d0ab';
+const LWG = 7, SKINT = '#f1cf86';
 function dotsAlong(seed, pts, r, col) { const pn = pen(seed, 2); pts.forEach(([x, y], k) => pn.O(x, y, r, r * .95, .12)); ctx.fillStyle = col; ctx.fill(inkPath(pn, seed, .3, .3)); }
 // ---------- seats ----------
 function seatShape(sp, x0 = -190, x1 = 60, top = -150) {
