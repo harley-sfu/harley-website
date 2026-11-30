@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HarleyIslands demo</title>
+<link rel="stylesheet" href="../islands/harley-islands.css">
+<style>
+  /* a deliberately plain test page: grey, system font, nothing else */
+  :root { color-scheme: light; --bg: #a3a3a3; --fg: #1d1d1d; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #333; --fg: #e6e6e6; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; height: 58px; padding: 0 16px; --hi-sky: var(--bg); }
+  .bar strong { font-size: 15px; }
+  .bar button { font: inherit; font-size: 13px; }
+  section { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  h2 { margin: 0 0 .5rem; }
+</style>
+</head>
+<body>
+<header class="bar" id="bar">
+  <strong id="logo">Demo</strong>
+  <button type="button" id="theme">Toggle theme</button>
+</header>
+<main id="main"><div style="height: 70vh; display: grid; place-items: center;"><p>Scroll down: the ship leaves harbour and sails toward the stops.</p></div></main>
+<script src="../islands/harley-islands.js"></script>
+<script>
+  var q = new URLSearchParams(location.search);
+  if (q.has('dark')) document.documentElement.setAttribute('data-theme', 'dark');
+  var n = +(q.get('n') || 8), main = document.getElementById('main');
+  var lorem = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus posuere velit aliquet. Cras mattis consectetur purus sit amet fermentum. Donec ullamcorper nulla non metus auctor fringilla. Vestibulum id ligula porta felis euismod semper.';
+  var stops = [];
+  for (var i = 0; i < n; i++) {
+    var s = document.createElement('section'); s.id = 'part-' + (i + 1);
+    var paras = [2, 6, 1, 3, 8, 2, 4, 3][i % 8], body = '';   // uneven parts, so the islands' spacing shows it
+    for (var k = 0; k < paras; k++) body += '<p>' + lorem + '</p>';
+    s.innerHTML = '<h2>Part ' + (i + 1) + '</h2>' + body;
+    main.appendChild(s);
+    stops.push({ el: s, label: 'Part ' + (i + 1) + (i === n - 1 ? ' (the tree)' : '') });
+  }
+  document.getElementById('theme').onclick = function () {
+    var r = document.documentElement; r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  };
+  window.islands = HarleyIslands.mount(document.getElementById('bar'), {
+    stops: stops, after: '#logo', before: '#theme', still: q.has('still') ? true : null,
+    spacing: q.has('even') ? 'even' : 'proportional'
+  });
+</script>
+</body>
+</html>

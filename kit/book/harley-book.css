@@ -1,0 +1,97 @@
+/* HarleyBook: the opening book. Everything is scoped under .hb-root, which harley-book.js puts inside the
+   container you mount it in. Colours are CSS variables; set them on the container (or any ancestor).
+
+   3D (WebGL) book: the model's own materials are baked textures and are not themeable. These variables apply:
+     --hb-title-ink   ink of the title written on the first leaf         (3D default is the original near-black)
+     --hb-knot-ink    ink of the knot rule under the title               (#9a6a00)
+     --hb-pen         the pen outline drawn round the model              (#221709)
+     --hb-title-font  font family of the title                           ("Cinzel", "Trajan Pro", serif)
+   Page-element (fallback) book additionally uses:
+     --hb-leather, --hb-leather-hi, --hb-gilt, --hb-page, --hb-well, --hb-boards-shadow */
+
+.hb-root {
+  /* private copies: the public --hb-* variables, set on the container or any ancestor, win over these defaults */
+  --hb_leather: var(--hb-leather, #3b2f22); --hb_leather-hi: var(--hb-leather-hi, #6a5741); --hb_gilt: var(--hb-gilt, #9a6a00);
+  --hb_page: var(--hb-page, #ede3cc); --hb_well: var(--hb-well, color-mix(in srgb, var(--hb_leather) 78%, #000));
+  --hb-knot-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M0 6C4 0 8 0 12 6s8 6 12 0'/%3E%3Cpath d='M0 6c4 6 8 6 12 0s8-6 12 0'/%3E%3C/g%3E%3C/svg%3E");
+  --hb-grain-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32  0 0 0 0 .22  0 0 0 0 .08  0 0 0 -.9 .62'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E");
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+}
+.hb-root * { box-sizing: border-box; }
+/* the fallback book's leather and gilt follow the theme, as on the original (the 3D book looks the same in both) */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hb-root { --hb_leather: var(--hb-leather, #2a2119); --hb_leather-hi: var(--hb-leather-hi, #6b5842); --hb_gilt: var(--hb-gilt, #e2b341); } }
+:root[data-theme="dark"] .hb-root { --hb_leather: var(--hb-leather, #2a2119); --hb_leather-hi: var(--hb-leather-hi, #6b5842); --hb_gilt: var(--hb-gilt, #e2b341); }
+
+/* ---- the page-element book (fallback when there is no WebGL; also shown while nothing else is ready) ---- */
+.hb-dom { position: absolute; inset: 0; perspective: 1700px; }
+.hb-dom[hidden] { display: none; }
+.hb-book {
+  --hb-d: calc(var(--hb-u) * 7.2); position: absolute; aspect-ratio: 2 / 3;
+  transform-style: preserve-3d; transform: rotateY(-21deg) rotateX(4deg); will-change: transform; transition: opacity .3s ease;
+}
+.hb-wait .hb-book { opacity: 0; }
+/* the front board turns on the spine; its face is the tooled leather, its inside a pasted-down endpaper */
+.hb-front { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 0 50%; will-change: transform; z-index: 2; }
+.hb-face, .hb-inside { position: absolute; inset: 0; border-radius: 3px 7px 7px 3px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.hb-face {
+  transform: translateZ(.5px);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--hb_leather) 70%, #000) 0 3.2%, var(--hb_leather) 6%, color-mix(in srgb, var(--hb_leather-hi) 62%, var(--hb_leather)) 46%, var(--hb_leather) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 210, .07), inset -18px 0 30px -22px rgba(0, 0, 0, .7), inset 0 0 60px -10px rgba(0, 0, 0, .55);
+}
+.hb-inside {
+  transform: rotateY(180deg); border-radius: 7px 3px 3px 7px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .35), transparent 16%), var(--hb-knot-img) 0 0 / 30px 15px, radial-gradient(circle at 30% 40%, #6a4a2c, #4a3320 70%);
+  box-shadow: inset 0 0 0 10px color-mix(in srgb, var(--hb_leather) 80%, #000), inset 0 0 0 11px rgba(226, 179, 65, .5), inset 0 0 50px rgba(0, 0, 0, .5);
+}
+/* the first leaf, under the cover */
+.hb-leaf {
+  position: absolute; inset: 1.2% 1% 1.2% .6%; z-index: 1; display: grid; place-items: center; overflow: hidden;
+  background: var(--hb-grain-img), linear-gradient(90deg, rgba(60, 40, 10, .28), transparent 9%), var(--hb_page);
+  box-shadow: inset 0 0 0 1px rgba(90, 60, 20, .25);
+}
+.hb-leaf-title { text-align: center; color: var(--hb-title-ink, #1c1915); }
+.hb-leaf-title b { display: block; font: 700 calc(var(--hb-u) * 6.8)/1 var(--hb-title-font, "Cinzel", "Trajan Pro", serif); text-transform: uppercase; letter-spacing: .16em; margin-right: -.16em; }
+.hb-leaf-title i {
+  display: block; width: 62%; height: calc(var(--hb-u) * 2.6); margin: calc(var(--hb-u) * 2.6) auto 0; background: var(--hb-knot-ink, #9a6a00);
+  -webkit-mask: var(--hb-knot-img) 0 0 / calc(var(--hb-u) * 5.2) 100% repeat-x; mask: var(--hb-knot-img) 0 0 / calc(var(--hb-u) * 5.2) 100% repeat-x;
+}
+.hb-leaf-title i[hidden] { display: none; }
+/* the text block seen at the fore-edge and the head, and the far board */
+.hb-fore, .hb-head, .hb-back { position: absolute; }
+.hb-fore {
+  left: 100%; top: 1.3%; height: 97.4%; width: var(--hb-d); transform-origin: 0 50%; transform: rotateY(90deg);
+  background: repeating-linear-gradient(90deg, #d9cdb2 0 1px, #efe5cf 1px 3px), #efe5cf; box-shadow: inset 0 0 14px rgba(60, 40, 10, .45);
+}
+.hb-head {
+  left: 1.6%; width: 97%; bottom: 100%; height: var(--hb-d); transform-origin: 50% 100%; transform: rotateX(90deg);
+  background: repeating-linear-gradient(0deg, #d9cdb2 0 1px, #efe5cf 1px 3px); box-shadow: inset 0 0 14px rgba(60, 40, 10, .5);
+}
+.hb-back { inset: 0; border-radius: 3px 7px 7px 3px; transform: translateZ(calc(var(--hb-d) * -1)); background: color-mix(in srgb, var(--hb_leather) 72%, #000); box-shadow: 30px 40px 60px -20px rgba(0, 0, 0, .65); }
+.hb-cover-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hb-cover-art .gilt { fill: none; stroke: var(--hb_gilt); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.hb-cover-art .gilt.thin { stroke-width: .7; opacity: .7; }
+.hb-cover-art .gilt.fill { fill: var(--hb_gilt); stroke: none; }
+.hb-cover-art .blind { fill: none; stroke: #000; stroke-opacity: .32; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.hb-cover-art .band { fill: color-mix(in srgb, var(--hb_leather-hi) 40%, var(--hb_leather)); stroke: rgba(0, 0, 0, .4); stroke-width: .6; }
+.hb-cover-art .well { fill: var(--hb_well); }
+.hb-cover-art .grain { mix-blend-mode: multiply; opacity: .55; }
+
+/* ---- the medallion slot (only when a medallionEl is given): a roundel of burnished leather inside the brass band ---- */
+.hb-medal {
+  position: absolute; left: 50%; top: 48.667%; width: 66.4%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 2;
+  border-radius: 50%; overflow: hidden; display: grid; place-items: center; pointer-events: auto; color: #f3e4bd;
+  background: radial-gradient(circle at 36% 30%, rgba(120, 78, 40, .22), transparent 55%), radial-gradient(circle, rgba(38, 24, 11, .93) 0 62%, rgba(26, 15, 6, .96) 100%), url(models/cover.webp) 50% 48% / 150% auto;
+  box-shadow: inset 0 0 0 1px rgba(14, 7, 2, .9), inset 6px 10px 18px rgba(8, 4, 1, .6), inset -2px -3px 7px rgba(255, 226, 170, .1);
+}
+.hb-medal > * { max-width: 100%; max-height: 100%; }
+
+/* ---- the book drawn live (WebGL) ---- */
+.hb-stage { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease; }
+.hb-stage.hb-in { opacity: 1; }
+.hb-canvas { position: absolute; left: 0; top: 0; display: block; }
+.hb-on-cover { position: absolute; left: 0; top: 0; width: 400px; height: 600px; transform-origin: 0 0; will-change: transform; }
+.hb-on-cover[hidden] { display: none; }
+
+/* reduced motion: the book does not move; it fades between closed and the end state */
+.hb-fade { transition: opacity .35s ease; }
+.hb-fade.hb-out { opacity: 0; }

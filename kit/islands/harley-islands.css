@@ -1,0 +1,201 @@
+/* HarleyIslands: paired with harley-islands.js, which adds .hi-bar to the bar it is mounted on and draws inside it.
+   Everything is scoped to .hi-bar / .hi-voyage / .hi-links / .hi-tip.
+
+   Colours that follow the page (set on the bar or any ancestor; light defaults, dark defaults under
+   prefers-color-scheme: dark, [data-theme="dark"] on <html>, or .hi-dark on the bar):
+     --hi-sky           the bar's ground, drawn down to the waves (the bar itself is made transparent)   Canvas
+     --hi-sea           the wave line along the bar's bottom edge                                       #cfc3ac / #393229
+     --hi-wake          the wake behind the ship and the foam at her bow                                 #1155cc / #7fa6ff
+     --hi-mark          the dash on the sea line for each stop                                           #766c5e / #857c6e
+     --hi-mark-current  ... the stop the reader is at                                                    #544c41 / #b8ae9e
+     --hi-mark-hot      ... under the pointer or focus                                                   #1c1915 / #eee7da
+     --hi-fog           the fog's colour                                                                 #fff / #fff
+     --hi-fog-back, --hi-fog-front   strength of the two fog layers (opacity)                            .8 .62 / .2 .15
+     --hi-far-top, --hi-far-bot      how much the far tree fades into the air (mask opacity)             .8 .42 / .88 .55
+     --hi-tip-bg, --hi-tip-ink, --hi-tip-line   the label shown under the bar                           Canvas, CanvasText
+     --hi-focus         keyboard focus ring on an island                                                 the wake colour
+   The ship and the islands keep their own paint box (the --hi-sun-* and --hi-adam-* variables below). */
+
+.hi-bar {
+  --hi_sky: var(--hi-sky, Canvas); --hi_sea: var(--hi-sea, #cfc3ac); --hi_wake: var(--hi-wake, #1155cc);
+  --hi_mark: var(--hi-mark, #766c5e); --hi_mark-current: var(--hi-mark-current, #544c41); --hi_mark-hot: var(--hi-mark-hot, #1c1915);
+  --hi_fog: var(--hi-fog, #fff); --hi_fog-back: var(--hi-fog-back, .8); --hi_fog-front: var(--hi-fog-front, .62); --hi_far-top: var(--hi-far-top, .8); --hi_far-bot: var(--hi-far-bot, .42);
+  /* the bar's ground is drawn in the voyage, above the waves only, so the page runs right up to the sea and
+     the waves are the bar's lower edge, not a flat band under them */
+  background: transparent !important; border-bottom-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.hi-bar.hi-dark {
+  --hi_sea: var(--hi-sea, #393229); --hi_wake: var(--hi-wake, #7fa6ff);
+  --hi_mark: var(--hi-mark, #857c6e); --hi_mark-current: var(--hi-mark-current, #b8ae9e); --hi_mark-hot: var(--hi-mark-hot, #eee7da);
+  --hi_fog-back: var(--hi-fog-back, .2); --hi_fog-front: var(--hi-fog-front, .15); --hi_far-top: var(--hi-far-top, .88); --hi_far-bot: var(--hi-far-bot, .55);
+}
+:root[data-theme="dark"] .hi-bar:not(.hi-light) {
+  --hi_sea: var(--hi-sea, #393229); --hi_wake: var(--hi-wake, #7fa6ff);
+  --hi_mark: var(--hi-mark, #857c6e); --hi_mark-current: var(--hi-mark-current, #b8ae9e); --hi_mark-hot: var(--hi-mark-hot, #eee7da);
+  --hi_fog-back: var(--hi-fog-back, .2); --hi_fog-front: var(--hi-fog-front, .15); --hi_far-top: var(--hi-far-top, .88); --hi_far-bot: var(--hi-far-bot, .55);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hi-bar:not(.hi-light) {
+    --hi_sea: var(--hi-sea, #393229); --hi_wake: var(--hi-wake, #7fa6ff);
+    --hi_mark: var(--hi-mark, #857c6e); --hi_mark-current: var(--hi-mark-current, #b8ae9e); --hi_mark-hot: var(--hi-mark-hot, #eee7da);
+    --hi_fog-back: var(--hi-fog-back, .2); --hi_fog-front: var(--hi-fog-front, .15); --hi_far-top: var(--hi-far-top, .88); --hi_far-bot: var(--hi-far-bot, .55);
+  }
+}
+:where(.hi-bar) > :where(:not(.hi-voyage, .hi-links)) { position: relative; z-index: 1; }   /* zero specificity: your own rules win */
+
+/* ---------- the ship's and the islands' paint box (the same in both themes: she is always yellow and red) ---------- */
+.hi-voyage {
+  --hi-sun-line: #2a1c12; --hi-sun-red: #bf3328; --hi-sun-red-dark: #8a2019; --hi-sun-white: #f8f2e6;
+  --hi-sun-wood: #c08a52; --hi-sun-wood-2: #87582e; --hi-sun-wood-3: #d8a96d; --hi-sun-gold: #e5b43c;
+  --hi-sun-mane: #f08a26; --hi-sun-mane-2: #b65a12; --hi-sun-face: #ffd75a; --hi-sun-muzzle: #ffeab0;
+  --hi-sun-straw: #f1c54d; --hi-sun-glass: #5d7487; --hi-sun-warm: #f3c45b; --hi-sun-leaf: #5c9a40; --hi-sun-fruit: #f39a2e;
+  --hi-adam-leaf: #6a8a5c; --hi-adam-lit: #93ad7e; --hi-adam-sun: #b9c99e; --hi-adam-dark: #46573f; --hi-adam-shelf: #627f56;
+  --hi-adam-trunk: #8d7458; --hi-adam-bark: #5f4d3a; --hi-adam-root: #554635; --hi-adam-glow: #cfb98c; --hi-adam-fall: #b8d3d6;
+  --hi-adam-plate: #57553f; --hi-adam-plate-2: #3b3a2c; --hi-adam-low: #7a6d5c; --hi-adam-low-2: #53473a;
+  --hi-adam-far: #6d7a7a; --hi-adam-far-2: #4d5858; --hi-adam-rock: #5c6665; --hi-adam-rock-2: #3c4544;
+}
+/* the tree is far off on the horizon, so it fades into the air toward the water; against a dark sky it fades less */
+.hi-voyage .hi-i-hz-top, .hi-voyage .hi-i-hz-bot { stop-color: #fff; }
+.hi-voyage .hi-i-hz-top { stop-opacity: var(--hi_far-top); }
+.hi-voyage .hi-i-hz-bot { stop-opacity: var(--hi_far-bot); }
+
+/* ---------- the voyage: the sea is the bar's bottom edge ---------- */
+.hi-voyage { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 1px); overflow: visible; pointer-events: none; z-index: 0; }
+.hi-voyage .hi-v-sky { fill: var(--hi_sky); }
+.hi-voyage .hi-v-waves { fill: none; stroke: var(--hi_sea); stroke-width: 1.1; opacity: .55; transition: opacity .3s; }
+.hi-bar.hi-scrolled .hi-v-waves { opacity: 1; }
+.hi-voyage .hi-v-wake { fill: none; stroke-width: 1.4; opacity: .75; }   /* stroked with a fade toward the left edge */
+.hi-voyage .hi-v-wake-ink { stop-color: var(--hi_wake); }
+.hi-voyage .hi-v-flip { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .5s cubic-bezier(.5, 0, .3, 1); }
+.hi-voyage .hi-v-flip.hi-astern { transform: scaleX(-1); }
+.hi-voyage .hi-s-flag { transform-box: fill-box; transform-origin: 100% 50%; }
+.hi-voyage .hi-under-way .hi-s-flag { animation: hi-flag .45s ease-in-out infinite alternate; }
+@keyframes hi-flag { to { transform: scaleX(.86) skewY(-5deg); } }
+.hi-voyage .hi-v-foam { fill: none; stroke: var(--hi_wake); stroke-width: 18; stroke-linecap: round; opacity: 0; transition: opacity .4s; }
+.hi-voyage .hi-under-way .hi-v-foam { opacity: .7; }
+.hi-voyage .hi-under-way .hi-v-foam path { animation: hi-foam .8s ease-out infinite; }
+.hi-voyage .hi-under-way .hi-v-foam .hi-v-foam-2 { animation-delay: .4s; }
+@keyframes hi-foam { 0% { opacity: 1; } 100% { opacity: .1; } }
+/* the fog takes --hi-fog's colour (white by default); the theme sets how strongly it shows */
+.hi-voyage .hi-fog-ink { flood-color: var(--hi_fog); }
+.hi-voyage .hi-fog-back { opacity: var(--hi_fog-back); }
+.hi-voyage .hi-fog-front { opacity: var(--hi_fog-front); }
+
+/* ---------- ship parts (units of the 690px side study, so strokes look thick here) ---------- */
+.hi-voyage .hi-s-line, .hi-voyage .hi-s-hull-line { stroke: var(--hi-sun-line); stroke-width: 3.5; stroke-linejoin: round; }
+.hi-voyage .hi-s-hull-line { fill: none; stroke-width: 5; }
+.hi-voyage .hi-s-rig { fill: none; stroke: var(--hi-sun-line); stroke-width: 1.8; opacity: .7; }
+.hi-voyage .hi-s-spar { fill: none; stroke: var(--hi-sun-wood-2); stroke-width: 9; stroke-linecap: round; }
+.hi-voyage .hi-s-pole { stroke: var(--hi-sun-line); stroke-width: 3.5; }
+.hi-voyage .hi-s-wood { fill: var(--hi-sun-wood); }
+.hi-voyage .hi-s-wood-2 { fill: var(--hi-sun-wood-2); }
+.hi-voyage .hi-s-plank { fill: none; stroke: var(--hi-sun-wood-2); stroke-width: 2.6; opacity: .65; }
+.hi-voyage .hi-s-drum { fill: var(--hi-sun-wood-3); stroke: var(--hi-sun-line); stroke-width: 3.5; }
+.hi-voyage .hi-s-drum-end { fill: var(--hi-sun-wood-3); stroke: var(--hi-sun-line); stroke-width: 3.5; }
+.hi-voyage .hi-s-drum-ring { fill: none; stroke: var(--hi-sun-wood-2); stroke-width: 3; }
+.hi-voyage .hi-s-hoop { fill: none; stroke: #5b5e60; stroke-width: 5; }
+.hi-voyage .hi-s-waist { fill: #4b3b2c; }
+.hi-voyage .hi-s-lawn { fill: #6cae4a; }
+.hi-voyage .hi-s-band { fill: none; stroke: #2e3b45; stroke-width: 15; stroke-linecap: round; }
+.hi-voyage .hi-s-frame-ink { fill: none; stroke: var(--hi-sun-line); stroke-width: 19; stroke-linejoin: round; }
+.hi-voyage .hi-s-panel { fill: var(--hi-sun-red); stroke: var(--hi-sun-white); stroke-width: 12; stroke-linejoin: round; }
+.hi-voyage .hi-s-port { fill: var(--hi-sun-white); stroke: var(--hi-sun-line); stroke-width: 3; }
+.hi-voyage .hi-s-port-glass { fill: #2a2622; }
+.hi-voyage .hi-s-ring { fill: var(--hi-sun-wood-3); stroke: #2e3b45; stroke-width: 16; }
+.hi-voyage .hi-s-one { fill: none; stroke: var(--hi-sun-red); stroke-width: 12; }
+.hi-voyage .hi-s-curl-ink { fill: none; stroke: var(--hi-sun-line); stroke-width: 20; stroke-linecap: round; }
+.hi-voyage .hi-s-curl { fill: none; stroke: var(--hi-sun-white); stroke-width: 12; stroke-linecap: round; }
+.hi-voyage .hi-s-stalk-ink { fill: none; stroke: var(--hi-sun-line); stroke-width: 17; stroke-linecap: round; }
+.hi-voyage .hi-s-stalk { fill: none; stroke: var(--hi-sun-white); stroke-width: 10; stroke-linecap: round; }
+.hi-voyage .hi-s-red, .hi-voyage .hi-s-red-f { fill: var(--hi-sun-red); }
+.hi-voyage .hi-s-red { stroke: var(--hi-sun-line); stroke-width: 2.5; }
+.hi-voyage .hi-s-yellow { fill: var(--hi-sun-straw); }
+.hi-voyage .hi-s-white { fill: var(--hi-sun-white); }
+.hi-voyage .hi-s-black, .hi-voyage .hi-s-flag { fill: #17120e; }
+.hi-voyage .hi-s-glass { fill: var(--hi-sun-glass); }
+.hi-voyage .hi-s-glass-sea { fill: #4f8a8c; stroke: var(--hi-sun-line); stroke-width: 2.5; }
+.hi-voyage .hi-s-house { fill: #ead9b2; stroke: var(--hi-sun-line); stroke-width: 3.5; }
+.hi-voyage .hi-s-house-red { fill: #d4574a; stroke: var(--hi-sun-line); stroke-width: 3.5; }
+.hi-voyage .hi-s-roof { fill: var(--hi-sun-red-dark); stroke: var(--hi-sun-line); stroke-width: 3; }
+.hi-voyage .hi-s-door { fill: #6b3d22; stroke: var(--hi-sun-line); stroke-width: 2.5; }
+.hi-voyage .hi-s-gaff { fill: #e24a3b; }
+.hi-voyage .hi-s-gaff-dark { fill: #4a1a17; }
+.hi-voyage .hi-s-canvas { fill: var(--hi-sun-white); stroke: var(--hi-sun-line); stroke-width: 3.5; stroke-linejoin: round; }
+.hi-voyage .hi-s-seam { fill: none; stroke: #d0c3aa; stroke-width: 2.2; }
+.hi-voyage .hi-s-skull { fill: #fffaf0; stroke: var(--hi-sun-line); stroke-width: 3; }
+.hi-voyage .hi-s-straw { fill: var(--hi-sun-straw); stroke: var(--hi-sun-line); stroke-width: 2.5; }
+.hi-voyage .hi-s-bone-ink { stroke: var(--hi-sun-line); fill: var(--hi-sun-line); stroke-linecap: round; }
+.hi-voyage .hi-s-bone-white { stroke: #fffaf0; fill: #fffaf0; stroke-linecap: round; }
+.hi-voyage .hi-s-leaf { fill: var(--hi-sun-leaf); stroke: #2d5a22; stroke-width: 2.5; }
+.hi-voyage .hi-s-fruit { fill: var(--hi-sun-fruit); }
+.hi-voyage .hi-s-collar { fill: var(--hi-sun-gold); stroke: #8f6512; stroke-width: 5; }
+.hi-voyage .hi-s-collar-in { fill: none; stroke: #b8861c; stroke-width: 4; }
+.hi-voyage .hi-s-rivet { fill: #8f6512; }
+.hi-voyage .hi-s-mane path, .hi-voyage .hi-s-mane circle { fill: var(--hi-sun-mane); stroke: var(--hi-sun-mane-2); stroke-width: 3; stroke-linejoin: round; }
+.hi-voyage .hi-s-mane circle { stroke: none; }
+.hi-voyage .hi-s-face { fill: var(--hi-sun-face); stroke: #b88a1a; stroke-width: 3.5; }
+.hi-voyage .hi-s-muzzle { fill: var(--hi-sun-muzzle); stroke: #b88a1a; stroke-width: 3; }
+.hi-voyage .hi-s-smile { fill: none; stroke: var(--hi-sun-line); stroke-width: 3; stroke-linecap: round; }
+
+/* ---------- Treasure Tree Adam ---------- */
+.hi-voyage .hi-i-leaf { fill: var(--hi-adam-leaf); stroke: var(--hi-adam-dark); stroke-width: .7; }
+.hi-voyage .hi-i-leaf-lit { fill: var(--hi-adam-lit); opacity: .85; }
+.hi-voyage .hi-i-leaf-sun { fill: var(--hi-adam-sun); opacity: .75; }
+.hi-voyage .hi-i-leaf-dark { fill: var(--hi-adam-dark); opacity: .8; }
+.hi-voyage .hi-i-shelf { fill: var(--hi-adam-shelf); }
+.hi-voyage .hi-i-trunk { fill: var(--hi-adam-trunk); stroke: var(--hi-adam-bark); stroke-width: .8; }
+.hi-voyage .hi-i-glow { fill: var(--hi-adam-glow); opacity: .85; }
+.hi-voyage .hi-i-bark { fill: none; stroke: var(--hi-adam-bark); stroke-width: .8; stroke-linecap: round; opacity: .7; }
+.hi-voyage .hi-i-root { fill: none; stroke: var(--hi-adam-root); stroke-width: 2.2; stroke-linecap: round; }
+.hi-voyage .hi-i-fall > * { fill: var(--hi-adam-fall); opacity: .85; }
+.hi-voyage .hi-i-plate { fill: var(--hi-adam-plate); stroke: var(--hi-adam-plate-2); stroke-width: .7; }
+.hi-voyage .hi-i-trunk-low { fill: var(--hi-adam-low); stroke: var(--hi-adam-low-2); stroke-width: .8; }
+.hi-voyage .hi-i-glow-low { fill: var(--hi-adam-glow); opacity: .35; }
+.hi-voyage .hi-i-spire-far { fill: var(--hi-adam-far); stroke: var(--hi-adam-far-2); stroke-width: .6; stroke-linejoin: round; }
+.hi-voyage .hi-i-spire { fill: var(--hi-adam-rock); stroke: var(--hi-adam-rock-2); stroke-width: .6; stroke-linejoin: round; }
+.hi-voyage .hi-i-mist { fill: #fff; opacity: .4; }
+.hi-voyage .hi-i-surf { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; opacity: .85; }
+.hi-voyage .hi-i-cloud { fill: #fff; opacity: .55; }
+
+/* ---------- the islands on the way, the haze over the sea ahead, the dashes and links (creatures.js) ---------- */
+.hi-voyage .hi-i-beach { fill: var(--hi-adam-glow); }
+.hi-voyage .hi-i-rock { fill: var(--hi-adam-far); stroke: var(--hi-adam-far-2); stroke-width: .7; stroke-linejoin: round; }
+.hi-voyage .hi-i-rock-shade { fill: var(--hi-adam-rock-2); opacity: .5; }
+.hi-voyage .hi-i-crack { fill: none; stroke: var(--hi-adam-far-2); stroke-width: .6; stroke-linecap: round; opacity: .8; }
+.hi-voyage .hi-i-wall { fill: #ead9b2; stroke: var(--hi-adam-low-2); stroke-width: .5; }
+.hi-voyage .hi-i-roof { fill: var(--hi-sun-red-dark); stroke: var(--hi-adam-low-2); stroke-width: .5; stroke-linejoin: round; }
+.hi-voyage .hi-i-crater { fill: var(--hi-adam-rock-2); }
+.hi-voyage .hi-i-smoke { fill: none; stroke: #c9c6bd; stroke-width: 2.2; stroke-linecap: round; opacity: .8; }
+.hi-voyage .hi-i-smoke-2 { stroke-width: 1.4; opacity: .6; }
+.hi-voyage .hi-i-snow { fill: #f4f2ec; stroke: #c3cbcb; stroke-width: .5; stroke-linejoin: round; }
+.hi-voyage .hi-i-pine { fill: var(--hi-adam-dark); stroke: #34402f; stroke-width: .4; stroke-linejoin: round; }
+.hi-voyage .hi-i-hz-near-top, .hi-voyage .hi-i-hz-near-bot { stop-color: #fff; }
+.hi-voyage .hi-i-hz-near-top { stop-opacity: 1; }
+.hi-voyage .hi-i-hz-near-bot { stop-opacity: .82; }
+.hi-voyage .hi-i-palm { fill: none; stroke: var(--hi-adam-bark); stroke-width: .9; stroke-linecap: round; }
+.hi-voyage .hi-i-frond { fill: none; stroke: var(--hi-adam-leaf); stroke-width: 1.1; stroke-linecap: round; }
+.hi-isle.hi-open.hi-hot .hi-isle-art { opacity: 1 !important; }   /* a hazed island stays hidden under the pointer too */
+
+
+/* the steps: a short dash on the sea line for each stop; the current one is inked */
+.hi-voyage .hi-v-mark { stroke: var(--hi_mark); stroke-width: 2; stroke-linecap: round; opacity: .5; transition: opacity .2s, stroke .2s; }
+.hi-voyage .hi-v-mark.hi-current { stroke: var(--hi_mark-current); opacity: .9; }
+.hi-voyage .hi-v-mark.hi-hot { stroke: var(--hi_mark-hot); opacity: 1; }
+
+/* the islands' links: invisible bands over the islands */
+.hi-bar > .hi-links { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: clip; }   /* links beyond the visible stretch must not widen the page */
+.hi-links[hidden] { display: none; }
+.hi-link { position: absolute; display: block; pointer-events: auto; border-radius: 6px; }
+.hi-link:focus-visible { outline: 2px solid var(--hi-focus, var(--hi_wake)); outline-offset: -2px; }
+
+/* the label under the bar */
+.hi-tip {
+  position: fixed; z-index: 2147483000; pointer-events: none; max-width: 260px; padding: 6px 10px; border-radius: 4px;
+  background: var(--hi-tip-bg, Canvas); color: var(--hi-tip-ink, CanvasText); border: 1px solid var(--hi-tip-line, color-mix(in srgb, CanvasText 25%, transparent));
+  font: inherit; font-size: 14px; line-height: 1.35; box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .45);
+}
+.hi-tip[hidden] { display: none; }
+
+/* reduced motion: the bar still follows the scroll, without easing or drift */
+.hi-still .hi-v-mark, .hi-still .hi-v-flip { transition: none; }
+@media (prefers-reduced-motion: reduce) { .hi-voyage .hi-v-flip { transition: none; } }
