@@ -545,7 +545,8 @@ function mount(container, options) {
 /* ---------------- an optional scroll driver ----------------
    Maps the scroll through rangeEl to progress: 0 when rangeEl's top reaches the top of the window, 1 when its
    bottom reaches the bottom. Typically rangeEl is a tall wrapper holding a sticky, window-high container. Scrubbed
-   (eased over real time, never latched), so it runs backwards exactly as it runs forwards. */
+   (eased over real time, never latched), so it runs backwards exactly as it runs forwards. It never trails the page:
+   once the reader is past rangeEl it is at its end at once. */
 function scrollDriver(book, rangeEl, opts) {
   opts = opts || {};
   const tau = book.reducedMotion ? 0 : (opts.smoothing == null ? .12 : opts.smoothing);   // seconds
@@ -559,11 +560,16 @@ function scrollDriver(book, rangeEl, opts) {
     raf = 0; if (dead) return;
     const dt = last ? Math.min(1, (now - last) / 1000) : 1 / 60; last = now;   // real time, however slow the frames
     const d = target - cur;
-    cur = !tau || Math.abs(d) < .0004 ? target : cur + d * (1 - Math.exp(-dt / tau));
+    const t = target >= 1 ? 0 : tau;   // past the range the book is at its end at once, never trailing the page
+    cur = !t || Math.abs(d) < .0004 ? target : cur + d * (1 - Math.exp(-dt / t));
     book.setProgress(map(cur));
     if (cur !== target) raf = requestAnimationFrame(frame); else last = 0;
   }
-  function update() { read(); if (!raf) raf = requestAnimationFrame(frame); }
+  function update() {
+    read();
+    if (target >= 1 && cur < 1) { cur = target; book.setProgress(map(cur)); }   // in this same event, before the page paints a frame
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
   read(); cur = target; book.setProgress(map(cur));

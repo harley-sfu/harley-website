@@ -8,18 +8,20 @@ const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t *
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
 /* ---------- theme ---------- */
-const themeBtn = $('#theme');
-const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
-const isDark = () => (root.getAttribute('data-theme') || (darkQuery.matches ? 'dark' : 'light')) === 'dark';
+const themeBtns = document.querySelectorAll('[data-set-theme]');
+const isDark = () => root.getAttribute('data-theme') === 'dark';   // light by default (set in the head), dark only when chosen
 let book = null;
-function paintTheme() { themeBtn.textContent = isDark() ? 'Light' : 'Dark'; if (book) book.refresh(); }
-themeBtn.addEventListener('click', () => {
-  const next = isDark() ? 'light' : 'dark';
+function paintTheme() {
+  const cur = isDark() ? 'dark' : 'light';
+  themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setTheme === cur)));
+  if (book) book.refresh();
+}
+themeBtns.forEach(b => b.addEventListener('click', () => {
+  const next = b.dataset.setTheme;
   root.setAttribute('data-theme', next);
   try { localStorage.setItem('harley-theme', next); } catch (e) { /* private mode */ }
   paintTheme();
-});
-darkQuery.addEventListener('change', paintTheme);
+}));
 paintTheme();
 
 /* ---------- the prologue: the book opens and its first leaf becomes the page ---------- */
@@ -77,7 +79,10 @@ function startBook() {
   }
   stage.addEventListener('harleybook:pose', apply);
   window.addEventListener('scroll', apply, { passive: true });
-  window.addEventListener('resize', apply);
+  const hero = $('#top');
+  const pin = () => hero.style.setProperty('--hero-pin', Math.min(0, window.innerHeight - hero.offsetHeight) + 'px');   // a hero taller than the window pins by its top
+  pin();
+  window.addEventListener('resize', () => { pin(); apply(); });
   book.ready.then(apply);
   apply();
   return driver;

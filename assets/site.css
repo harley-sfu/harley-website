@@ -76,17 +76,23 @@ strong { font-weight: 700; }
   --hi-tip-bg: var(--paper); --hi-tip-ink: var(--ink); --hi-tip-line: var(--rule);
 }
 .hi-tip { font: 400 .8rem/1.2 var(--hand); }
-.js .bar { position: fixed; left: 0; right: 0; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .35s; }
-.js.landed .bar { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+/* during the book the bar is hidden except for the theme switch, which stays at the top right throughout */
+.js .bar { position: fixed; left: 0; right: 0; }
+.js .bar > :not(#theme) { transition: opacity .35s ease; }
+.js:not(.landed) .bar { pointer-events: none; }
+.js:not(.landed) .bar > :not(#theme) { opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .35s; }
+.js .bar > #theme { margin-left: auto; pointer-events: auto; }
 .brand { display: inline-flex; align-items: center; gap: .5rem; color: var(--ink); text-decoration: none; font: 600 1.15rem/1 var(--display); letter-spacing: .04em; }
 .brand img { width: 30px; height: auto; display: block; }
 :root[data-theme="dark"] .owl { filter: invert(1) hue-rotate(180deg) brightness(.95); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .owl { filter: invert(1) hue-rotate(180deg) brightness(.95); } }
-.theme-btn {
-  font: 400 .8rem/1 var(--hand); color: var(--ink-soft); background: transparent; border: 1px solid var(--rule);
-  border-radius: 999px; padding: .42rem .75rem; cursor: pointer;
-}
-.theme-btn:hover { color: var(--ink); border-color: var(--ink-faint); }
+.theme-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: color-mix(in srgb, var(--paper) 85%, transparent); }
+.theme-switch button { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-faint); cursor: pointer; display: grid; place-items: center; transition: background .25s, color .25s; }
+.theme-switch button:hover { color: var(--ink); }
+.theme-switch button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.theme-switch button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 999px; }
+.theme-switch svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.theme-switch circle, .theme-switch .moon { fill: currentColor; fill-opacity: .18; }
 
 /* ---------- the opening: a short prologue ---------- */
 .opening { display: none; }
@@ -118,6 +124,10 @@ strong { font-weight: 700; }
 /* ---------- hero: the leaf the reader lands on ---------- */
 .hero { position: relative; z-index: 3; padding: calc(var(--bar-h) + 2.5rem) 20px 3rem; }
 .js .hero { margin-top: -100vh; margin-top: -100svh; min-height: 100vh; min-height: 100svh; display: grid; align-items: center; }
+/* through the opening the browser itself pins the hero to the top of the window (sticky from below), and lets it go the
+   moment the page starts to move: no script chases the scroll, so nothing jitters. --hero-pin is set from its height. */
+.js .hero { position: sticky; bottom: var(--hero-pin, 0px); }
+.js:not(.landed) .hero { pointer-events: none; }
 .hero-inner { max-width: 50rem; margin: 0 auto; text-align: center; transform-origin: 50% 0; will-change: transform, opacity; }
 .wordmark { display: inline-flex; align-items: center; gap: .6rem; font: 700 .85rem/1 var(--hand); letter-spacing: .2em; text-transform: uppercase; color: var(--gilt); margin: 0 0 1.1rem; }
 .wordmark img { width: 34px; }

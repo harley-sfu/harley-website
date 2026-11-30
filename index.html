@@ -13,7 +13,8 @@
 <script>
   (function () {
     var r = document.documentElement; r.className = 'js';
-    try { var t = localStorage.getItem('harley-theme'); if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); } catch (e) {}
+    var t = null; try { t = localStorage.getItem('harley-theme'); } catch (e) {}
+    r.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');   // light unless the reader chose dark
     if ('scrollRestoration' in history && !location.hash) history.scrollRestoration = 'auto';
   })();
 </script>
@@ -25,7 +26,14 @@
 
 <header class="bar" id="bar">
   <a class="brand" id="brand" href="#top"><img class="owl" src="assets/art/owl.png" width="240" height="194" alt=""> HARLEY</a>
-  <button class="theme-btn" id="theme" type="button" aria-label="Switch between light and dark theme">Dark</button>
+  <div class="theme-switch" id="theme" role="group" aria-label="Colour theme">
+    <button type="button" data-set-theme="light" aria-pressed="false" title="Light mode" aria-label="Light mode">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    </button>
+    <button type="button" data-set-theme="dark" aria-pressed="false" title="Dark mode" aria-label="Dark mode">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg>
+    </button>
+  </div>
 </header>
 
 <!-- The prologue: the book turns, opens, and its first leaf becomes the page. -->
