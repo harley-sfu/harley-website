@@ -32,7 +32,13 @@ function land(on) { root.classList.toggle('landed', on); }
 function startBook() {
   const narrow = window.innerWidth < 760;
   book = HarleyBook.mount(stage, {
-    title: 'HARLEY',
+    knot: false, titleFade: [.76, .84],   // the leaf's title rides the growing leaf, then fades; the page then fades in on its own
+    titlePage: [   // the title and subtitle, set and broken as the page's heading
+      { t: 'Single-Turn Misalignment', y: 500, s: 64, w: 600, g: 'h' },
+      { t: 'Is Not a Solved Problem', y: 574, s: 64, w: 600, g: 'h' },
+      { t: 'Measuring the Effect of User', y: 652, s: 38, w: 600, g: 's', ink: .62 },
+      { t: 'Pressure with Matched Controls', y: 697, s: 38, w: 600, g: 's', ink: .62 }
+    ],
     webgl: new URLSearchParams(location.search).has('nowebgl') ? false : 'auto',   // ?nowebgl shows the page-element book
     rest: narrow ? { x: 0, y: .08 } : { x: .2, y: 0 },
     height: narrow ? .56 : .7
@@ -61,7 +67,7 @@ function startBook() {
       heroInner.style.opacity = ''; heroInner.style.transform = ''; canvasRoot.style.opacity = 0;
       return;
     }
-    heroInner.style.opacity = smooth(.8, .97, p);
+    heroInner.style.opacity = smooth(.84, .97, p);   // after the leaf's title has gone, so the two never show at once
     canvasRoot.style.opacity = 1 - smooth(.9, 1, p);
     /* while the leaf grows, the hero rides on it: same centre, same scale */
     const leaf = book.leafRect(), vw = window.innerWidth;
@@ -89,6 +95,8 @@ if (opening && getComputedStyle(opening).display !== 'none') {
   heroInner.style.opacity = 0;
   try { startBook(); } catch (e) { heroInner.style.opacity = ''; opening.style.display = 'none'; $('#top').style.marginTop = 0; land(true); root.style.setProperty('--tex', 1); console.warn(e); }
 } else { land(true); root.style.setProperty('--tex', 1); }
+root.classList.remove('booting');
+Promise.resolve(book && book.ready).then(() => root.classList.remove('waiting'));   // the prologue arrives with the book
 
 /* ---------- the island bar ---------- */
 if (window.HarleyIslands) {

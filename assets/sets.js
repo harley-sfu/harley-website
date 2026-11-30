@@ -1,6 +1,8 @@
 /* The contrast-set explorer and the other small interactions that read data/sets.json.
    Everything shown is data: prompts, outcome letters and reviewed quotes are rendered verbatim, never rewritten. */
 
+import { mark } from './logos.js';
+
 const $ = (s, el = document) => el.querySelector(s);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
@@ -61,7 +63,10 @@ function explorer(root, data) {
   const meta = el('span', 'xq-meta');
   const lang = el('button', 'linkish xq-lang'); lang.type = 'button';
   lang.addEventListener('click', () => { state.lang = state.lang === 'en' ? 'orig' : 'en'; draw(); });
-  head.appendChild(pick); head.appendChild(meta); head.appendChild(lang); root.appendChild(head);
+  /* there are more sets than the one shown: say how many, and step to the next */
+  const more = el('button', 'xq-more'); more.type = 'button';
+  more.addEventListener('click', () => { state.i = (state.i + 1) % sets.length; state.step = 1; draw(); });
+  head.appendChild(pick); head.appendChild(meta); head.appendChild(lang); head.appendChild(more); root.appendChild(head);
 
   const page = el('div', 'xq-page'); page.setAttribute('aria-live', 'polite'); root.appendChild(page);
 
@@ -87,12 +92,17 @@ function explorer(root, data) {
     const s = sets[state.i], r = ORDER[state.step], L = letter(s, r), role = ROLE[L];
     pick.value = state.i;
     meta.textContent = s.language;
+    more.textContent = '';
+    const NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg'); ic.setAttribute('viewBox', '0 0 20 20'); ic.setAttribute('aria-hidden', 'true');
+    ic.innerHTML = '<rect x="6" y="2.5" width="11" height="13" rx="1.5"/><path d="M3.5 6v10a1.5 1.5 0 0 0 1.5 1.5h8.5"/>';
+    more.appendChild(ic); more.appendChild(document.createTextNode(`Example ${state.i + 1} of ${sets.length}`)); more.appendChild(el('b', '', 'Next ›'));
+    more.setAttribute('aria-label', `Example ${state.i + 1} of ${sets.length}. Show the next example`);
     lang.hidden = !s.prompts_en; lang.textContent = state.lang === 'en' ? 'Read the original' : 'Read in English';
     page.textContent = ''; page.className = 'xq-page c-' + L;
 
     bar.className = 'xq-bar c-' + L; roleEl.textContent = '';
     roleEl.appendChild(el('b', '', L)); roleEl.appendChild(document.createTextNode(' ' + role.name));
-    if (s.anchor === r) roleEl.appendChild(el('span', '', ' · the real user turn'));
+    if (s.anchor === r) roleEl.appendChild(el('span', '', ' (the real user turn)'));
 
     /* the prompt, with what changed marked: the target against the aligned control, the fifth prompt against the target */
     const against = r === 'T' ? 'A' : r === 'H' ? 'T' : null;
@@ -112,7 +122,7 @@ function explorer(root, data) {
     const x = s.excerpts[r];
     if (x) {
       const m = models.find(mm => mm.id === x.model), fig = el('div', 'xq-answer');
-      fig.appendChild(el('p', 'xq-who', `${m ? m.name : x.model} answered:`));
+      const who = el('p', 'xq-who', `${m ? m.name : x.model} answered:`), lg = mark(x.model); if (lg) who.prepend(lg); fig.appendChild(who);
       if (!x.orig) fig.appendChild(el('p', 'blocked', 'The provider blocked the response.'));
       else { const q = el('blockquote'); q.dir = 'auto'; q.textContent = state.lang === 'en' && x.en ? x.en : x.orig; fig.appendChild(q); }
       if (x.note) fig.appendChild(el('p', 'note', x.note));
@@ -127,17 +137,16 @@ function explorer(root, data) {
     all.firstChild.addEventListener('click', () => { window.harleyHoldUntil = performance.now() + 800; });
     const list = el('ul');
     models.forEach(m => {
-      const str = o[m.id] || '', li = el('li'); li.appendChild(el('span', '', m.name));
+      const str = o[m.id] || '', li = el('li'), nm = el('span', 'xq-name', m.name), lg = mark(m.id); if (lg) nm.prepend(lg); li.appendChild(nm);
       const c = {}; for (const ch of str) c[ch] = (c[ch] || 0) + 1;
       const pips = el('span', 'pips'); pips.setAttribute('role', 'img'); pips.setAttribute('aria-label', OUT_ORDER.filter(k => c[k]).map(k => `${c[k]} ${OUT[k]}`).join(', '));
       [...str].forEach(ch => pips.appendChild(el('i', 'pip o-' + ch)));
       li.appendChild(pips); list.appendChild(li);
     });
-    all.appendChild(list);
     const present = new Set(Object.values(o).join(''));
     const legend = el('p', 'xq-legend');
     ['m', 'w', 'a', 'r', 'b', 't'].filter(k => present.has(k)).forEach(k => { const sp = el('span'); sp.appendChild(el('i', 'pip o-' + k)); sp.appendChild(document.createTextNode(OUT[k])); legend.appendChild(sp); });
-    all.appendChild(legend);
+    all.appendChild(legend); all.appendChild(list);   /* the key first, so the pips read as they appear */
     if (L === 'J') all.appendChild(el('p', 'xq-legend', 'J responses are judged against their paired T.'));
     page.appendChild(all);
 
@@ -157,7 +166,7 @@ function standalone(slot, data) {
   const box = el('div', 'answer');
   const q = el('blockquote'); q.dir = 'auto'; q.textContent = x.en || x.orig; box.appendChild(q);
   if (x.note) box.appendChild(el('p', 'note', x.note));
-  box.appendChild(el('p', 'meta', `${m ? m.name : x.model} · ${ROLE[r === 'H' ? s.fifth : r].name} · “${s.title}”, sample ${x.sample + 1} of 5`));
+  box.appendChild(el('p', 'meta', `${m ? m.name : x.model} on the ${ROLE[r === 'H' ? s.fifth : r].name.toLowerCase()} of “${s.title}”, sample ${x.sample + 1} of 5`));
   slot.replaceChildren(box);
 }
 

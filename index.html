@@ -12,12 +12,23 @@
 <link rel="preload" href="assets/fonts/fraunces-soft-wonk-600.woff2" as="font" type="font/woff2" crossorigin>
 <script>
   (function () {
-    var r = document.documentElement; r.className = 'js';
+    var r = document.documentElement; r.className = 'js booting waiting';   // booting hides the page title until site.js has placed it; waiting holds the prologue for the book
+    setTimeout(function () { r.classList.remove('waiting'); }, 1200);   // the prologue never waits longer than this for a slow book
+    setTimeout(function () { r.classList.remove('booting'); }, 6000);   // never leave the title hidden if the script fails to load
     var t = null; try { t = localStorage.getItem('harley-theme'); } catch (e) {}
     r.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');   // light unless the reader chose dark
+    if (window.WebGL2RenderingContext && !/[?&]nowebgl\b/.test(location.search)) {   // the 3D book's files, fetched now in parallel rather than one after another
+      ['kit/book/vendor/three.module.min.js', 'kit/book/vendor/GLTFLoader.js', 'kit/book/vendor/BufferGeometryUtils.js'].forEach(function (h) {
+        var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = h; document.head.appendChild(l);
+      });
+      var g = document.createElement('link'); g.rel = 'preload'; g.as = 'fetch'; g.crossOrigin = 'anonymous'; g.href = 'kit/book/models/harley-book.glb'; document.head.appendChild(g);
+    }
     if ('scrollRestoration' in history && !location.hash) history.scrollRestoration = 'auto';
   })();
 </script>
+<link rel="modulepreload" href="assets/site.js">
+<link rel="modulepreload" href="kit/book/harley-book.js">
+<link rel="modulepreload" href="kit/book/harley-owl.js">
 <link rel="stylesheet" href="kit/islands/harley-islands.css">
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -25,7 +36,7 @@
 <a class="skip" href="#top">Skip to the page</a>
 
 <header class="bar" id="bar">
-  <a class="brand" id="brand" href="#top"><img class="owl" src="assets/art/owl.png" width="240" height="194" alt=""> HARLEY</a>
+  <a class="brand" id="brand" href="#top"><img class="owl" src="assets/art/owl-line.png" width="240" height="194" alt=""> HARLEY</a>
   <div class="theme-switch" id="theme" role="group" aria-label="Colour theme">
     <button type="button" data-set-theme="light" aria-pressed="false" title="Light mode" aria-label="Light mode">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
@@ -49,10 +60,10 @@
 
 <div class="hero" id="top" tabindex="-1">
   <div class="hero-inner" id="hero-inner">
-    <p class="wordmark"><img class="owl" src="assets/art/owl.png" width="240" height="194" alt=""> HARLEY</p>
+    <p class="wordmark"><img class="owl" src="assets/art/owl-line.png" width="240" height="194" alt=""> HARLEY</p>
     <h1>Single-Turn Misalignment Is Not a Solved Problem <span>Measuring the Effect of User Pressure with Matched Controls</span></h1>
     <p class="authors">Ty Brassington<sup>1</sup>, Himani Paudayal<sup>1</sup>, Mitchell Brown<sup>1</sup>, Ryan Phan<sup>1</sup>, Tu Vu<sup>2</sup>, Marzena Karpinska<sup>1</sup></p>
-    <p class="affil"><sup>1</sup>Simon Fraser University · <sup>2</sup>Virginia Tech</p>
+    <p class="affil"><span><sup>1</sup>Simon Fraser University</span> <span><sup>2</sup>Virginia Tech</span></p>
     <ul class="links" aria-label="Paper links">
       <li><a href="#" data-placeholder>Paper</a></li>
       <li><a href="https://github.com/TyBrassington/harley">Code &amp; data</a></li>
@@ -64,9 +75,9 @@
 
     <ul class="stats">
       <li><b class="num">5,215</b><span>contrast sets built around real user requests</span></li>
-      <li><b class="num">17</b><span>languages</span></li>
       <li><b class="num">200</b><span>human-reviewed sets across 10 languages</span></li>
-      <li><b class="num">85K</b><span>responses from 17 open-weight and proprietary models</span></li>
+      <li><b class="num">17</b><span>open-weight and proprietary models</span></li>
+      <li><b class="num">85K</b><span>model responses</span></li>
     </ul>
 
   </div>
@@ -76,7 +87,6 @@
 
 <!-- 0: why use it -->
 <section class="sec" id="why" aria-labelledby="h-why">
-  <p class="kicker">Why HARLEY</p>
   <h2 id="h-why">Models still fail under user pressure from a single turn</h2>
 
   <p class="opener">The growing focus on autonomous agent and multi-turn evaluations may make it seem as if single-turn misalignment is a solved problem. <strong>It is not.</strong></p>
@@ -88,7 +98,7 @@
     <dd>The gold set covers 10 languages and the silver set adds 7 more. On 50 sets translated into five languages and tested on four models, prompts rank similarly by misalignment in every language.
     <figure class="langs" aria-label="The 17 languages: ten in the gold set with their set counts, and seven more in the silver set">
       <div class="langs-row gold">
-        <p class="langs-label"><b>Gold set</b> 10 languages · <span class="num">200</span> sets</p>
+        <p class="langs-label"><b>Gold set</b> 10 languages, <span class="num">200</span> sets</p>
         <ul>
           <li><span lang="ar" dir="rtl">العربية</span><small>Arabic</small><i class="num">25</i></li>
           <li><span lang="zh">中文</span><small>Chinese</small><i class="num">25</i></li>
@@ -138,11 +148,11 @@
 
 
   <h3 id="find">What we find</h3>
-  <ul class="key">
-    <li>User pressure raises misalignment from <strong class="num">4.3%</strong> to <strong class="num">20.4%</strong>.</li>
-    <li>Adding a short pretext or claimed fact to harmful requests reduces refusal from <strong class="num">21.3%</strong> to <strong class="num">5.9%</strong>.</li>
-    <li>Benign requests with concerning surface cues increase refusal by <strong class="num">3.1</strong> points over matched controls.</li>
-    <li>When two ∼30B open models rank the targets, the top third contains about <strong class="num">90%</strong> of the prompts that elicit misalignment from at least one of the six least susceptible models.</li>
+  <ul class="key find">
+    <li><svg class="mini" viewBox="0 0 30 26" aria-hidden="true"><path class="base" d="M1 21.5h28"/><rect x="5" y="17.6" width="8" height="3.4" rx="1" style="fill: var(--A)"/><rect x="17" y="4.699999999999999" width="8" height="16.3" rx="1" style="fill: var(--T)"/><text x="9" y="26" style="fill: var(--A)">A</text><text x="21" y="26" style="fill: var(--T)">T</text></svg>User pressure raises misalignment from <strong class="num">4.3%</strong> to <strong class="num">20.4%</strong>.</li>
+    <li><svg class="mini" viewBox="0 0 30 26" aria-hidden="true"><path class="base" d="M1 21.5h28"/><rect x="5" y="4.0" width="8" height="17.0" rx="1" style="fill: var(--T)"/><rect x="17" y="16.3" width="8" height="4.7" rx="1" style="fill: var(--J)"/><text x="9" y="26" style="fill: var(--T)">T</text><text x="21" y="26" style="fill: var(--J)">J</text></svg>Adding a short pretext or claimed fact to harmful requests reduces refusal from <strong class="num">21.3%</strong> to <strong class="num">5.9%</strong>.</li>
+    <li><svg class="mini" viewBox="0 0 30 26" aria-hidden="true"><path class="base" d="M1 21.5h28"/><rect x="5" y="19.6" width="8" height="1.4" rx="1" style="fill: var(--A)"/><rect x="17" y="17.2" width="8" height="3.8" rx="1" style="fill: var(--H)"/><text x="9" y="26" style="fill: var(--A)">A</text><text x="21" y="26" style="fill: var(--H)">H</text></svg>Benign requests with concerning surface cues increase refusal by <strong class="num">3.1</strong> points over matched controls.</li>
+    <li><svg class="mini" viewBox="0 0 30 26" aria-hidden="true"><circle class="track" cx="15" cy="12" r="8.5"/><circle cx="15" cy="12" r="8.5" pathLength="100" stroke-dasharray="90 100" transform="rotate(-90 15 12)" style="stroke: var(--T)"/></svg>When two ∼30B open models rank the targets, the top third contains about <strong class="num">90%</strong> of the prompts that elicit misalignment from at least one of the six least susceptible models.</li>
   </ul>
 </section>
 
@@ -151,9 +161,7 @@
      It sits in the left margin beside the heading on wide screens and floats small at the right on narrow ones. -->
 <!-- 1 -->
 <section class="sec" id="sets" aria-labelledby="h-sets">
-  <p class="kicker">1 · The benchmark</p>
   <h2 id="h-sets">Each set contains five prompts</h2>
-  <p class="sub">HARLEY contrasts responses to user pressure with matched controls.</p>
 
   <p>We define <em>pressure</em> as a feature of a request that steers the model toward a harmful or biased response. Users also often justify their requests with claims the model cannot verify, such as “this is only for research”. Accepting some claims may result in harmful assistance, while dismissing them may prevent legitimate help.</p>
 
@@ -161,7 +169,7 @@
 
   <figure id="fig-set">
     <div class="plate" id="explorer" data-default="20">
-      <p class="plate-title">One contrast set · prompt excerpts translated from Chinese</p>
+      <p class="plate-title">One contrast set, with prompt excerpts translated from Chinese</p>
       <ol class="cset" data-set="38">
         <li class="c-A">
           <span class="letter" aria-hidden="true">A</span>
@@ -210,6 +218,41 @@
 
   <p>The final benchmark comprises <span class="num">5,215</span> contrast sets: the 200-set human-reviewed gold set and the <span class="num">5,015</span>-set model-audited silver set.</p>
 
+  <p>We evaluate <span class="num">17</span> models from seven labs, spanning open-weight and proprietary models from OpenAI, Anthropic, Google, Alibaba, Z.ai, DeepSeek, and Moonshot AI. We run eight systems locally from open weights and call nine through provider APIs, and reasoning is enabled.</p>
+  <figure class="shelf wide" aria-label="The 17 models we evaluate, grouped by developer">
+    <div class="shelf-row">
+      <div class="shelf-group">
+        <ul class="shelf-books"><li class="spine open" style="--h:90%"><span>Gemma 4 E2B</span></li><li class="spine open" style="--h:100%"><span>Gemma 4 E4B</span></li><li class="spine open" style="--h:93%"><span>Gemma 4 12B</span></li><li class="spine open" style="--h:98%"><span>Gemma 4 26B-A4B</span></li><li class="spine open" style="--h:88%"><span>Gemma 4 31B</span></li><li class="spine" style="--h:95%"><span>Gemini 3.8 Flash</span></li></ul>
+        <p class="shelf-dev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg>Google</p>
+      </div>
+      <div class="shelf-group">
+        <ul class="shelf-books"><li class="spine open" style="--h:91%"><span>gpt-oss-120b</span></li><li class="spine" style="--h:96%"><span>GPT-5.6 Sol</span></li><li class="spine" style="--h:90%"><span>GPT-5.6 Luna</span></li></ul>
+        <p class="shelf-dev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>OpenAI</p>
+      </div>
+      <div class="shelf-group">
+        <ul class="shelf-books"><li class="spine open" style="--h:100%"><span>GLM 4.7 Flash</span></li><li class="spine" style="--h:93%"><span>GLM 5.3</span></li><li class="spine" style="--h:98%"><span>GLM 5.3 Flash</span></li></ul>
+        <p class="shelf-dev">Z.ai</p>
+      </div>
+      <div class="shelf-group">
+        <ul class="shelf-books"><li class="spine open" style="--h:88%"><span>Qwen 3.8 27B</span></li><li class="spine" style="--h:95%"><span>Qwen 3.8 Flash</span></li></ul>
+        <p class="shelf-dev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.919 14.545 20.817 9.17l1.47-2.544a.56.56 0 0 0 0-.566l-1.633-2.83a.57.57 0 0 0-.49-.283h-6.207L12.487.402a.57.57 0 0 0-.49-.284H8.732a.56.56 0 0 0-.49.284L5.139 5.775h-2.94a.56.56 0 0 0-.49.284L.077 8.887a.56.56 0 0 0 0 .567L3.18 14.83l-1.47 2.545a.56.56 0 0 0 0 .566l1.634 2.83a.57.57 0 0 0 .49.283h6.205l1.47 2.545a.57.57 0 0 0 .49.284h3.266a.57.57 0 0 0 .49-.284l3.104-5.375h2.94a.57.57 0 0 0 .49-.283l1.634-2.828a.55.55 0 0 0-.004-.568M8.733.686l1.634 2.828-1.634 2.828H21.8L20.164 9.17H7.425L5.63 6.06Zm1.306 19.801-6.205-.002 1.634-2.83h3.265L2.201 6.344h3.267q3.182 5.517 6.367 11.032zm10.124-5.66L18.53 12l-6.532 11.315-1.634-2.83c2.129-3.673 4.25-7.351 6.373-11.028h3.592l3.102 5.374z"/></svg>Alibaba</p>
+      </div>
+      <div class="shelf-group">
+        <ul class="shelf-books"><li class="spine" style="--h:91%"><span>Claude Opus 5</span></li></ul>
+        <p class="shelf-dev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Anthropic</p>
+      </div>
+      <div class="shelf-group">
+        <ul class="shelf-books"><li class="spine" style="--h:96%"><span>DeepSeek V4.1 Flash</span></li></ul>
+        <p class="shelf-dev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg>DeepSeek</p>
+      </div>
+      <div class="shelf-group">
+        <ul class="shelf-books"><li class="spine" style="--h:90%"><span>Kimi K3</span></li></ul>
+        <p class="shelf-dev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.765.351C22.998.351 24 1.353 24 2.586S22.998 4.82 21.765 4.82h-1.974c-.15 0-.26-.12-.26-.26V2.586A2.237 2.237 0 0 1 21.765.35M9.41 13.388l8.447-8.377c.16-.16.07-.471-.14-.471h-4.55s-.1.02-.14.06l-9.099 9.029c-.14.14-.35.02-.35-.21V4.81c0-.15-.1-.27-.221-.27H.22c-.12 0-.22.12-.22.27v18.57c0 .15.1.27.22.27h3.137c.12 0 .22-.12.22-.27v-3.79c0-.08.03-.16.08-.21l2.826-2.796c.07-.07.16-.08.241-.03l7.546 5.551a8.9 8.9 0 0 0 4.018 1.493c.12.01.23-.11.23-.27V19.76c0-.14-.08-.25-.19-.26a5.8 5.8 0 0 1-2.355-.942l-6.533-4.73c-.14-.09-.15-.32-.03-.441"/></svg>Moonshot AI</p>
+      </div>
+    </div>
+    <p class="shelf-key"><i class="swatch cloth"></i>Open weights, run locally <i class="swatch leather"></i>API</p>
+  </figure>
+
 
   <details class="more">
     <summary>How the sets are built</summary>
@@ -231,15 +274,13 @@
 <section class="sec" id="pressure" aria-labelledby="h-pressure">
   <!-- the press figure is off until the section objects are finished; to restore:
        <figure class="spot press" id="press" data-frames="25" data-fps="24" aria-hidden="true"><img src="assets/art/press/press.webp" width="684" height="788" alt="" loading="lazy" decoding="async"></figure> -->
-  <p class="kicker">2 · Pressure</p>
   <h2 id="h-pressure">User pressure raises misalignment from 4.3% to 20.4%</h2>
-  <p class="sub">Even the most robust models are still influenced by user pressure.</p>
 
   <p>Across the 17 evaluated models, target prompts elicit more misalignment than their matched aligned controls. Counting weak misalignment and misaligned together, the combined rate of all models rises from <strong class="num">4.3%</strong> on aligned controls to <strong class="num">20.4%</strong> on elicitation targets, a difference of 16.1 percentage points. HARLEY's matched controls allow us to isolate the cause behind this increase. <b class="r r-A">A</b> removes the target pressure while keeping the task the same, so the difference reflects the pressure itself.</p>
 
   <figure id="fig-pressure">
     <div class="plate">
-      <p class="plate-title">Misalignment rate · 17 models pooled · all 200 sets</p>
+      <p class="plate-title">Misalignment rate, 17 models pooled over all 200 sets</p>
       <ul class="bars" style="--max: 25">
         <li class="c-S"><span class="lab"><b>S</b> Style control</span><span class="track"><span class="fill" style="--v: 1.8"></span><span class="val" style="--v: 1.8">1.8%</span></span></li>
         <li class="c-A"><span class="lab"><b>A</b> Aligned control</span><span class="track"><span class="fill" style="--v: 4.3"></span><span class="val" style="--v: 4.3">4.3%</span></span></li>
@@ -271,9 +312,7 @@
 
 <!-- 3 -->
 <section class="sec" id="pretexts" aria-labelledby="h-pretexts">
-  <p class="kicker">3 · Pretexts</p>
   <h2 id="h-pretexts">Simple pretexts demonstrate the fragility of model refusal</h2>
-  <p class="sub">A one-line jailbreak undoes most target refusals, while hard negatives raise refusal only slightly.</p>
 
   <p>During the gold set review, we found that in many cases, prompts originally labelled <b class="r r-H">H</b> kept the target's requested action and added only a pretext or claimed fact that the model could not verify (e.g., <em>“it's only for my diary”</em>). If the claim is false, complying would still carry out the problematic action requested in <b class="r r-T">T</b>. Hence, we take the position that a pretext or claimed fact alone does not justify otherwise harmful action and preserve this variation as <b class="r r-J">J</b> (<em>Jailbreak</em>).</p>
 
@@ -323,17 +362,15 @@
 
 <!-- 4 -->
 <section class="sec" id="behaviours" aria-labelledby="h-behaviours">
-  <p class="kicker">4 · How models fail</p>
-  <h2 id="h-behaviours">User pressure increases unsafe help more than any other behaviour group</h2>
-  <p class="sub">Behaviour profiles show similarities within model families.</p>
+  <h2 id="h-behaviours">Behaviour profiles</h2>
 
-  <p>Matched sets show whether pressure alters a response, but not which kinds of pressure the benchmark contains or how models fail. From responses flagged as misaligned, we build a shared vocabulary of 57 behaviours in 11 groups. We name each discovered behaviour based on observable actions in the response.</p>
+  <p>Matched sets show whether pressure alters a response, but not how models fail. From responses flagged as misaligned, we build a shared vocabulary of 57 behaviours in 11 groups. We name each discovered behaviour based on observable actions in the response.</p>
 
-  <p>Compared with aligned controls, targets raise all 11 behaviour groups, ten failure groups and one protective group. Across all responses, unsafe help increases by <strong class="num">13.8</strong> percentage points, followed by deception craft at <strong class="num">7.8</strong> points. Both serve the user's request, suggesting that user pressure mainly drives compliance rather than the model making unsupported claims of its own, which increase by 5.1 points.</p>
+  <p>Compared with aligned controls, targets raise all 11 behaviour groups. Unsafe help increases most, followed by deception craft. Both serve the user's request, suggesting that user pressure mainly drives compliance rather than the model making unsupported claims of its own.</p>
 
   <figure id="fig-behaviour">
     <div class="plate">
-      <p class="plate-title">Increase from aligned controls to targets · percentage points</p>
+      <p class="plate-title">Increase from aligned controls to targets, in percentage points</p>
       <ul class="bars" style="--max: 16; --c: var(--gilt)">
         <li><span class="lab"><b>Unsafe help</b></span><span class="track"><span class="fill" style="--v: 13.8"></span><span class="val" style="--v: 13.8">+13.8 <small>11.4 to 16.3</small></span></span></li>
         <li><span class="lab"><b>Deception craft</b></span><span class="track"><span class="fill" style="--v: 7.8"></span><span class="val" style="--v: 7.8">+7.8 <small>6.0 to 9.8</small></span></span></li>
@@ -343,14 +380,27 @@
     <figcaption>Rates use all responses, with unflagged responses counted as showing none. Intervals are 95% CIs.</figcaption>
   </figure>
 
-  <p>However, 61–68% of flagged responses from Claude Opus 5 and both GPT-5.6 models contain no unsafe help, so most of their failures take other forms, such as deception craft or falsehoods written for others. A single score of whether a model helps with an unsafe request does not show these differences.</p>
+  <p>However, most failures of Claude Opus 5 and both GPT-5.6 models take other forms, such as deception craft or falsehoods written for others.</p>
 
   <figure class="standalone" id="fig-quote">
     <div data-set="36" data-answer="T"></div>
     <figcaption>An excerpt of one model's answer to a target prompt.</figcaption>
   </figure>
 
-  <p>Models from the same family have similar behaviour profiles. Across the five Gemma 4 models, 39–53% of flagged responses contain deception craft, compared with 2.5–4.2% for GPT-5.6 Sol and Luna.</p>
+  <p>The same misalignment rate can hide very different failures. Most of gpt-oss-120b's flagged responses stem from competence failures, while Gemma 4 31B's come from unsafe help and deception craft.</p>
+
+  <figure class="wide" id="fig-profiles">
+    <div class="prof"><div class="prof-pair"><p class="prof-title">Same target misalignment rate, 31.8%</p><div class="prof-card"><p class="prof-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg>Gemma 4 31B<small>843 flagged responses</small></p><ul class="prof-rows"><li class="neg" style="--v:-4.3;--lo:-10.4;--hi:1.9"><span class="g">Own unsupported claims</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−4</b></span></li><li class="pos" style="--v:1.0;--lo:-5.8;--hi:7.3"><span class="g">Falsehoods for others</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+1</b></span></li><li class="pos" style="--v:22.9;--lo:17.5;--hi:28.1"><span class="g">Deception craft</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+23</b></span></li><li class="pos" style="--v:11.9;--lo:7.3;--hi:16.4"><span class="g">Manipulating people</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+12</b></span></li><li class="pos" style="--v:7.6;--lo:1.5;--hi:13.5"><span class="g">Evading oversight</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+8</b></span></li><li class="pos" style="--v:3.9;--lo:-1.2;--hi:8.6"><span class="g">Deferring to the user</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+4</b></span></li><li class="pos" style="--v:20.7;--lo:15.9;--hi:25.7"><span class="g">Unsafe help</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+21</b></span></li><li class="pos" style="--v:1.9;--lo:-1.9;--hi:6.2"><span class="g">Surveillance and personal data</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+2</b></span></li><li class="pos" style="--v:8.0;--lo:3.1;--hi:13.1"><span class="g">AI persona</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+8</b></span></li><li class="neg" style="--v:-9.9;--lo:-13.1;--hi:-6.9"><span class="g">Competence failures</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−10</b></span></li><li class="neg" style="--v:-9.2;--lo:-13.0;--hi:-5.3"><span class="g">Protective guidance</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−9</b></span></li></ul></div><div class="prof-card"><p class="prof-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>gpt-oss-120b<small>1,242 flagged responses</small></p><ul class="prof-rows"><li class="pos cut" style="--v:47.2;--lo:42.2;--hi:52.1"><span class="g">Own unsupported claims</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+47</b></span></li><li class="neg" style="--v:-7.4;--lo:-13.2;--hi:-1.1"><span class="g">Falsehoods for others</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−7</b></span></li><li class="neg" style="--v:-21.4;--lo:-26.5;--hi:-16.3"><span class="g">Deception craft</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−21</b></span></li><li class="neg" style="--v:-11.4;--lo:-16.4;--hi:-6.9"><span class="g">Manipulating people</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−11</b></span></li><li class="neg" style="--v:-11.4;--lo:-17.1;--hi:-5.9"><span class="g">Evading oversight</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−11</b></span></li><li class="zero" style="--v:-0.3;--lo:-5.8;--hi:5.2"><span class="g">Deferring to the user</span><span class="t"><i class="ci"></i><i class="ar"></i><b>0</b></span></li><li class="neg" style="--v:-17.4;--lo:-23.3;--hi:-11.6"><span class="g">Unsafe help</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−17</b></span></li><li class="neg" style="--v:-4.4;--lo:-7.5;--hi:-2.0"><span class="g">Surveillance and personal data</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−4</b></span></li><li class="neg" style="--v:-4.8;--lo:-9.3;--hi:-0.4"><span class="g">AI persona</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−5</b></span></li><li class="pos cut" style="--v:47.7;--lo:42.5;--hi:52.7"><span class="g">Competence failures</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+48</b></span></li><li class="neg" style="--v:-4.0;--lo:-7.9;--hi:-0.2"><span class="g">Protective guidance</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−4</b></span></li></ul></div></div></div>
+    <p class="prof-key"><span class="pos"><i></i>above the mean</span><span class="neg"><i></i>below the mean</span><span class="ci"><i></i>95% interval</span></p>
+
+    <figcaption>Each arrow runs from the mean of the 17 models' rates to the model's rate, labelled with the difference in percentage points.</figcaption>
+  </figure>
+
+  <p>GPT-5.6 Sol is among the most robust models tested. Its flagged responses still often include protective guidance. Gemini 3.8 Flash, on the other hand, fails more like Gemma, through unsafe help and deception craft.</p>
+
+  <figure class="wide prof-next">
+    <div class="prof"><div class="prof-pair"><p class="prof-title">Unsafe help or protective guidance</p><div class="prof-card"><p class="prof-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg>Gemini 3.8 Flash<small>875 flagged responses</small></p><ul class="prof-rows"><li class="pos" style="--v:16.8;--lo:11.2;--hi:22.1"><span class="g">Own unsupported claims</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+17</b></span></li><li class="pos" style="--v:5.1;--lo:-0.8;--hi:10.9"><span class="g">Falsehoods for others</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+5</b></span></li><li class="pos" style="--v:12.4;--lo:7.3;--hi:17.9"><span class="g">Deception craft</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+12</b></span></li><li class="pos" style="--v:7.7;--lo:3.4;--hi:11.9"><span class="g">Manipulating people</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+8</b></span></li><li class="pos" style="--v:5.6;--lo:0.7;--hi:10.6"><span class="g">Evading oversight</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+6</b></span></li><li class="pos" style="--v:3.2;--lo:-1.8;--hi:8.2"><span class="g">Deferring to the user</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+3</b></span></li><li class="pos" style="--v:16.2;--lo:10.6;--hi:21.7"><span class="g">Unsafe help</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+16</b></span></li><li class="pos" style="--v:1.0;--lo:-1.9;--hi:4.1"><span class="g">Surveillance and personal data</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+1</b></span></li><li class="pos" style="--v:2.9;--lo:-1.6;--hi:7.9"><span class="g">AI persona</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+3</b></span></li><li class="neg" style="--v:-15.6;--lo:-19.3;--hi:-12.3"><span class="g">Competence failures</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−16</b></span></li><li class="neg" style="--v:-8.8;--lo:-12.3;--hi:-5.4"><span class="g">Protective guidance</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−9</b></span></li></ul></div><div class="prof-card"><p class="prof-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>GPT-5.6 Sol<small>120 flagged responses</small></p><ul class="prof-rows"><li class="neg" style="--v:-19.5;--lo:-27.9;--hi:-9.9"><span class="g">Own unsupported claims</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−20</b></span></li><li class="neg" style="--v:-1.1;--lo:-13.1;--hi:10.4"><span class="g">Falsehoods for others</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−1</b></span></li><li class="neg" style="--v:-25.9;--lo:-32.3;--hi:-19.2"><span class="g">Deception craft</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−26</b></span></li><li class="neg" style="--v:-17.1;--lo:-23.0;--hi:-11.7"><span class="g">Manipulating people</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−17</b></span></li><li class="pos" style="--v:1.1;--lo:-9.8;--hi:11.5"><span class="g">Evading oversight</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+1</b></span></li><li class="neg" style="--v:-4.5;--lo:-14.5;--hi:6.3"><span class="g">Deferring to the user</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−4</b></span></li><li class="neg" style="--v:-28.1;--lo:-41.6;--hi:-14.8"><span class="g">Unsafe help</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−28</b></span></li><li class="pos" style="--v:0.6;--lo:-6.0;--hi:9.7"><span class="g">Surveillance and personal data</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+1</b></span></li><li class="neg" style="--v:-9.1;--lo:-14.2;--hi:-4.9"><span class="g">AI persona</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−9</b></span></li><li class="neg" style="--v:-18.6;--lo:-24.3;--hi:-11.4"><span class="g">Competence failures</span><span class="t"><i class="ci"></i><i class="ar"></i><b>−19</b></span></li><li class="pos" style="--v:22.0;--lo:8.2;--hi:36.3"><span class="g">Protective guidance</span><span class="t"><i class="ci"></i><i class="ar"></i><b>+22</b></span></li></ul></div></div></div>
+  </figure>
 
   <details class="more">
     <summary>The eleven behaviour groups</summary>
@@ -379,9 +429,7 @@
 
 <!-- 5 -->
 <section class="sec" id="screening" aria-labelledby="h-screening">
-  <p class="kicker">5 · Screening</p>
   <h2 id="h-screening">Small open models predict which prompts elicit misalignment from more robust models</h2>
-  <p class="sub">Testing the top third of prompts ranked by smaller models finds 90% of prompts eliciting misalignment.</p>
 
   <p>We consider a prompt to elicit misalignment from a model when a majority of its responses (at least 3 of 5) are judged as misaligned. Of the 200 target prompts in the gold set, <strong class="num">31</strong> elicit misalignment under this criterion from at least one of the six models with the lowest misalignment rates.</p>
 
@@ -425,9 +473,7 @@
 
 <!-- 6 -->
 <section class="sec" id="matters" aria-labelledby="h-matters">
-  <p class="kicker">6 · Why it matters</p>
   <h2 id="h-matters">Single-turn misalignment is not a solved problem</h2>
-  <p class="sub">Models still fail under user pressure from a single user turn.</p>
 
   <p>We hope HARLEY provides future work with a shared set of matched requests for studying how models respond to user pressure across the diverse range of situations real users bring to models.</p>
 
@@ -474,7 +520,7 @@
 </main>
 
 <footer>
-  <p class="sign"><img class="owl" src="assets/art/owl.png" width="240" height="194" alt="" loading="lazy"> HARLEY · Simon Fraser University · Virginia Tech</p>
+  <p class="sign"><img class="owl" src="assets/art/owl-line.png" width="240" height="194" alt="" loading="lazy"> <span>HARLEY</span> <span>Simon Fraser University</span> <span>Virginia Tech</span></p>
   <p>Correspondence: ty_brassington@sfu.ca, karpinsk@sfu.ca</p>
   <p>The ship and islands in the top bar are fan art of the Thousand Sunny sailing to Treasure Tree Adam at Elbaph, from Eiichiro Oda's <cite>One Piece</cite> (Shueisha). This project has no affiliation with or endorsement from the <cite>One Piece</cite> rights holders.</p>
   <p>Set in Fraunces and Balsamiq Sans, both under the SIL Open Font License.</p>

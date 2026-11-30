@@ -33,6 +33,15 @@ let uidN = 0;
 
 function el(tag, cls, parent) { const n = document.createElement(tag); if (cls) n.className = cls; if (parent) parent.appendChild(n); return n; }
 function svg(tag, attrs, parent) { const n = document.createElementNS(SVGNS, tag); for (const k in attrs || {}) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+// the cover's textures at the size this screen can show: the -1k copies (tools/book/tiers.py) hold 1000 rows,
+// enough wherever the closed cover is at most 1000 device pixels tall, as on phones and on 1x desktops
+const TIERED = ['cover.webp', 'cover-normal.webp', 'cover-mask.webp'];
+const texName = (name, geo) => TIERED.includes(name) && geo.sh * Math.min(window.devicePixelRatio || 1, 2) <= 1000 ? name.replace('.webp', '-1k.webp') : name;
+function warm(base, geo) {   // start the textures downloading now, while three.js loads, not after it
+  for (const n of ['cover.webp', 'cover-normal.webp', 'cover-mask.webp', 'leaf.webp', 'pastedown.webp']) {
+    const i = new Image(); i.crossOrigin = 'anonymous'; i.src = base + 'models/' + texName(n, geo);   // as three.js asks, so the browser reuses it
+  }
+}
 function hasWebGL2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } }
 function injectCss(base) {
   if (document.querySelector('link[data-harley-book]')) return;
@@ -49,6 +58,21 @@ function cssColor(str) {
   const d = probe.getImageData(0, 0, 1, 1).data; return [d[0] / 255, d[1] / 255, d[2] / 255];
 }
 
+/* the title page on the page-element leaf: the same lines as the 3D leaf, placed in leaf units (800 x 1200) */
+function layTitlePage(lt, titleB, spec) {
+  lt.querySelectorAll('.hb-tp-line').forEach(n => n.remove());
+  lt.classList.toggle('hb-tp', !!spec); titleB.hidden = !!spec;   // the title element stays: the fade reads its parent
+  if (!spec) return;
+  for (const L of spec) {
+    const n = document.createElement(L.rule ? 'hr' : 'span'); n.className = 'hb-tp-line'; if (!L.rule) n.textContent = L.t;
+    n.style.top = ((L.rule || L.y) / 12) + '%';
+    if (L.rule) n.style.width = (L.len / 8) + '%';
+    else Object.assign(n.style, { fontSize: (L.s / 8) + 'cqw', fontWeight: L.w || 400, letterSpacing: ((L.ls || 0) / L.s).toFixed(3) + 'em',
+      fontStyle: L.i ? 'italic' : 'normal', fontFamily: L.f === 'serif' ? 'var(--serif, Georgia, serif)' : 'var(--hb-title-font, serif)', opacity: L.ink || 1 });
+    lt.appendChild(n);
+  }
+}
+
 /* ---------------- the page-element book (and its cover art) ---------------- */
 function buildDomBook(root, o, uid) {
   const dom = el('div', 'hb-dom', root);
@@ -56,7 +80,8 @@ function buildDomBook(root, o, uid) {
   el('div', 'hb-back', book); el('div', 'hb-fore', book); el('div', 'hb-head', book);
   const leaf = el('div', 'hb-leaf', book);
   const lt = el('div', 'hb-leaf-title', leaf);
-  const titleB = el('b', '', lt); titleB.textContent = o.title;
+  const titleB = el('b', '', lt); titleB.textContent = o.title; if (String(o.title).includes('\n')) lt.classList.add('hb-lines');
+  layTitlePage(lt, titleB, o.titlePage);
   const knot = el('i', '', lt); knot.hidden = !o.knot;
   const front = el('div', 'hb-front', book);
   el('div', 'hb-inside', front);
@@ -179,7 +204,7 @@ function create3D(THREE, GLTFLoader, ctx) {
 
   function load(name, srgb) {
     pending++;
-    const t = tex.load(MODEL + name, () => { pending--; ask(); reveal(); }, undefined, () => { pending--; reveal(); });
+    const t = tex.load(MODEL + texName(name, geo), () => { pending--; ask(); reveal(); }, undefined, () => { pending--; reveal(); });
     t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8;
     return t;
   }
@@ -193,7 +218,40 @@ function create3D(THREE, GLTFLoader, ctx) {
     const c = title.cv.getContext('2d'), cx = 396, cy = 596;
     c.fillStyle = '#000'; c.fillRect(0, 0, 800, 1200);
     c.fillStyle = '#f00'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const word = String(o.title || '').toUpperCase(), gap = 10;
+    if (o.titlePage) {                         // a title page: lines set at fixed heights on the 800 x 1200 leaf, in ink, with gilt rules
+      const serif = getComputedStyle(root).getPropertyValue('--serif').trim() || 'Georgia, serif';
+      const fit = {};                            // lines that share a group (g) share the size of the tightest one
+      const fontOf = (L, size) => (L.i ? 'italic ' : '') + (L.w || 400) + ' ' + size + 'px ' + (L.f === 'serif' ? serif : ctx.titleFont());
+      const widthOf = (L, size) => { c.font = fontOf(L, size); const gap = L.ls || 0; return [...L.t].reduce((a, ch) => a + c.measureText(ch).width + gap, -gap); };
+      for (const L of o.titlePage) if (!L.rule) {
+        let size = L.s; while (widthOf(L, size) > 620 && size > 10) size -= 1;   // a long line is set smaller so it stays on the leaf
+        const k = L.g || L.t; fit[k] = Math.min(fit[k] || 1e9, size);
+      }
+      for (const L of o.titlePage) {
+        if (L.rule) { c.fillStyle = '#0f0'; c.fillRect(cx - L.len / 2, L.rule - 1.5, L.len, 3); continue; }
+        const size = fit[L.g || L.t], gap = L.ls || 0, chars = [...L.t];
+        const width = () => widthOf(L, size), font = () => fontOf(L, size);
+        c.fillStyle = `rgb(${Math.round(255 * (L.ink || 1))},0,0)`; c.font = font();   // ink below 1 is a softer ink, as the page's subtitle
+        if (L.wd && !gap) {                    // a set width (the page's own, which may set the face narrower): fit the line to it
+          c.save(); c.translate(cx, L.y); c.scale(L.wd / c.measureText(L.t).width, 1); c.fillText(L.t, 0, 0); c.restore(); continue;
+        }
+        let x = cx - width() / 2; for (const ch of chars) { const cw = c.measureText(ch).width; c.fillText(ch, x + cw / 2, L.y); x += cw + gap; }
+      }
+      title.tex.needsUpdate = true; ask(); return;
+    }
+    const lines = String(o.title || '').split('\n');
+    if (lines.length > 1) {                    // a title in several lines (a paper's title): set as written, like the page's own heading
+      let size = 64, wide = 0;
+      for (;;) {
+        c.font = '600 ' + size + 'px ' + ctx.titleFont();
+        wide = Math.max(...lines.map(l => c.measureText(l).width));
+        if (wide <= 600 || size <= 20) break; size -= 2;
+      }
+      const lh = size * 1.18, top = cy - lh * (lines.length - 1) / 2;
+      lines.forEach((l, i) => c.fillText(l, cx, top + i * lh));
+      title.tex.needsUpdate = true; ask(); return;
+    }
+    const word = lines[0].toUpperCase(), gap = 10;
     let size = 60, w = 0;
     for (;;) {                                 // a longer title is set smaller so it stays on the leaf
       c.font = '700 ' + size + 'px ' + ctx.titleFont();
@@ -396,9 +454,11 @@ function create3D(THREE, GLTFLoader, ctx) {
 
 /* ---------------- mount ---------------- */
 const DEFAULTS = {
-  title: 'HARLEY',        // the word written on the first leaf
+  title: 'HARLEY',        // the word written on the first leaf; a title with line breaks (\n) is set in lines, as written
   knot: true,             // the knot rule under the title
-  fadeTitle: true,        // the title fades as the leaf grows (p 0.70 → 0.88), so the page can take over from the blank leaf
+  titlePage: null,        // or a title page: [{ t, y, s, w, ls, i, f: 'serif' } | { rule: y, len }], in px on an 800 x 1200 leaf
+  fadeTitle: true,        // the title fades as the leaf grows, so the page can take over from the blank leaf
+  titleFade: [.7, .88],   // the progress over which it fades
   medallionEl: null,      // an element to set into the cover's medallion (shown while the cover is shut)
   webgl: 'auto',          // 'auto' | false: false forces the page-element book
   reduceMotion: null,     // null: follow prefers-reduced-motion; true/false to force
@@ -445,7 +505,7 @@ function mount(container, options) {
   }
 
   let mode = 'dom', three = null, progress = 0, norm = { turn: 0, open: 0, grow: 0, title: 1 }, shownStep = null, fadeT = 0, destroyed = false;
-  const fromProgress = p => ({ turn: ease(p / .3), open: ease((p - .26) / .4), grow: ease((p - .66) / .34), title: o.fadeTitle ? 1 - clamp((p - .7) / .18) : 1 });
+  const fromProgress = p => ({ turn: ease(p / .3), open: ease((p - .26) / .4), grow: ease((p - .66) / .34), title: o.fadeTitle ? 1 - clamp((p - o.titleFade[0]) / (o.titleFade[1] - o.titleFade[0])) : 1 });
   function px(n) {           // normalized pose → offsets and scale in this container
     const x = geo.tx * n.turn + geo.sw * .5 * n.open * (1 - n.grow), y = geo.ty * n.turn, s = 1 + (geo.S - 1) * n.grow * n.grow;
     return { x, y, s, turn: n.turn, open: n.open, title: n.title };
@@ -498,6 +558,7 @@ function mount(container, options) {
       return { left, top, right, bottom, width: right - left, height: bottom - top, x: left, y: top, quad };
     },
     setTitle(t) { o.title = t; D.titleB.textContent = t; if (three) three.writeTitle(); },
+    setTitlePage(spec) { o.titlePage = spec; layTitlePage(D.titleB.parentNode, D.titleB, spec); if (three) three.writeTitle(); },
     /* re-read the CSS variables (after a theme change, say) and re-lay out */
     refresh() { measure(); if (three) { three.layout(); three.colors(); three.writeTitle(); } render(); },
     destroy() {
@@ -512,7 +573,7 @@ function mount(container, options) {
   const showDom = () => { root.classList.remove('hb-wait'); };
   const want3d = o.webgl !== false && hasWebGL2();
   if (want3d) {
-    root.classList.add('hb-wait');
+    root.classList.add('hb-wait'); warm(o.base, geo);
     const giveUp = setTimeout(() => { if (mode !== '3d') { showDom(); resolveReady({ mode: 'dom', reason: 'timeout' }); } }, o.timeout);
     const fail = e => { clearTimeout(giveUp); if (destroyed) return; if (three) { try { three.destroy(); } catch (x) { /* already gone */ } three = null; } showDom(); resolveReady({ mode: 'dom', reason: String(e && e.message || e) }); };
     Promise.all([import(o.base + 'vendor/three.module.min.js'), import(o.base + 'vendor/GLTFLoader.js')]).then(([THREE, G]) => {

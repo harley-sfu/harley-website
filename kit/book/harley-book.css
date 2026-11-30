@@ -51,6 +51,11 @@
 }
 .hb-leaf-title { text-align: center; color: var(--hb-title-ink, #1c1915); }
 .hb-leaf-title b { display: block; font: 700 calc(var(--hb-u) * 6.8)/1 var(--hb-title-font, "Cinzel", "Trajan Pro", serif); text-transform: uppercase; letter-spacing: .16em; margin-right: -.16em; }
+.hb-lines b { white-space: pre-line; font-weight: 600; font-size: calc(var(--hb-u) * 5.2); line-height: 1.18; text-transform: none; letter-spacing: 0; margin-right: 0; }
+.hb-tp { position: absolute; inset: 0; }
+.hb-leaf { container-type: inline-size; }
+.hb-tp span { position: absolute; left: 0; right: 0; transform: translateY(-50%); line-height: 1; white-space: nowrap; }
+.hb-tp hr { position: absolute; left: 50%; margin: 0; border: 0; height: 2px; transform: translate(-50%, -50%); background: var(--hb-knot-ink, #9a6a00); }
 .hb-leaf-title i {
   display: block; width: 62%; height: calc(var(--hb-u) * 2.6); margin: calc(var(--hb-u) * 2.6) auto 0; background: var(--hb-knot-ink, #9a6a00);
   -webkit-mask: var(--hb-knot-img) 0 0 / calc(var(--hb-u) * 5.2) 100% repeat-x; mask: var(--hb-knot-img) 0 0 / calc(var(--hb-u) * 5.2) 100% repeat-x;
