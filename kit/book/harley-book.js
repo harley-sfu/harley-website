@@ -4,7 +4,7 @@
 
    Two renderings of one book:
    - 3D (WebGL2): a Blender model (models/harley-book.glb) drawn by three.js in a hand-drawn manner: three flat
-     tones under one lamp, ruled hatching where a surface turns from the light, and a wandering pen outline.
+     shading under one lamp and a wandering pen outline.
      three.js is loaded only when WebGL2 is available.
    - page elements (CSS 3D transforms): the fallback when there is no WebGL2, or when { webgl: false }.
    Reduced motion: the book does not move; it fades between the closed book and the end state.
@@ -105,64 +105,50 @@ function buildDomBook(root, o, uid) {
 }
 
 /* ---------------- the book drawn live ---------------- */
-// what every surface shares: the lamp's light reduced to three tones, ruled hatching in the dark ones
+// what every surface shares: the lamp's light, shaded smoothly from the lit side into the shadow
 const HAND = /* glsl */`
-  uniform vec3 uShade; uniform float uHatch; uniform float uSpec; uniform vec3 uHi; uniform float uPx; uniform vec3 uLampView;
+  uniform vec3 uShade; uniform float uSpec; uniform vec3 uHi; uniform float uPx; uniform vec3 uLampView;
   uniform sampler2D uMask; uniform float uGold; uniform float uStreak; uniform float uUnit; uniform sampler2D uTitle; uniform float uTitleAmt;
   uniform vec3 uTitleInk; uniform vec3 uKnotInk;
   varying vec3 vObj; varying vec3 vObjN;
   float hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453), b = fract(sin(dot(i + vec2(1., 0.), vec2(127.1, 311.7))) * 43758.5453),
           c = fract(sin(dot(i + vec2(0., 1.), vec2(127.1, 311.7))) * 43758.5453), d = fract(sin(dot(i + vec2(1., 1.), vec2(127.1, 311.7))) * 43758.5453);
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
-  // hand-ruled lines: they swell, thin and break, and no two are quite parallel
-  float ruled(vec2 p, float ang, float pitch) {
-    float c = cos(ang), s = sin(ang); vec2 r = vec2(c * p.x + s * p.y, -s * p.x + c * p.y);
-    float row = floor(r.y / pitch), v = r.y + sin(r.x * .045 + row * 1.7) * 1.1 + (hn(vec2(row, 3.)) - .5) * 1.6;
-    float f = abs(fract(v / pitch) - .5) * pitch;
-    float press = .5 + .5 * sin(r.x * .07 + row * 2.3) * sin(r.x * .023 + row * .9);
-    float w = (.45 + .75 * press) * step(.12, press);
-    return 1. - smoothstep(w - .55, w + .55, f);
-  }`;
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }`;
 const SHADE = /* glsl */`
   {
     float lit = dot(reflectedLight.directDiffuse, vec3(1.)) / max(dot(diffuseColor.rgb, vec3(1.)), 1e-4);
     // where we are on the surface itself, in the pixels it has at rest: what is drawn on the book stays on the book as it turns
     vec3 an = abs(vObjN);
     vec2 px = (an.z >= an.x && an.z >= an.y ? vObj.xy : (an.x >= an.y ? vObj.zy : vObj.xz)) * uUnit;
-    float t = lit + (hn(px * .05) - .5) * .022;                                      // the edge of a tone wanders a little; it never makes patches
-    float band = .5 * smoothstep(.20, .23, t) + .5 * smoothstep(.52, .55, t);
+    float band = smoothstep(.04, .8, lit);                                           // a plain gradient from the shadow to the light
     vec3 col = diffuseColor.rgb * mix(uShade, vec3(1.), band);
     col *= 1. + uStreak * (hn(vec2(px.x * .012, px.y * .19)) - .5);                 // the streak of the marker
     vec3 V = normalize(vViewPosition), L = normalize(uLampView + vViewPosition), Hh = normalize(L + V);
-    float sp = pow(max(dot(normal, Hh), 0.), 46.) * step(.2, lit);
+    float sp = pow(max(dot(normal, Hh), 0.), 46.) * smoothstep(.1, .3, lit);
     #ifdef USE_MAP
       float gold = texture2D(uMask, vMapUv).r * uGold;
-      col = mix(col, uHi, gold * step(.42, pow(max(dot(normal, Hh), 0.), 14.) + (hn(px * .6) - .5) * .25) * step(.2, lit) * .85);
+      col = mix(col, uHi, gold * smoothstep(.25, .7, pow(max(dot(normal, Hh), 0.), 14.)) * smoothstep(.1, .3, lit) * .85);
     #endif
     #ifdef USE_MAP
       vec4 ti = texture2D(uTitle, vMapUv) * uTitleAmt;                               // the title is written on the leaf itself
       col = mix(col, uTitleInk, ti.r); col = mix(col, uKnotInk, ti.g);
     #endif
-    col = mix(col, uHi, step(.5, sp) * uSpec);
-    vec3 ink = vec3(.016, .008, .004);
-    float k = ruled(px, -.91, 6.4) * (1. - smoothstep(.48, .56, t)) * .78;
-    k = max(k, ruled(px, .66, 7.) * (1. - smoothstep(.17, .24, t)) * .85);
-    col = mix(col, ink, k * uHatch);
+    col = mix(col, uHi, smoothstep(.15, .8, sp) * uSpec);
     col *= .965 + .035 * hn(px * 1.3);
     gl_FragColor = vec4(pow(max(col, 0.), vec3(1. / 2.2)), 1.);
   }`;
 // name of the part → how it is painted
 const LOOK = {
-  leather: { color: '#74502f', shade: [.50, .44, .40], hatch: .8 },
-  face: { map: 'cover.webp', normal: 'cover-normal.webp', shade: [.52, .46, .42], hatch: .8, gold: 1 },
-  turnin: { color: '#5f4127', shade: [.5, .44, .4], hatch: .8 },
-  gilt: { color: '#cfa85f', shade: [.55, .47, .38], hatch: .95, spec: .9, hi: '#f6e7bd' },
-  boss: { color: '#93452a', shade: [.5, .42, .38], hatch: .7, spec: 1, hi: '#f0c9a8' },
-  edge: { color: '#e2d3b0', shade: [.66, .6, .52], hatch: 1, streak: .05 },
-  leaf: { map: 'leaf.webp', shade: [.74, .68, .6], hatch: .9, streak: .025 },
-  vellum: { map: 'pastedown.webp', shade: [.7, .64, .56], hatch: .9, streak: .03 },
-  ribbon: { color: '#7c3423', shade: [.5, .42, .38], hatch: .8 }
+  leather: { color: '#74502f', shade: [.50, .44, .40] },
+  face: { map: 'cover.webp', normal: 'cover-normal.webp', shade: [.52, .46, .42], gold: 1 },
+  turnin: { color: '#5f4127', shade: [.5, .44, .4] },
+  gilt: { color: '#cfa85f', shade: [.55, .47, .38], spec: .9, hi: '#f6e7bd' },
+  boss: { color: '#93452a', shade: [.5, .42, .38], spec: 1, hi: '#f0c9a8' },
+  edge: { color: '#e2d3b0', shade: [.66, .6, .52], streak: .05 },
+  leaf: { map: 'leaf.webp', shade: [.74, .68, .6], streak: .025 },
+  vellum: { map: 'pastedown.webp', shade: [.7, .64, .56], streak: .03 },
+  ribbon: { color: '#7c3423', shade: [.5, .42, .38] }
 };
 // the original inks: title and knot in linear light (the surface shader applies gamma), the pen in output colour
 const INK = { title: [.016, .009, .005], knot: [.32, .16, 0], pen: [.135, .09, .055] };
@@ -224,7 +210,7 @@ function create3D(THREE, GLTFLoader, ctx) {
     if (kind === 'face' || kind === 'vellum' || kind === 'leaf' || kind === 'turnin') { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; }   // a sheet laid on a board always wins over the board
     if (L.normal) { m.normalMap = load(L.normal, false); m.normalScale = new THREE.Vector2(1.6, 1.6); }
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, shared, { uShade: { value: new THREE.Vector3(...L.shade) }, uHatch: { value: L.hatch }, uSpec: { value: L.spec || 0 },
+      Object.assign(sh.uniforms, shared, { uShade: { value: new THREE.Vector3(...L.shade) }, uSpec: { value: L.spec || 0 },
         uHi: { value: new THREE.Color(L.hi || '#f1e3c0') }, uMask: { value: mask }, uGold: { value: L.gold || 0 }, uStreak: { value: L.streak === undefined ? .12 : L.streak },
         uTitle: { value: kind === 'leaf' ? title.tex : blank }, uTitleAmt: kind === 'leaf' ? title.amt : { value: 0 } });
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vObj; varying vec3 vObjN;\nvoid main() {\n  vObj = position; vObjN = normal;');
