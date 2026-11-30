@@ -205,7 +205,8 @@ function create3D(THREE, GLTFLoader, ctx) {
   }
   function material(kind) {
     const L = LOOK[kind] || LOOK.leather;
-    const m = new THREE.MeshLambertMaterial({ color: L.map ? 0xffffff : L.color, side: kind === 'ribbon' ? THREE.DoubleSide : THREE.FrontSide });
+    // leather both sides: the spine is a single sheet, and from inside (seen past the joint at an angle) it must not vanish
+    const m = new THREE.MeshLambertMaterial({ color: L.map ? 0xffffff : L.color, side: kind === 'ribbon' || kind === 'leather' ? THREE.DoubleSide : THREE.FrontSide });
     if (L.map) m.map = load(L.map, true);
     if (kind === 'face' || kind === 'vellum' || kind === 'leaf' || kind === 'turnin') { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; }   // a sheet laid on a board always wins over the board
     if (L.normal) { m.normalMap = load(L.normal, false); m.normalScale = new THREE.Vector2(1.6, 1.6); }
@@ -223,7 +224,7 @@ function create3D(THREE, GLTFLoader, ctx) {
   /* the pen: an outline found from the shapes themselves, then drawn with a line that wanders */
   const rtColor = new THREE.WebGLRenderTarget(4, 4, { samples: 4 });
   const rtShape = new THREE.WebGLRenderTarget(4, 4, { depthTexture: new THREE.DepthTexture(4, 4) });
-  const shapeMat = new THREE.MeshNormalMaterial();
+  const shapeMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });   // so the pen sees what the colour pass draws
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { tColor: { value: rtColor.texture }, tShape: { value: rtShape.texture }, tDepth: { value: rtShape.depthTexture }, uTexel: { value: new THREE.Vector2() }, uPx: shared.uPx,
       uDebug: { value: +o.debug || 0 }, uPen: { value: new THREE.Vector3(...INK.pen) } },
@@ -354,6 +355,12 @@ function create3D(THREE, GLTFLoader, ctx) {
     book = g.scene.getObjectByName('book'); hinge = g.scene.getObjectByName('hinge');
     if (!book || !hinge) { onFail(new Error('model is missing its book or hinge')); return; }
     book.rotation.order = 'YXZ';
+    /* the model's spine ends at x = -0.03 and its front board's joint starts at 0, with nothing between: face-on, the page
+       showed through that slot. A strip of leather lining behind the joint closes it (a crease face-on, the gutter open).
+       In the model's own units, under the same offset as its other static parts; remove once scene.py builds it. */
+    const lining = new THREE.Mesh(new THREE.BoxGeometry(.065, 3.09, .468), null);
+    lining.name = 'S_turnin'; lining.position.set(-1 - .0025, -1.5 + 1.5, -.006);   // x -0.035..0.03, y -0.045..3.045, z -0.24..0.228
+    book.add(lining);
     g.scene.traverse(n => { if (n.isMesh) { const kind = n.name.replace(/^[SF]_/, ''); n.material = material(kind); n.castShadow = n.name[0] === 'F'; n.receiveShadow = kind !== 'vellum' && kind !== 'turnin' && kind !== 'ribbon'; } });
     holder.add(g.scene);
     stage.appendChild(canvas); stage.appendChild(onCover); root.appendChild(stage);

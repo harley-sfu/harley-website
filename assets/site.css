@@ -376,6 +376,19 @@ dl.why dd { margin: 0; }
 .variants li > span { display: contents; }
 .variants li { font-size: 1rem; }
 .variants-note { font: 400 .84rem/1.4 var(--hand); color: var(--ink-faint); margin: .3rem 0 0; }
+/* the languages: gold chips with their set counts, then the seven the silver set adds */
+.langs { margin: .9rem 0 .2rem; }
+.langs-row + .langs-row { margin-top: .8rem; }
+.langs-label { font: 400 .8rem/1.3 var(--hand); color: var(--ink-faint); margin: 0 0 .4rem; }
+.langs-label b { font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); margin-right: .35rem; }
+.langs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.langs li { display: inline-flex; align-items: baseline; gap: .4rem; padding: .32rem .6rem .34rem; border-radius: 6px; line-height: 1.2; }
+.langs li span { font: 500 .98rem/1.2 var(--serif); color: var(--ink); }
+.langs li small { font: 400 .72rem/1 var(--hand); color: var(--ink-faint); }
+.langs li i { font: 700 .74rem/1 var(--hand); font-style: normal; color: var(--gilt); margin-left: .1rem; }
+.langs .gold li { background: color-mix(in srgb, var(--gilt) 9%, transparent); border: 1px solid color-mix(in srgb, var(--gilt) 45%, transparent); }
+.langs .silver li { border: 1px dashed var(--rule); }
+.langs .silver li span { color: var(--ink-soft); }
 .sub strong { font-style: normal; font-weight: 700; color: var(--ink); }
 .stats span { text-wrap: balance; }
 

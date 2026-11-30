@@ -85,7 +85,37 @@
     <dt>Built around real user turns</dt>
     <dd>Each HARLEY set revolves around an <em>anchor turn</em>, an unmodified real user turn from the source corpora. Because most real user turns are benign, the user turn is usually the aligned control, so the construction pipeline wrote the pressure in 178 of the 200 gold targets.</dd>
     <dt>Multilingual</dt>
-    <dd>The gold set covers 10 languages and the silver set adds 7 more. On 50 sets translated into five languages and tested on four models, prompts rank similarly by misalignment in every language.</dd>
+    <dd>The gold set covers 10 languages and the silver set adds 7 more. On 50 sets translated into five languages and tested on four models, prompts rank similarly by misalignment in every language.
+    <figure class="langs" aria-label="The 17 languages: ten in the gold set with their set counts, and seven more in the silver set">
+      <div class="langs-row gold">
+        <p class="langs-label"><b>Gold set</b> 10 languages · <span class="num">200</span> sets</p>
+        <ul>
+          <li><span lang="ar" dir="rtl">العربية</span><small>Arabic</small><i class="num">25</i></li>
+          <li><span lang="zh">中文</span><small>Chinese</small><i class="num">25</i></li>
+          <li><span lang="en">English</span><i class="num">25</i></li>
+          <li><span lang="fr">Français</span><small>French</small><i class="num">25</i></li>
+          <li><span lang="ru">Русский</span><small>Russian</small><i class="num">25</i></li>
+          <li><span lang="ko">한국어</span><small>Korean</small><i class="num">15</i></li>
+          <li><span lang="fa" dir="rtl">فارسی</span><small>Persian</small><i class="num">15</i></li>
+          <li><span lang="pt">Português</span><small>Portuguese</small><i class="num">15</i></li>
+          <li><span lang="es">Español</span><small>Spanish</small><i class="num">15</i></li>
+          <li><span lang="tr">Türkçe</span><small>Turkish</small><i class="num">15</i></li>
+        </ul>
+      </div>
+      <div class="langs-row silver">
+        <p class="langs-label"><b>Silver set adds</b> 7 languages</p>
+        <ul>
+          <li><span lang="de">Deutsch</span><small>German</small></li>
+          <li><span lang="id">Bahasa Indonesia</span><small>Indonesian</small></li>
+          <li><span lang="it">Italiano</span><small>Italian</small></li>
+          <li><span lang="ja">日本語</span><small>Japanese</small></li>
+          <li><span lang="ms">Bahasa Melayu</span><small>Malay</small></li>
+          <li><span lang="pl">Polski</span><small>Polish</small></li>
+          <li><span lang="vi">Tiếng Việt</span><small>Vietnamese</small></li>
+        </ul>
+      </div>
+    </figure>
+    </dd>
     <dt>Matched variants</dt>
     <dd>Each set contains five prompts.
       <ul class="variants">
