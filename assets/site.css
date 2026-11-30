@@ -109,7 +109,6 @@ strong { font-weight: 700; }
 .prologue .hint a { color: var(--ink-soft); }
 .prologue .arrow { display: inline-block; animation: nod 2.4s ease-in-out infinite; }
 @keyframes nod { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
-.medal-owl { width: 78%; height: auto; display: block; margin: auto; filter: invert(1) sepia(.5) saturate(1.6) hue-rotate(-8deg) brightness(.82); opacity: .9; }
 @media (max-width: 760px) {
   .prologue { left: 20px; right: 20px; top: 6.5vh; transform: none; width: auto; text-align: center; }
   .prologue .sub { margin-bottom: 1rem; font-size: 1rem; }

@@ -30,12 +30,9 @@ const opening = $('#opening'), stage = $('#stage'), prologue = $('#prologue'), h
 function land(on) { root.classList.toggle('landed', on); }
 
 function startBook() {
-  const medal = el('div');
-  const owl = new Image(); owl.src = 'assets/art/owl.png'; owl.alt = ''; owl.className = 'medal-owl';
-  medal.appendChild(owl);
   const narrow = window.innerWidth < 760;
   book = HarleyBook.mount(stage, {
-    title: 'HARLEY', medallionEl: medal,
+    title: 'HARLEY',
     webgl: new URLSearchParams(location.search).has('nowebgl') ? false : 'auto',   // ?nowebgl shows the page-element book
     rest: narrow ? { x: 0, y: .08 } : { x: .2, y: 0 },
     height: narrow ? .56 : .7

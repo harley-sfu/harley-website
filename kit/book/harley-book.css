@@ -74,6 +74,8 @@
 .hb-cover-art .blind { fill: none; stroke: #000; stroke-opacity: .32; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .hb-cover-art .band { fill: color-mix(in srgb, var(--hb_leather-hi) 40%, var(--hb_leather)); stroke: rgba(0, 0, 0, .4); stroke-width: .6; }
 .hb-cover-art .well { fill: var(--hb_well); }
+.hb-cover-art .owl-pad { fill: color-mix(in srgb, var(--hb_leather-hi) 34%, var(--hb_leather)); stroke: rgba(0, 0, 0, .55); stroke-width: 1.2; }
+.hb-cover-art .owl-ink { fill: var(--hb_gilt); }
 .hb-cover-art .grain { mix-blend-mode: multiply; opacity: .55; }
 
 /* ---- the medallion slot (only when a medallionEl is given): a roundel of burnished leather inside the brass band ---- */

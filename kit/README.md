@@ -6,7 +6,7 @@ scoped to its own prefix (`.hb-*` for the book, `.hi-*` for the islands).
 
 ```
 kit/
-  book/      harley-book.js (ES module), harley-book.css, models/, vendor/
+  book/      harley-book.js (ES module), harley-owl.js (the cover owl's paths), harley-book.css, models/, vendor/
   islands/   harley-islands.js (classic script), harley-islands.css
   demo/      book.html, islands.html: bare test pages (grey, lorem ipsum)
 ```
@@ -68,7 +68,7 @@ backwards exactly as it runs forwards. `map(p)` lets you reshape the curve. Unde
 | `title` | `'HARLEY'` | The word written on the first leaf, in capitals. Longer words are set smaller. |
 | `knot` | `true` | The knot rule (a chain of eight links) under the title. |
 | `fadeTitle` | `true` | The title fades out as the leaf grows (p 0.70 → 0.88), so the page can take over from a blank leaf. Pass `false` to keep it. |
-| `medallionEl` | `null` | An element set into the cover's medallion while the cover is shut, laid on in perspective. With no element the medallion stays empty: just the tooled cover. |
+| `medallionEl` | `null` | An element laid over the cover's medallion while the cover is shut, in perspective. The medallion is not empty without it: the HARLEY owl is stamped into the well in gilt, as part of the cover itself (both renderings). |
 | `webgl` | `'auto'` | Pass `false` to force the page-element book. |
 | `reduceMotion` | `null` | Follows `prefers-reduced-motion` by default. Pass `true` or `false` to force it. |
 | `pointerTilt` | `true` | The closed book leans slightly toward the pointer (on hover devices, not under reduced motion). |
@@ -105,7 +105,7 @@ leather and gilt for dark, under `prefers-color-scheme: dark` or `[data-theme="d
   
   The lamp follows the book and widens as it opens.
 - **Page elements.** The fallback with no WebGL2, if the model fails, or with `webgl: false`. A CSS-3D codex whose
-  tooled cover is drawn in SVG (gilt rules, rope border, corner triangles, sun, moon, medallion). It runs the same
+  tooled cover is drawn in SVG (gilt rules, rope border, corner triangles, sun, moon, medallion, the owl). It runs the same
   choreography from the same progress.
 - **Reduced motion.** The book does not move. Below `p = .5` it shows the closed book; at .5 and above it shows the end
   state (leaf filling the container). The two cross-fade in .35 s.

@@ -15,6 +15,8 @@
      HarleyBook.scrollDriver(book, document.querySelector('#opening'));   // optional
 */
 
+import { OWL } from './harley-owl.js';     // the owl's paths in the cover's units, for the page-element book
+
 const BASE = new URL('./', import.meta.url).href;
 const META = { W: 2, H: 3, D: 0.6, yaw: -27, pitch: 6, open: 168,
   // the front board's outer face, in the hinge's space (top-left, top-right, bottom-right, bottom-left)
@@ -97,6 +99,8 @@ function buildDomBook(root, o, uid) {
   svg('circle', { cx: CX, cy: CY, r: 164, class: 'gilt' }, art);   // the medallion
   svg('circle', { cx: CX, cy: CY, r: 159.5, class: 'gilt thin' }, art);
   svg('circle', { cx: CX, cy: CY, r: 134, class: 'well' }, art);
+  svg('path', { d: OWL.sil, class: 'owl-pad' }, art);              // the owl stamped in the well, as on the 3D book's cover
+  svg('path', { d: OWL.ink, 'fill-rule': 'evenodd', class: 'owl-ink' }, art);
   svg('circle', { cx: CX, cy: CY, r: 134, class: 'gilt' }, art);
   svg('circle', { cx: CX, cy: CY, r: 138.5, class: 'gilt thin' }, art);
   let medal = null;

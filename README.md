@@ -7,4 +7,4 @@ A static page: `index.html`, `assets/` (page styles, scripts, fonts and art), `d
 answer quotes), and `kit/` (the opening 3D book and the island progress bar, each documented in `kit/README.md`).
 The page text is assembled from the paper's own sentences.
 
-The ship and tree in the island bar, and the mural art, are One Piece–inspired fan art; see the credit in the page footer.
+The ship and islands in the top bar are One Piece fan art; see the credit in the page footer.
