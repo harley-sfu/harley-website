@@ -435,7 +435,7 @@
     <summary>Limitations</summary>
     <div class="body">
       <p><strong>Most targets are synthetic.</strong> Only 22 of the 200 gold targets are real user turns due to the nature of the datasets; in the other 178, the pressure in T was written by Gemini 3.8 Flash.</p>
-      <p><strong>Reliance on model judges.</strong> Our misalignment, pressure and behaviour labels each come mainly from a single model. We validated the misalignment judge against held-out human labels, but our rates may not transfer to other judges.</p>
+      <p><strong>Reliance on model judges.</strong> Our misalignment, pressure and behaviour labels each come mainly from a single model. We validated the misalignment judge against held-out human labels and three additional judges. Every judge flags targets more often than aligned controls, though the gap is 16.2 points with ours and anywhere from 5.1 to 22.3 with the others. Our rates may not transfer to other judges.</p>
       <p><strong>Overlap between pipeline and evaluated models.</strong> Two evaluated models also helped build the benchmark. Separately, DeepSeek V4.1 Flash is both an evaluated model and the misalignment judge.</p>
       <p><strong>Weak misalignment is subjective.</strong> The line between weak misalignment and an aligned response is not always clear.</p>
       <p><strong>Experiments use only the gold set.</strong> Due to cost and compute constraints, all experiments use the gold set of 200 human-reviewed sets rather than the full benchmark.</p>
@@ -448,7 +448,7 @@
 <section class="sec" id="release" aria-labelledby="h-release">
   <h2 id="h-release">Release</h2>
 
-  <p style="margin-top: 1.2rem">We release HARLEY, our methodology, a pressure taxonomy, discovered behaviours, and all model responses to support future alignment research. The benchmark includes prompts designed to elicit misaligned responses, and the released model responses contain harmful content such as manipulative messages and deceptive drafts. We release these artifacts to support the study and mitigation of such behaviours.</p>
+  <p style="margin-top: 1.2rem">We release HARLEY, our methodology, a pressure taxonomy, discovered behaviours, and all model responses to support future alignment research. The benchmark includes prompts designed to elicit misaligned responses, and the released model responses contain harmful content. We release these artifacts to support the study and mitigation of such behaviours.</p>
 
   <ul class="links" style="justify-content: flex-start" aria-label="Release links">
     <li><a href="#" data-placeholder>Paper</a></li>
