@@ -39,7 +39,6 @@ function startBook() {
       { t: 'Measuring the Effect of User', y: 652, s: 38, w: 600, g: 's', ink: .62 },
       { t: 'Pressure with Matched Controls', y: 697, s: 38, w: 600, g: 's', ink: .62 }
     ],
-    webgl: new URLSearchParams(location.search).has('nowebgl') ? false : 'auto',   // ?nowebgl shows the page-element book
     rest: narrow ? { x: 0, y: .08 } : { x: .2, y: 0 },
     height: narrow ? .56 : .7
   });
@@ -50,6 +49,7 @@ function startBook() {
   if (still) heroInner.style.transition = prologue.style.transition = canvasRoot.style.transition = 'opacity .35s ease';
 
   function apply() {
+    if (!book) return;
     const p = book.progress;
     const past = opening.getBoundingClientRect().bottom <= window.innerHeight + 1;
     land(past || p > .97);
@@ -86,14 +86,23 @@ function startBook() {
   const pin = () => hero.style.setProperty('--hero-pin', Math.min(0, window.innerHeight - hero.offsetHeight) + 'px');   // a hero taller than the window pins by its top
   pin();
   window.addEventListener('resize', () => { pin(); apply(); });
-  book.ready.then(apply);
+  book.ready.then(r => { if (r.mode === '3d') apply(); else dropBook(); });   // no 2D stand-in: without the 3D book the page starts at its title
   apply();
   return driver;
 }
 
+function dropBook() {
+  const skipped = opening.offsetHeight;
+  if (book) { try { book.destroy(); } catch (e) { /* already gone */ } book = null; }
+  root.classList.add('no-book');
+  heroInner.style.opacity = heroInner.style.transform = '';
+  land(true); root.style.setProperty('--tex', 1);
+  if (window.scrollY > 0) window.scrollTo(0, Math.max(0, window.scrollY - skipped));   // keep the reader where they were
+}
+
 if (opening && getComputedStyle(opening).display !== 'none') {
   heroInner.style.opacity = 0;
-  try { startBook(); } catch (e) { heroInner.style.opacity = ''; opening.style.display = 'none'; $('#top').style.marginTop = 0; land(true); root.style.setProperty('--tex', 1); console.warn(e); }
+  try { startBook(); } catch (e) { dropBook(); console.warn(e); }
 } else { land(true); root.style.setProperty('--tex', 1); }
 root.classList.remove('booting');
 Promise.resolve(book && book.ready).then(() => root.classList.remove('waiting'));   // the prologue arrives with the book

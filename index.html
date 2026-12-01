@@ -17,7 +17,9 @@
     setTimeout(function () { r.classList.remove('booting'); }, 6000);   // never leave the title hidden if the script fails to load
     var t = null; try { t = localStorage.getItem('harley-theme'); } catch (e) {}
     r.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');   // light unless the reader chose dark
-    if (window.WebGL2RenderingContext && !/[?&]nowebgl\b/.test(location.search)) {   // the 3D book's files, fetched now in parallel rather than one after another
+    var gl = false; try { gl = !/[?&]nowebgl\b/.test(location.search) && !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+    if (!gl) r.classList.add('no-book');   // no 3D book, no opening: the page starts at its title
+    if (gl) {   // the 3D book's files, fetched now in parallel rather than one after another
       ['kit/book/vendor/three.module.min.js', 'kit/book/vendor/GLTFLoader.js', 'kit/book/vendor/BufferGeometryUtils.js'].forEach(function (h) {
         var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = h; document.head.appendChild(l);
       });
@@ -29,6 +31,7 @@
 <link rel="modulepreload" href="assets/site.js">
 <link rel="modulepreload" href="kit/book/harley-book.js">
 <link rel="modulepreload" href="kit/book/harley-owl.js">
+<link rel="stylesheet" href="kit/book/harley-book.css" data-harley-book>
 <link rel="stylesheet" href="kit/islands/harley-islands.css">
 <link rel="stylesheet" href="assets/site.css">
 </head>

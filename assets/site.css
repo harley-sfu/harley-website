@@ -97,6 +97,8 @@ strong { font-weight: 700; }
 /* ---------- the opening: a short prologue ---------- */
 .opening { display: none; }
 .js .opening { display: block; height: 235vh; position: relative; }
+.js.no-book .opening { display: none; }
+.js.no-book .hero { margin-top: 0; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; --hb-title-font: "Fraunces", "Iowan Old Style", Palatino, serif; }
 .stage .hb-root { will-change: opacity; }
 .prologue {

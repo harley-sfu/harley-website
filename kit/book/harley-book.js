@@ -483,7 +483,9 @@ function mount(container, options) {
   const reduce = o.reduceMotion == null ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : !!o.reduceMotion;
   const uid = ++uidN;
   if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
-  const root = el('div', 'hb-root' + (reduce ? ' hb-fade' : ''), container);
+  const want3d = o.webgl !== false && hasWebGL2();
+  // hidden from its first style pass: added later, the class would fade the page-element book out in view
+  const root = el('div', 'hb-root' + (reduce ? ' hb-fade' : '') + (want3d ? ' hb-wait' : ''), container);
   if (o.label) { root.setAttribute('role', 'img'); root.setAttribute('aria-label', o.label); }
   else if (!o.medallionEl) root.setAttribute('aria-hidden', 'true');
   const D = buildDomBook(root, o, uid);
@@ -571,9 +573,8 @@ function mount(container, options) {
   measure();
   let resolveReady; api.ready = new Promise(r => { resolveReady = r; });
   const showDom = () => { root.classList.remove('hb-wait'); };
-  const want3d = o.webgl !== false && hasWebGL2();
   if (want3d) {
-    root.classList.add('hb-wait'); warm(o.base, geo);
+    warm(o.base, geo);
     const giveUp = setTimeout(() => { if (mode !== '3d') { showDom(); resolveReady({ mode: 'dom', reason: 'timeout' }); } }, o.timeout);
     const fail = e => { clearTimeout(giveUp); if (destroyed) return; if (three) { try { three.destroy(); } catch (x) { /* already gone */ } three = null; } showDom(); resolveReady({ mode: 'dom', reason: String(e && e.message || e) }); };
     Promise.all([import(o.base + 'vendor/three.module.min.js'), import(o.base + 'vendor/GLTFLoader.js')]).then(([THREE, G]) => {
