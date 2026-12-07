@@ -1,6 +1,6 @@
 # HARLEY project page
 
-The page for *Single-Turn Misalignment Is Not a Solved Problem: Measuring the Effect of User Pressure with Matched Controls*
+The page for *HARLEY: Measuring Single-Turn Misalignment Under User Pressure with Matched Controls*
 (Brassington, Paudayal, Brown, Phan, Vu, Karpinska), served at https://harley.sfu.ca from this branch via GitHub Pages.
 
 A static page: `index.html`, `assets/` (page styles, scripts, fonts and art), `data/` (the showcase contrast sets and reviewed

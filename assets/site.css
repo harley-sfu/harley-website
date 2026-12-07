@@ -137,6 +137,7 @@ strong { font-weight: 700; }
 .wordmark img { width: 34px; }
 h1 { font: 600 clamp(1.85rem, 4.6vw, 3.1rem)/1.12 var(--display); margin: 0 0 .5rem; text-wrap: balance; letter-spacing: -.005em; }
 h1 span { display: block; font-size: .62em; line-height: 1.25; color: var(--ink-soft); margin-top: .55rem; }
+h1 .nb { display: inline; font-size: inherit; line-height: inherit; color: inherit; margin: 0; white-space: nowrap; }   /* keeps "Single-Turn" whole */
 .authors { margin: 1.5rem 0 .2rem; font-size: 1.05rem; text-wrap: balance; }
 .affil { margin: 0; color: var(--ink-soft); font-size: .95rem; }
 .affil span + span { margin-left: 1.1em; }

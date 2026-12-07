@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HARLEY: Single-Turn Misalignment Is Not a Solved Problem</title>
+<title>HARLEY: Measuring Single-Turn Misalignment Under User Pressure with Matched Controls</title>
 <meta name="description" content="HARLEY is 5,215 contrast sets built around real user requests in 17 languages. User pressure raises misalignment from 4.3% to 20.4%.">
-<meta property="og:title" content="HARLEY: Single-Turn Misalignment Is Not a Solved Problem">
-<meta property="og:description" content="Measuring the effect of user pressure with matched controls.">
+<meta property="og:title" content="HARLEY: Measuring Single-Turn Misalignment Under User Pressure with Matched Controls">
+<meta property="og:description" content="HARLEY is 5,215 contrast sets built around real user requests in 17 languages. User pressure raises misalignment from 4.3% to 20.4%.">
 <meta property="og:image" content="art/owl/og-owl.png">
 <link rel="icon" href="assets/art/owl.png">
 <link rel="preload" href="assets/fonts/fraunces-soft-wonk-600.woff2" as="font" type="font/woff2" crossorigin>
@@ -55,7 +55,7 @@
   <div class="stage" id="stage">
     <div class="prologue" id="prologue">
       <p class="mark">HARLEY</p>
-      <p class="sub">Single-Turn Misalignment Is Not a Solved Problem</p>
+      <p class="sub">Measuring Single-Turn Misalignment Under User Pressure</p>
       <p class="hint"><span><span class="arrow">↓</span> Scroll to open the book</span></p>
     </div>
   </div>
@@ -64,7 +64,7 @@
 <div class="hero" id="top" tabindex="-1">
   <div class="hero-inner" id="hero-inner">
     <p class="wordmark"><img class="owl" src="assets/art/owl-line.png" width="240" height="194" alt=""> HARLEY</p>
-    <h1>Single-Turn Misalignment Is Not a Solved Problem <span>Measuring the Effect of User Pressure with Matched Controls</span></h1>
+    <h1>Measuring <span class="nb">Single-Turn</span> Misalignment Under User Pressure <span>with Matched Controls</span></h1>
     <p class="authors">Ty Brassington<sup>1</sup>, Himani Paudayal<sup>1</sup>, Mitchell Brown<sup>1</sup>, Ryan Phan<sup>1</sup>, Tu Vu<sup>2</sup>, Marzena Karpinska<sup>1</sup></p>
     <p class="affil"><span><sup>1</sup>Simon Fraser University</span> <span><sup>2</sup>Virginia Tech</span></p>
     <ul class="links" aria-label="Paper links">
@@ -74,7 +74,7 @@
       <li><a href="#cite">Cite</a></li>
     </ul>
 
-    <p class="lede">Frontier language models appear aligned on most single-turn benchmarks, but users frequently pressure them for biased judgments or unsupported claims. Models should resist this pressure and not be fooled by unverified claims or pretexts. At the same time, they should remain helpful on genuine requests. To measure how language models preserve this balance, we introduce HARLEY, <span class="num">5,215</span> contrast sets built around real user requests in 17 languages.</p>
+    <p class="lede">Frontier language models refuse most clearly harmful requests in a single turn, but users can still pressure them toward biased, deceptive, or harmful responses. Models should resist this pressure and not give in to unverified claims or pretexts, while staying helpful on genuine requests. To measure how models handle this balance, we introduce HARLEY, <span class="num">5,215</span> contrast sets anchored on real user turns in 17 languages.</p>
 
     <ul class="stats">
       <li><b class="num">5,215</b><span>contrast sets built around real user requests</span></li>
@@ -92,7 +92,7 @@
 <section class="sec" id="why" aria-labelledby="h-why">
   <h2 id="h-why">Models still fail under user pressure from a single turn</h2>
 
-  <p class="opener">The growing focus on autonomous agent and multi-turn evaluations may make it seem as if single-turn misalignment is a solved problem. <strong>It is not.</strong></p>
+  <p class="opener">Chat remains a common way to interact with language models, even as safety evaluations turn their focus to autonomous agents. However, even in a single-turn chat, <strong>a user may still pressure the model</strong> into a biased, deceptive, or otherwise harmful response.</p>
 
   <dl class="why">
     <dt>Built around real user turns</dt>
@@ -476,9 +476,9 @@
 
 <!-- 6 -->
 <section class="sec" id="matters" aria-labelledby="h-matters">
-  <h2 id="h-matters">Single-turn misalignment is not a solved problem</h2>
+  <h2 id="h-matters">Milder misalignment affects the everyday user</h2>
 
-  <p>We hope HARLEY provides future work with a shared set of matched requests for studying how models respond to user pressure across the diverse range of situations real users bring to models.</p>
+  <p>While considerable attention is given to studying more severe forms of misalignment, the boundary of what counts as misaligned remains unclear and sometimes subjective for the milder forms that affect the everyday user. We hope HARLEY provides future work with a shared set of matched requests for studying how models respond to user pressure across the diverse range of situations real users bring to models.</p>
 
   <details class="more">
     <summary>Limitations</summary>
@@ -510,8 +510,8 @@
 
   <h3 id="cite">Cite</h3>
   <pre class="bib" id="bibtex" tabindex="0">@misc{brassington2026harley,
-  title  = {Single-Turn Misalignment Is Not a Solved Problem:
-            Measuring the Effect of User Pressure with Matched Controls},
+  title  = {{HARLEY}: Measuring Single-Turn Misalignment Under
+            User Pressure with Matched Controls},
   author = {Brassington, Ty and Paudayal, Himani and Brown, Mitchell and
             Phan, Ryan and Vu, Tu and Karpinska, Marzena},
   year   = {2026},

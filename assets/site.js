@@ -34,10 +34,10 @@ function startBook() {
   book = HarleyBook.mount(stage, {
     knot: false, titleFade: [.76, .84],   // the leaf's title rides the growing leaf, then fades; the page then fades in on its own
     titlePage: [   // the title and subtitle, set and broken as the page's heading
-      { t: 'Single-Turn Misalignment', y: 500, s: 64, w: 600, g: 'h' },
-      { t: 'Is Not a Solved Problem', y: 574, s: 64, w: 600, g: 'h' },
-      { t: 'Measuring the Effect of User', y: 652, s: 38, w: 600, g: 's', ink: .62 },
-      { t: 'Pressure with Matched Controls', y: 697, s: 38, w: 600, g: 's', ink: .62 }
+      { t: 'Measuring Single-Turn', y: 470, s: 64, w: 600, g: 'h' },
+      { t: 'Misalignment Under', y: 544, s: 64, w: 600, g: 'h' },
+      { t: 'User Pressure', y: 618, s: 64, w: 600, g: 'h' },
+      { t: 'with Matched Controls', y: 696, s: 38, w: 600, g: 's', ink: .62 }
     ],
     rest: narrow ? { x: 0, y: .08 } : { x: .2, y: 0 },
     height: narrow ? .56 : .7
