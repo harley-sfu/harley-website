@@ -527,13 +527,29 @@ body::before {
 .xq-who .mark, .xq-name .mark, .shelf-dev svg { position: relative; top: -.13em; }
 
 /* the findings, each with a small picture of its numbers: two bars on one 0 to 25% scale, or a ring for a share */
-.key.find li { padding-left: 3.4rem; margin-bottom: 1rem; min-height: 2.4rem; }
-.key.find li::before { content: none; }
-.key.find .mini { position: absolute; left: 0; top: -.1em; width: 2.7rem; height: 2.35rem; overflow: visible; }
-.mini .base { stroke: var(--ink-faint); stroke-width: 1; }
-.mini text { font: 700 6.5px/1 var(--hand); text-anchor: middle; }
-.mini circle { fill: none; stroke-width: 3.2; }
-.mini circle.track { stroke: var(--rule); }
+/* the four headline results as cards: the number first, a small chart, then the sentence */
+.fcards { list-style: none; margin: 1.2rem auto 0; padding: 0; max-width: var(--measure); display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; text-align: left; }
+.fcard { display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: .85rem 1rem 1rem;
+  box-shadow: 0 16px 28px -20px rgba(70, 45, 10, .5), 0 1px 0 rgba(255, 255, 255, .6) inset; }
+.fcard .fk { font: 700 .72rem/1.2 var(--hand); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); margin: 0; }
+.fcard .fbig { font: 600 1.85rem/1.1 var(--display); letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin: .3rem 0 .6rem; color: var(--ink); }
+.fcard .fbig .to { color: var(--ink-faint); font-weight: 400; margin: 0 .3rem; font-size: .8em; }
+.fcard .fbig small { font: 400 .95rem/1 var(--hand); color: var(--ink-soft); }
+.fcard .fs { font-size: .93rem; line-height: 1.45; color: var(--ink-soft); margin: .75rem 0 0; }
+.fcard .fs strong { color: var(--ink); }
+.fbars { display: grid; gap: .35rem; }
+.fbars > span { display: grid; grid-template-columns: 1rem 1fr; align-items: center; gap: .45rem; }
+.fbars .tr { display: flex; align-items: center; gap: .4rem; }
+.fbars b { font: 700 .82rem/1 var(--hand); color: var(--c); }
+.fbars i { display: block; flex: none; height: 9px; width: max(3px, calc(var(--w) * .8)); border-radius: 0 4px 4px 0; background: var(--c); }
+.fbars em { font: 700 .78rem/1 var(--hand); font-style: normal; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.fdots { position: relative; display: block; width: calc(31 * 8px); max-width: 100%; height: 8px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ink) 14%, transparent) 2.6px, transparent 3.1px) 0 0 / 8px 8px repeat-x; }
+.fdots i { position: absolute; inset: 0 auto 0 0; width: calc(var(--n) * 8px); background: radial-gradient(circle, var(--T) 2.6px, transparent 3.1px) 0 0 / 8px 8px repeat-x; }
+.fdots-cap { font: 400 .76rem/1.2 var(--hand); color: var(--ink-faint); margin-top: .4rem; }
+:root[data-theme="dark"] .fcard { box-shadow: 0 16px 28px -20px rgba(0, 0, 0, .8); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fcard { box-shadow: 0 16px 28px -20px rgba(0, 0, 0, .8); } }
+@media (max-width: 560px) { .fcards { grid-template-columns: 1fr; gap: .6rem; } .fcard .fbig { font-size: 1.6rem; } }
 
 /* ---------- behaviour profiles: a few model cards, arrows from the 17-model average ---------- */
 :root { --more: var(--ink-soft); --less: var(--ink-soft); }   /* one ink both ways: above or below the mean is neither better nor worse */
