@@ -402,15 +402,21 @@ dl.why dd { margin: 0; }
 /* the fifth prompt is H or J: one card, split by a dashed "or" rule, as in Figure 1 */
 .vcards { grid-template-areas: "t a hj" "p s hj"; }
 .vcards > .c-T { grid-area: t; } .vcards > .c-A { grid-area: a; } .vcards > .c-P { grid-area: p; } .vcards > .c-S { grid-area: s; } .vcards > .vhj { grid-area: hj; }
-.vhj .half { display: flex; flex-direction: column; flex: 1; }
-.vhj .or { display: flex; align-items: center; gap: .6rem; margin: .85rem -.85rem; font: 700 .78rem/1 var(--hand); color: var(--ink-faint); }
+/* the halves sit on the outer rows (subgrid), so H lines up with T and A, and J with P and S */
+.vcard.vhj { display: grid; grid-template-rows: subgrid; }
+.vhj .half { display: flex; flex-direction: column; min-width: 0; position: relative; }
+.vhj .half.c-H { padding-bottom: calc(.85rem + 1px); }   /* + the border the other cards have here */
+.vhj .half.c-J { padding-top: calc(.8rem + 1px); }
+.vhj .or { position: absolute; left: -.85rem; right: -.85rem; top: calc(-.75rem / 2); transform: translateY(-50%);
+  display: flex; align-items: center; gap: .6rem; font: 700 .78rem/1 var(--hand); color: var(--ink-faint); }
 .vhj .or::before, .vhj .or::after { content: ""; flex: 1; border-top: 1.5px dashed var(--rule); }
 @media (max-width: 560px) {
   .vcards { grid-template-columns: 1fr 1fr; grid-template-areas: "t a" "p s" "hj hj"; gap: .6rem; }
   .vcard { padding: .7rem .7rem .75rem; }
   .vcard .ds { font-size: .82rem; }
-  .vhj { flex-direction: row; }
-  .vhj .or { flex-direction: column; margin: -.7rem .7rem -.75rem; }
+  .vcard.vhj { grid-template-rows: none; grid-template-columns: 1fr 1fr; column-gap: 2.2rem; }
+  .vhj .half.c-H { padding-bottom: 0; } .vhj .half.c-J { padding-top: 0; }
+  .vhj .or { flex-direction: column; left: -1.1rem; right: auto; top: -.7rem; bottom: -.75rem; transform: translateX(-50%); }
   .vhj .or::before, .vhj .or::after { border-top: 0; border-left: 1.5px dashed var(--rule); }
 }
 /* the languages: gold chips with their set counts, then the seven the silver set adds */
