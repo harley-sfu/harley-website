@@ -217,11 +217,12 @@ summary:hover { color: var(--ink); }
 .bars .lab { font: 400 .88rem/1.25 var(--hand); color: var(--ink-soft); text-align: right; }
 .bars .lab b { display: block; color: var(--c, var(--ink)); font-weight: 700; }
 .bars .track { position: relative; height: 1.6rem; }
-.bars .fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) / var(--max) * (100% - 4.2rem)); min-width: 3px; background: var(--c, var(--ink)); border-radius: 0 4px 4px 0; }
-.bars .val { position: absolute; left: calc(var(--v) / var(--max) * (100% - 4.2rem) + .5rem); top: 50%; transform: translateY(-50%); font: 700 .98rem/1 var(--hand); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bars .fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) / var(--max) * (100% - var(--room, 4.2rem))); min-width: 3px; background: var(--c, var(--ink)); border-radius: 0 4px 4px 0; }
+.bars .val { position: absolute; left: calc(var(--v) / var(--max) * (100% - var(--room, 4.2rem)) + .5rem); top: 50%; transform: translateY(-50%); font: 700 .98rem/1 var(--hand); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bars .val small { font-weight: 400; color: var(--ink-faint); font-size: .76rem; margin-left: .3rem; }
 @media (max-width: 520px) {
   .bars li { grid-template-columns: 1fr; gap: .2rem; }
+  .bars:has(.val small) { --room: 8.2rem; }   /* room for the value and its interval */
   .bars .lab { text-align: left; } .bars .lab b { display: inline; margin-right: .3rem; }
 }
 .delta { font: 700 .92rem/1.3 var(--hand); margin: 1rem 0 0; color: var(--ink); }
@@ -457,7 +458,6 @@ dl.why dd { margin: 0; }
   .langs .silver li { flex-direction: row; align-items: baseline; gap: .3rem; }
   .langs .silver li span { font-size: .92rem; white-space: nowrap; }
 }
-}
 .sub strong { font-style: normal; font-weight: 700; color: var(--ink); }
 .stats span { text-wrap: balance; }
 
@@ -578,4 +578,4 @@ body::before {
 /* an arrow past ±40 points: a break in the shaft, the value still written in full */
 .prof-rows .cut .ar { background: linear-gradient(90deg, currentColor 0 calc(100% - 22px), transparent calc(100% - 22px) calc(100% - 16px), currentColor calc(100% - 16px)); }
 .prof-rows .neg.cut .ar { background: linear-gradient(270deg, currentColor 0 calc(100% - 22px), transparent calc(100% - 22px) calc(100% - 16px), currentColor calc(100% - 16px)); }
-.prof-rows .pos.cut b { left: auto; right: -2.2rem; }
+.prof-rows .pos.cut b { left: auto; right: 22px; padding: 0 .3rem; background: var(--paper); }   /* sits on the shaft before the break, inside the card */
