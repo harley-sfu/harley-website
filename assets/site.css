@@ -399,18 +399,20 @@ dl.why dd { margin: 0; }
 .vcard .vl i { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 11%, transparent); }
 .vcard .vl i:nth-child(2) { width: 86%; } .vcard .vl i:nth-child(3) { width: 94%; } .vcard .vl i:nth-child(4) { width: 62%; }
 .vcard .vl i.lit { background: color-mix(in srgb, var(--c) 72%, transparent); }
-.vcard.c-J { position: relative; }
-.vcard .or { position: absolute; left: 0; top: 50%; transform: translate(-50%, -50%); padding: .22rem .45rem; border-radius: 999px; background: var(--bg); border: 1px solid var(--rule);
-  font: 700 .74rem/1 var(--hand); color: var(--ink-faint); }
-.vcard.c-J { border-style: dashed; } .vcard.c-H { border-style: dashed; }
+/* the fifth prompt is H or J: one card, split by a dashed "or" rule, as in Figure 1 */
+.vcards { grid-template-areas: "t a hj" "p s hj"; }
+.vcards > .c-T { grid-area: t; } .vcards > .c-A { grid-area: a; } .vcards > .c-P { grid-area: p; } .vcards > .c-S { grid-area: s; } .vcards > .vhj { grid-area: hj; }
+.vhj .half { display: flex; flex-direction: column; flex: 1; }
+.vhj .or { display: flex; align-items: center; gap: .6rem; margin: .85rem -.85rem; font: 700 .78rem/1 var(--hand); color: var(--ink-faint); }
+.vhj .or::before, .vhj .or::after { content: ""; flex: 1; border-top: 1.5px dashed var(--rule); }
 @media (max-width: 560px) {
-  .vcards { grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .vcards { grid-template-columns: 1fr 1fr; grid-template-areas: "t a" "p s" "hj hj"; gap: .6rem; }
   .vcard { padding: .7rem .7rem .75rem; }
   .vcard .ds { font-size: .82rem; }
-  .vcard.c-J { padding-left: 1.15rem; }   /* clears the "or" pill on the shared edge */
-  .vcard .or { padding: .16rem .32rem; font-size: .66rem; }
+  .vhj { flex-direction: row; }
+  .vhj .or { flex-direction: column; margin: -.7rem .7rem -.75rem; }
+  .vhj .or::before, .vhj .or::after { border-top: 0; border-left: 1.5px dashed var(--rule); }
 }
-.variants-note { font: 400 .84rem/1.4 var(--hand); color: var(--ink-faint); margin: .3rem 0 0; }
 /* the languages: gold chips with their set counts, then the seven the silver set adds */
 .langs { margin: .9rem 0 .2rem; }
 .langs-row + .langs-row { margin-top: .8rem; }
