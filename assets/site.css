@@ -236,6 +236,19 @@ summary:hover { color: var(--ink); }
 .trio .bars .lab { text-align: left; } .trio .bars .lab b { display: inline; }
 .trio .bars .track { height: 1.25rem; }
 @media (max-width: 640px) { .trio { grid-template-columns: 1fr; } }
+/* one model's example, set beside the paragraph that cites it */
+.sol { float: right; width: 15rem; margin: .3rem 0 .8rem 1.4rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: .8rem .95rem .9rem;
+  box-shadow: 0 16px 28px -20px rgba(70, 45, 10, .5); }
+.sol-h { display: flex; align-items: center; flex-wrap: wrap; gap: .1rem .45rem; font: 700 .92rem/1.2 var(--hand); margin: 0 0 .6rem; }
+.sol-h svg { width: .9rem; height: .9rem; fill: currentColor; }
+.sol-h span { font-weight: 400; font-size: .76rem; color: var(--ink-faint); }
+.sol .bars { gap: .45rem; }
+.sol .bars li { grid-template-columns: 1fr; gap: .15rem; }
+.sol .bars .lab { text-align: left; } .sol .bars .lab b { display: inline; }
+.sol .bars .track { height: 1.25rem; }
+:root[data-theme="dark"] .sol { box-shadow: 0 16px 28px -20px rgba(0, 0, 0, .8); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sol { box-shadow: 0 16px 28px -20px rgba(0, 0, 0, .8); } }
+@media (max-width: 560px) { .sol { float: none; width: auto; margin: 1rem 0; } }
 
 /* fig 5: thirty-one prompts */
 .capture { display: grid; gap: 1.15rem; }
